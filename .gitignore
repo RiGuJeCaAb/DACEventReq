@@ -1,0 +1,37 @@
+# Segredos: nunca no repositório
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.p12
+secrets*.json
+appsettings.*.json
+!appsettings.example.json
+local.settings.json
+*.publishsettings
+*credenciais*
+*password*
+*palavra-passe*
+
+# Exportações temporárias da Power Platform (guarda a versão desempacotada)
+*_managed.zip
+src/**/*.zip
+.pac/
+
+# Dependências e builds
+node_modules/
+bin/
+obj/
+dist/
+__pycache__/
+.venv/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+~$*
