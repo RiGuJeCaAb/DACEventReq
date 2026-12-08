@@ -2,7 +2,7 @@
 
 App Power Apps (canvas) de pedidos e reservas de salas e equipamentos para a **GesEventos S.A.**, desenvolvida como trabalho final da UC de DAC (com ligação à UC de SEGP, Sistemas Empresariais e Gestão de Processos).
 
-> Repositório privado. Serve de cópia segura do projeto: documentação, exportações da solução, fluxos e código de apoio. Nenhuma chave ou palavra-passe entra aqui.
+> Serve de cópia segura do projeto: documentação, exportações da solução, fluxos e código de apoio. Nenhuma chave ou palavra-passe entra aqui.
 
 ## O que a app faz
 
