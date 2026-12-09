@@ -1,0 +1,647 @@
+"""Gera os ecrãs do incremento 1 da app DACEventReq em YAML do Power Apps (.pa.yaml), para colar no Studio.
+
+Uso: python3 construcao/app/gerar.py   (escreve construcao/app/ecras/*.pa.yaml)
+
+Os ficheiros gerados são o ponto de partida dos ecrãs: colam-se no Power Apps Studio (guia, passo 6). Depois disso a app
+vive no Studio, e as versões seguintes voltam ao repositório por exportação e `pac solution unpack` para `src/`, como manda o
+CLAUDE.md. Este gerador não toca em `src/`.
+
+Convenções (iguais às da APP DAC2627, que o Ricardo já usou):
+- fórmulas no formato invariante (`,` entre argumentos e `;` a encadear). O Studio em português converte ao colar;
+- cores só pelas fórmulas com nome `ev*` de App.Formulas (o teste falha com ColorValue ou RGBA fora dali);
+- `TabIndex = 0` em tudo o que é interativo, `AccessibleLabel` nas entradas, galerias e ícones com ação;
+- mensagens anunciadas por uma etiqueta 1 × 1 sempre visível, com `Live` fixo;
+- tipo de letra: a Open Sans é a letra por omissão dos controlos clássicos, por isso não se escreve `Font`.
+"""
+from __future__ import annotations
+
+import os
+import re
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+SAIDA = os.path.join(AQUI, 'ecras')
+
+CABECALHO = """# ************************************************************************************************
+# DACEventReq · incremento 1 · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
+# Não editar à mão: mudar o gerador e gerar outra vez.
+# ************************************************************************************************
+"""
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Tokens (Guia visual dos mockups v3, contrastes WCAG 2.2 medidos lá)
+TOKENS = [
+    ('Madeira: ação principal (contraste 6.3 para 1 com branco)', [('evVerde', '#2F6B4F'), ('evVerdeEscuro', '#1F4A36'), ('evVerdeHover', '#2A5A44'), ('evVerdeFundo', '#E3EEE7')]),
+    ('Terra: marca e destaques (sem texto claro por cima)', [('evTerra', '#E9C27A'), ('evTerraFundo', '#F6EBD6'), ('evTerraTexto', '#7A4E0E')]),
+    ('Água: texto e informação', [('evTexto', '#1C2B33'), ('evTextoSuave', '#5B6770'), ('evAgua', '#24507A'), ('evAguaFundo', '#E3ECF5')]),
+    ('Metal: fundos e linhas e contornos', [('evFundo', '#F6F4EF'), ('evSuperficie', '#EFECE6'), ('evLinha', '#E2DED5'), ('evBorda', '#8C969D'), ('evMetalTexto', '#3F4A51'), ('evDesativado', '#A6A6A6')]),
+    ('Fogo: só erros e bloqueios e rejeições', [('evFogo', '#9A3624'), ('evFogoTexto', '#7E2C1D'), ('evFogoFundo', '#F8E6E1'), ('evFogoBorda', '#D9B3AA')]),
+    ('Barra lateral e cabeçalho escuro', [('evNavTexto', '#D6E4DC'), ('evNavSuave', '#A9C4B5')]),
+]
+TAMANHOS = [('evTamTitulo', 26), ('evTamSeccao', 16), ('evTamCorpo', 14), ('evTamMeta', 12)]
+VERSAO = '0.1.0'
+
+
+def app_yaml() -> dict:
+    linhas = ['// Paleta da DACEventReq (tema verde da GesEventos). Todas as cores da app passam por aqui.']
+    for titulo, cores in TOKENS:
+        linhas.append(f'// {titulo}')
+        linhas += [f'{n} = ColorValue("{h}");' for n, h in cores]
+    linhas.append('// Tamanhos de letra (Open Sans)')
+    linhas += [f'{n} = {v};' for n, v in TAMANHOS]
+    linhas.append('// Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)')
+    linhas.append('evMinPassword = 15;')
+    linhas.append('evMaxPassword = 128;')
+    linhas.append(f'evVersao = "{VERSAO}";')
+    return {'App': {'Properties': {
+        'Formulas': '=' + '\n'.join(linhas),
+        'OnStart': '=Set(gblSessao, Blank()); Set(gblAviso, ""); Set(gblAvisoTipo, "")',
+        'StartScreen': '=scrEntrar',
+        'Theme': '=PowerAppsTheme',
+    }}}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Peças
+def ctl(nome, controlo, props, filhos=None, variante=None):
+    corpo = {'Control': controlo}
+    if variante:
+        corpo['Variant'] = variante
+    corpo['Properties'] = props
+    if filhos:
+        corpo['Children'] = filhos
+    return {nome: corpo}
+
+
+def caixa(nome, props, filhos, direcao='Vertical'):
+    p = {'DropShadow': '=DropShadow.None', 'LayoutDirection': f'=LayoutDirection.{direcao}'}
+    p.update(props)
+    return ctl(nome, 'GroupContainer@1.5.0', dict(sorted(p.items())), filhos, 'AutoLayout')
+
+
+def linha_sep(nome):
+    return caixa(nome, {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evLinha', 'FillPortions': '=0', 'Height': '=1'}, None)
+
+
+def etiqueta(nome, texto, **o):
+    p = {'Color': o.pop('cor', '=evTexto'), 'FocusedBorderThickness': '=2', 'Text': texto}
+    if o.pop('esticar', True):
+        p['AlignInContainer'] = '=AlignInContainer.Stretch'
+    p.update(o)
+    return ctl(nome, 'Label@2.5.1', dict(sorted(p.items())))
+
+
+def rotulo(nome, texto):
+    return etiqueta(nome, f'="{texto}"', cor='=evTexto', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamCorpo')
+
+
+def entrada(nome, rotulo_acessivel, dica='', senha=False, **o):
+    p = {
+        'AccessibleLabel': f'="{rotulo_acessivel}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda',
+        'Color': '=evTexto', 'Default': '=""', 'Height': '=48', 'HintText': f'="{dica}"', 'HoverBorderColor': '=evVerde',
+        'FocusedBorderColor': '=evVerde', 'FocusedBorderThickness': '=2', 'Size': '=evTamCorpo', 'TabIndex': '=0',
+        'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
+    }
+    if senha:
+        p['Mode'] = '=TextMode.Password'
+    p.update(o)
+    return ctl(nome, 'Classic/TextInput@2.3.2', dict(sorted(p.items())))
+
+
+def botao(nome, texto, ao_selecionar, tipo='primario', **o):
+    cores = {
+        'primario': {'Fill': '=evVerde', 'Color': '=Color.White', 'BorderColor': '=evVerde', 'HoverFill': '=evVerdeEscuro', 'HoverColor': '=Color.White', 'PressedFill': '=evVerdeEscuro', 'PressedColor': '=Color.White'},
+        'secundario': {'Fill': '=Color.White', 'Color': '=evTexto', 'BorderColor': '=evBorda', 'HoverFill': '=evSuperficie', 'HoverColor': '=evTexto', 'PressedFill': '=evSuperficie', 'PressedColor': '=evTexto'},
+        'perigo': {'Fill': '=Color.White', 'Color': '=evFogo', 'BorderColor': '=evFogoBorda', 'HoverFill': '=evFogoFundo', 'HoverColor': '=evFogoTexto', 'PressedFill': '=evFogoFundo', 'PressedColor': '=evFogoTexto'},
+        'ligacao': {'Fill': '=Color.Transparent', 'Color': '=evVerde', 'BorderColor': '=Color.Transparent', 'HoverFill': '=Color.Transparent', 'HoverColor': '=evVerdeEscuro', 'PressedFill': '=Color.Transparent', 'PressedColor': '=evVerdeEscuro'},
+    }[tipo]
+    p = {
+        'BorderThickness': '=1', 'DisabledFill': '=evSuperficie', 'DisabledColor': '=evTextoSuave', 'DisabledBorderColor': '=evLinha',
+        'FontWeight': '=FontWeight.Semibold', 'Height': '=44', 'OnSelect': ao_selecionar, 'Size': '=evTamCorpo', 'TabIndex': '=0', 'Text': texto,
+        'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
+    }
+    if tipo == 'ligacao':
+        p['Align'] = "=Align.Left"
+        p['PaddingLeft'] = '=0'
+    p.update(cores)
+    p.update(o)
+    return ctl(nome, 'Classic/Button@2.2.0', dict(sorted(p.items())))
+
+
+def lista(nome, rotulo_acessivel, itens, padrao, **o):
+    p = {
+        'AccessibleLabel': f'="{rotulo_acessivel}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda',
+        'ChevronBackground': '=evVerde', 'ChevronFill': '=Color.White', 'Color': '=evTexto', 'Default': padrao, 'Height': '=48',
+        'HoverFill': '=evVerdeFundo', 'Items': itens, 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
+        'SelectionColor': '=Color.White', 'SelectionFill': '=evVerde', 'Size': '=evTamCorpo', 'TabIndex': '=0',
+    }
+    p.update(o)
+    return ctl(nome, 'Classic/DropDown@2.3.1', dict(sorted(p.items())))
+
+
+def mensagens(ecra: str, y: int = 76) -> list:
+    """Faixa de mensagem (erro ou sucesso), temporizador de 6 s para o sucesso e etiqueta anunciadora sempre visível."""
+    s = ecra
+    return [
+        caixa(f'con{s}Mensagem', {
+            'DropShadow': '=DropShadow.Regular', 'Fill': '=If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)',
+            'Height': f'=Max(56, lbl{s}Mensagem.Height + 16)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12',
+            'PaddingBottom': '=8', 'PaddingLeft': '=16', 'PaddingRight': '=8', 'PaddingTop': '=8',
+            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12',
+            'Visible': '=!IsBlank(locMsg)', 'Width': '=Min(600, Parent.Width - 32)', 'X': '=(Parent.Width - Self.Width) / 2', 'Y': f'={y}',
+        }, [
+            ctl(f'ico{s}MsgIcone', 'Classic/Icon@2.5.0', {
+                'AccessibleLabel': '=If(locMsgTipo = "erro", "Erro", "Sucesso")', 'Color': '=If(locMsgTipo = "erro", evFogo, evVerde)',
+                'Height': '=24', 'Icon': '=If(locMsgTipo = "erro", Icon.Warning, Icon.Check)', 'Width': '=24'}),
+            etiqueta(f'lbl{s}Mensagem', '=locMsg', esticar=False, AutoHeight='=true', FillPortions='=1', FontWeight='=FontWeight.Semibold',
+                     cor='=If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)'),
+            ctl(f'ico{s}FecharMsg', 'Classic/Icon@2.5.0', {
+                'AccessibleLabel': '="Fechar mensagem"', 'Color': '=evTextoSuave', 'Height': '=44', 'Icon': '=Icon.Cancel',
+                'OnSelect': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'TabIndex': '=0', 'Width': '=44'}),
+        ], 'Horizontal'),
+        ctl(f'tmr{s}Mensagem', 'Timer@2.1.0', {'Duration': '=6000', 'OnTimerEnd': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'Start': '=locMsgTempo', 'Visible': '=false'}),
+        etiqueta(f'lbl{s}Anuncio', '=locMsg', esticar=False, cor='=Color.Transparent', Height='=1', Live='=Live.Assertive', Width='=1', X='=0', Y='=0'),
+    ]
+
+
+ERRO = 'UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: %s})'
+OK = 'UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: %s})'
+FALHA_FLUXO = '{resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""}'
+AO_ABRIR_PUBLICO = 'UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, "")'
+
+
+def contador_password(nome, caixa_txt):
+    return etiqueta(nome, f'=If(Len({caixa_txt}.Text) < evMinPassword, If(evMinPassword - Len({caixa_txt}.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len({caixa_txt}.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len({caixa_txt}.Text) > evMaxPassword, "Passa " & (Len({caixa_txt}.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))',
+                    cor=f'=If(Len({caixa_txt}.Text) >= evMinPassword && Len({caixa_txt}.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)', Height='=40', Size='=evTamMeta')
+
+
+def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
+    """Ecrãs antes de entrar: painel da marca à esquerda (escondido no telemóvel) e cartão branco ao centro."""
+    s = nome.replace('scr', '')
+    marca = caixa(f'con{s}Marca', {
+        'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'LayoutGap': '=20', 'PaddingBottom': '=48', 'PaddingLeft': '=48', 'PaddingRight': '=48', 'PaddingTop': '=48',
+        'Visible': f'={nome}.Size >= ScreenSize.Large', 'Width': '=460',
+    }, [
+        caixa(f'con{s}Logo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12'}, [
+            ctl(f'btn{s}Logo', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
+                                                     'FontWeight': '=FontWeight.Bold', 'Height': '=44', 'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12',
+                                                     'Text': '="DE"', 'Width': '=44'}),
+            etiqueta(f'lbl{s}Marca', '="DACEventReq"', esticar=False, cor='=Color.White', FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=44', Size='=18'),
+        ], 'Horizontal'),
+        etiqueta(f'lbl{s}Lema', '="Salas e equipamentos, reservados sem papel."', cor='=Color.White', FontWeight='=FontWeight.Bold', Height='=130', Size='=30', PaddingTop='=40', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{s}LemaTexto', '="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."', cor='=evNavTexto', Height='=80', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        caixa(f'con{s}Espaco', {'FillPortions': '=1'}, None),
+        etiqueta(f'lbl{s}Rodape', '="GesEventos S.A. · funcionários e clientes com conta aprovada · v" & evVersao', cor='=evNavSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    cartao = caixa(f'con{s}Cartao', {
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=0', 'Height': f'={altura_cartao}',
+        'LayoutGap': '=12', 'PaddingBottom': '=32', 'PaddingLeft': '=32', 'PaddingRight': '=32', 'PaddingTop': '=32',
+        'RadiusBottomLeft': '=16', 'RadiusBottomRight': '=16', 'RadiusTopLeft': '=16', 'RadiusTopRight': '=16',
+        'Width': f'=Min(460, Parent.Width - 32)',
+    }, cartao_filhos)
+    principal = caixa(f'con{s}Principal', {
+        'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Center',
+        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingTop': '=16',
+    }, [cartao])
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [marca, principal], 'Horizontal')
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + ao_abrir}, 'Children': [raiz] + mensagens(s, 24)}}}
+
+
+def titulo_cartao(s, titulo, sub):
+    return [
+        etiqueta(f'lbl{s}Titulo', f'="{titulo}"', FontWeight='=FontWeight.Bold', Height='=36', Size='=evTamTitulo'),
+        etiqueta(f'lbl{s}Sub', f'="{sub}"', cor='=evTextoSuave', Height='=44', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
+    ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# scrEntrar
+def ecra_entrar():
+    entrar = (
+        'If(\n'
+        '    IsBlank(Trim(txtEntrarEmail.Text)) || IsBlank(txtEntrarPassword.Text),\n'
+        f'    {ERRO % chr(34) + "Escreve o e-mail e a palavra-passe." + chr(34)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {FALHA_FLUXO})}},\n'
+        '        Reset(txtEntrarPassword);\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            Set(gblSessao, {token: r.token, nome: r.nome, perfil: r.perfil, utilizadorid: r.utilizadorid, clienteid: r.clienteid, expira: DateTimeValue(r.expira)});\n'
+        '            Navigate(scrPainel, ScreenTransition.Fade),\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    s = 'Entrar'
+    filhos = titulo_cartao(s, 'Entrar', 'Usa o e-mail e a palavra-passe da tua conta da app.') + [
+        rotulo('lblEntrarEmailRot', 'E-mail'),
+        entrada('txtEntrarEmail', 'E-mail', 'nome@exemplo.pt'),
+        rotulo('lblEntrarPasswordRot', 'Palavra-passe'),
+        entrada('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe', senha=True),
+        botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=220', Align='=Align.Right'),
+        botao('btnEntrar', '=If(locAOcupado, "A verificar…", "Entrar")', '=' + entrar, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
+        linha_sep('conEntrarSep'),
+        caixa('conEntrarConta', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=4', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
+            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=Align.Right', Height='=44', Width='=170'),
+            botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
+        ], 'Horizontal'),
+    ]
+    return ecra_publico('scrEntrar', filhos, 64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12)
+
+
+# scrCriarConta
+def ecra_criar():
+    perfil = 'If(drpCriarPerfil.Selected.Value = "Funcionário", "funcionario", "cliente")'
+    pedir = (
+        'If(\n'
+        f'    Len(Trim(txtCriarNome.Text)) < 2, {ERRO % chr(34) + "Escreve o teu nome." + chr(34)},\n'
+        f'    !IsMatch(Trim(txtCriarEmail.Text), Match.Email), {ERRO % chr(34) + "O e-mail não parece válido." + chr(34)},\n'
+        f'    Len(txtCriarPassword.Text) < evMinPassword, {ERRO % (chr(34) + "A palavra-passe tem de ter pelo menos " + chr(34) + " & evMinPassword & " + chr(34) + " carateres." + chr(34))},\n'
+        f'    Len(txtCriarPassword.Text) > evMaxPassword, {ERRO % (chr(34) + "A palavra-passe não pode ter mais de " + chr(34) + " & evMaxPassword & " + chr(34) + " carateres." + chr(34))},\n'
+        f'    txtCriarPassword.Text <> txtCriarConfirmar.Text, {ERRO % chr(34) + "As duas palavras-passe não são iguais." + chr(34)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Conta_Criar.Run(Trim(txtCriarNome.Text), Lower(Trim(txtCriarEmail.Text)), {perfil}, txtCriarPassword.Text), {FALHA_FLUXO})}},\n'
+        '        Reset(txtCriarPassword); Reset(txtCriarConfirmar);\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            Set(gblAviso, r.mensagem); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade),\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    s = 'CriarConta'
+    filhos = titulo_cartao(s, 'Pedir acesso', 'A conta fica pendente até o Gestor a aprovar. Recebes um e-mail quando puderes entrar.') + [
+        rotulo('lblCriarNomeRot', 'Nome'),
+        entrada('txtCriarNome', 'Nome', 'Nome e apelido'),
+        rotulo('lblCriarEmailRot', 'E-mail'),
+        entrada('txtCriarEmail', 'E-mail', 'nome@exemplo.pt'),
+        rotulo('lblCriarPerfilRot', 'Perfil pedido'),
+        lista('drpCriarPerfil', 'Perfil pedido', '=["Cliente", "Funcionário"]', '="Cliente"'),
+        etiqueta('lblCriarPerfilAjuda', '=If(drpCriarPerfil.Selected.Value = "Funcionário", "Funcionário: regista reservas, saídas e devoluções. O Gestor confirma o perfil.", "Cliente: faz pedidos e acompanha o estado dos seus. O Gestor associa-te ao teu cliente.")',
+                 cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+        rotulo('lblCriarPasswordRot', 'Palavra-passe'),
+        entrada('txtCriarPassword', 'Palavra-passe', 'Pelo menos 15 carateres', senha=True),
+        contador_password('lblCriarContador', 'txtCriarPassword'),
+        rotulo('lblCriarConfirmarRot', 'Repetir a palavra-passe'),
+        entrada('txtCriarConfirmar', 'Repetir a palavra-passe', 'A mesma palavra-passe', senha=True),
+        botao('btnCriarPedir', '=If(locAOcupado, "A enviar…", "Pedir conta")', '=' + pedir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
+        botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
+    ]
+    altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 48 + 44 + 16 * 12
+    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
+
+
+# scrRecuperar (dois passos: pedir o código, definir a palavra-passe nova)
+def ecra_recuperar():
+    pedir = (
+        'If(\n'
+        f'    !IsMatch(Trim(txtRecEmail.Text), Match.Email), {ERRO % chr(34) + "Escreve o e-mail da tua conta." + chr(34)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Recuperar_Pedir.Run(Lower(Trim(txtRecEmail.Text))), {FALHA_FLUXO})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        f'        If(r.resultado = "ok", UpdateContext({{locPasso: 2}}); {OK % "r.mensagem"}, {ERRO % "r.mensagem"})\n'
+        '    )\n'
+        ')'
+    )
+    definir = (
+        'If(\n'
+        f'    !IsMatch(Trim(txtRecCodigo.Text), "\\d{{6}}"), {ERRO % chr(34) + "O código tem 6 algarismos." + chr(34)},\n'
+        f'    Len(txtRecNova.Text) < evMinPassword || Len(txtRecNova.Text) > evMaxPassword, {ERRO % (chr(34) + "A palavra-passe nova tem de ter entre " + chr(34) + " & evMinPassword & " + chr(34) + " e " + chr(34) + " & evMaxPassword & " + chr(34) + " carateres." + chr(34))},\n'
+        f'    txtRecNova.Text <> txtRecConfirmar.Text, {ERRO % chr(34) + "As duas palavras-passe não são iguais." + chr(34)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {FALHA_FLUXO})}},\n'
+        '        Reset(txtRecNova); Reset(txtRecConfirmar);\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            Set(gblAviso, r.mensagem); Set(gblAvisoTipo, "ok"); Reset(txtRecCodigo); Navigate(scrEntrar, ScreenTransition.Fade),\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    s = 'Recuperar'
+    p2 = '=locPasso = 2'
+    filhos = [
+        etiqueta('lblRecuperarTitulo', '="Recuperar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=36', Size='=evTamTitulo'),
+        etiqueta('lblRecuperarSub', '=If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")',
+                 cor='=evTextoSuave', Height='=44', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
+        rotulo('lblRecEmailRot', 'E-mail'),
+        entrada('txtRecEmail', 'E-mail', 'nome@exemplo.pt', DisplayMode='=If(locPasso = 2, DisplayMode.View, DisplayMode.Edit)'),
+        botao('btnRecPedir', '=If(locAOcupado, "A enviar…", "Enviar código")', '=' + pedir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', Visible='=locPasso <> 2'),
+        etiqueta('lblRecCodigoRot', '="Código"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
+        entrada('txtRecCodigo', 'Código de 6 algarismos', '000000', Visible=p2, Format='=TextFormat.Number'),
+        etiqueta('lblRecNovaRot', '="Palavra-passe nova"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
+        entrada('txtRecNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', senha=True, Visible=p2),
+        {**contador_password('lblRecContador', 'txtRecNova')},
+        etiqueta('lblRecConfirmarRot', '="Repetir a palavra-passe nova"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
+        entrada('txtRecConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', senha=True, Visible=p2),
+        botao('btnRecDefinir', '=If(locAOcupado, "A gravar…", "Definir palavra-passe")', '=' + definir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', Visible=p2),
+        botao('btnRecOutro', '="Pedir outro código"', '=UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch', Visible=p2),
+        botao('btnRecVoltar', '="Voltar a entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
+    ]
+    # o contador só aparece no passo 2
+    filhos[9]['lblRecContador']['Properties']['Visible'] = p2
+    altura = '=64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12'
+    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Ecrãs com sessão: cabeçalho comum, guarda de sessão e temporizador de expiração (RNF15)
+GUARDA = ('If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, '
+          'Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); '
+          'Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))')
+SAIR = ('IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSessao, Blank()); '
+        'Set(gblAviso, "Saíste da app."); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade)')
+
+
+def cabecalho(s, nome_ecra, titulo, voltar=None):
+    filhos = []
+    if voltar:
+        filhos.append(ctl(f'ico{s}Voltar', 'Classic/Icon@2.5.0', {'AccessibleLabel': '="Voltar ao painel"', 'Color': '=Color.White', 'Height': '=44', 'Icon': '=Icon.ArrowLeft',
+                                                               'OnSelect': f'=Navigate({voltar}, ScreenTransition.UnCover)', 'TabIndex': '=0', 'Width': '=44'}))
+    filhos += [
+        ctl(f'btn{s}Logo', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
+                                                 'FontWeight': '=FontWeight.Bold', 'Height': '=40', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
+                                                 'Text': '="DE"', 'Width': '=40'}),
+        etiqueta(f'lbl{s}Cab', f'="{titulo}"', esticar=False, cor='=Color.White', FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=44', Size='=evTamSeccao'),
+        etiqueta(f'lbl{s}Quem', '=gblSessao.nome', esticar=False, cor='=evNavTexto', Align='=Align.Right', Height='=44', Width=f'=If({nome_ecra}.Size = ScreenSize.Small, 0, 220)', Visible=f'={nome_ecra}.Size <> ScreenSize.Small'),
+        ctl(f'btn{s}Perfil', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evVerdeFundo',
+                                                   'FontWeight': '=FontWeight.Semibold', 'Height': '=32', 'RadiusBottomLeft': '=16', 'RadiusBottomRight': '=16', 'RadiusTopLeft': '=16', 'RadiusTopRight': '=16',
+                                                   'Size': '=evTamMeta', 'Text': '=gblSessao.perfil', 'Width': '=110'}),
+        botao(f'btn{s}Sair', '="Sair"', '=' + SAIR, 'secundario', Width='=88'),
+    ]
+    return caixa(f'conCab{s}', {'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16'}, filhos, 'Horizontal')
+
+
+def temporizador_sessao(s):
+    return ctl(f'tmr{s}Sessao', 'Timer@2.1.0', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
+
+
+def ecra_sessao(nome, titulo, conteudo, ao_abrir='', voltar=None):
+    s = nome.replace('scr', '')
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
+    abrir = GUARDA + '; UpdateContext({locAOcupado: false, locMsg: "", locMsgTempo: false})' + ('; ' + ao_abrir if ao_abrir else '')
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s)] + mensagens(s)}}}
+
+
+# scrPainel: o painel de cada perfil. No incremento 1 só a área Utilizadores (Gestor) está ligada.
+MOSAICOS = [
+    # id, título, texto, perfis, incremento em que chega (1 = já funciona)
+    ('pedidos', 'Os meus pedidos', 'Carregar a ficha de pedido e acompanhar o estado.', 'Cliente', 3),
+    ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por data, hora, tipo e capacidade.', 'Funcionário,Gestor', 2),
+    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2),
+    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3),
+    ('gestao', 'Recursos, clientes e alertas', 'Gerir o catálogo, os clientes e os alertas.', 'Gestor', 3),
+    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3),
+    ('utilizadores', 'Utilizadores', 'Aprovar, recusar e bloquear contas e mudar perfis.', 'Gestor', 1),
+]
+
+
+def ecra_painel():
+    tabela = 'Table(\n' + ',\n'.join(
+        f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}}}' for i, t, x, p, n in MOSAICOS) + '\n    )'
+    itens = f'=Filter(\n    {tabela},\n    gblSessao.perfil in Split(perfis, ",").Value\n)'
+    abrir = 'If(ThisItem.incremento = 1, Switch(ThisItem.id, "utilizadores", Navigate(scrUtilizadores, ScreenTransition.Cover)))'
+    pendentes = "CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente))"
+    galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens,
+        'LayoutMinHeight': '=200', 'OnSelect': '=' + abrir, 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=150',
+        'WrapCount': '=Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)',
+    }, [
+        ctl('recPainelMosaico', 'Rectangle@2.3.0', {'BorderColor': '=If(ThisItem.incremento = 1, evVerde, evLinha)', 'BorderThickness': '=1', 'Fill': '=If(ThisItem.incremento = 1, Color.White, evSuperficie)',
+                                                    'Height': '=Parent.TemplateHeight - 16', 'OnSelect': '=Select(Parent)', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+                                                    'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0'}),
+        etiqueta('lblPainelMosTitulo', '=ThisItem.titulo', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Size='=evTamSeccao',
+                 Width='=Parent.TemplateWidth - 56', X='=20', Y='=16', FocusedBorderThickness='=0'),
+        etiqueta('lblPainelMosTexto', '=ThisItem.texto', esticar=False, cor='=evTextoSuave', Height='=48', OnSelect='=Select(Parent)', Size='=evTamCorpo',
+                 VerticalAlign='=VerticalAlign.Top', Width='=Parent.TemplateWidth - 56', X='=20', Y='=48', FocusedBorderThickness='=0'),
+        etiqueta('lblPainelMosEstado', f'=If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores", {pendentes} & " contas por aprovar", "Abrir"), "Chega no incremento " & ThisItem.incremento)', esticar=False,
+                 cor='=If(ThisItem.incremento = 1, evVerdeEscuro, evTextoSuave)', FontWeight='=If(ThisItem.incremento = 1, FontWeight.Semibold, FontWeight.Normal)', Height='=28',
+                 OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 56', X='=20', Y='=Parent.TemplateHeight - 56', FocusedBorderThickness='=0'),
+    ], 'Vertical')
+    conteudo = caixa('conPainelConteudo', {
+        'FillPortions': '=1', 'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
+        'PaddingBottom': '=24', 'PaddingLeft': '=Max(16, (Parent.Width - 1200) / 2)', 'PaddingRight': '=Max(16, (Parent.Width - 1200) / 2)', 'PaddingTop': '=24',
+    }, [
+        etiqueta('lblPainelTitulo', '="Painel"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+        etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
+                 cor='=evTextoSuave', Height='=28', Size='=evTamCorpo'),
+        etiqueta('lblPainelSessao', '="Sessão válida até " & Text(gblSessao.expira, "hh:mm") & "."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+        galeria,
+    ])
+    return ecra_sessao('scrPainel', 'DACEventReq', conteudo)
+
+
+# scrUtilizadores (só Gestor): lista com filtros à esquerda, detalhe e decisões à direita
+def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False):
+    verificacao = f'IsBlank(Trim(txtUtilMotivo.Text)), {ERRO % chr(34) + "Escreve o motivo antes de " + ("recusar" if acao == "recusar" else "bloquear") + "." + chr(34)},\n    ' if motivo_obrigatorio else ''
+    return (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    {verificacao}'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "{acao}", {perfil_expr}, {cliente_expr}, Trim(txtUtilMotivo.Text)), {FALHA_FLUXO})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            Refresh(Utilizadores);\n'
+        '            UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});\n'
+        '            Reset(txtUtilMotivo);\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+
+
+def ecra_utilizadores():
+    est = "'Estado da conta (Utilizadores)'"
+    filtro = lambda e: f"Filter(Utilizadores, 'Estado da conta' = {est}.{e}, StartsWith(Nome, txtUtilPesquisa.Text))"
+    itens = ('=Sort(\n    Switch(\n        locFiltro,\n'
+             f'        "Pendentes", {filtro("Pendente")},\n'
+             f'        "Ativas", {filtro("Ativa")},\n'
+             f'        "Bloqueadas", {filtro("Bloqueada")},\n'
+             f'        "Recusadas", {filtro("Recusada")},\n'
+             '        Filter(Utilizadores, StartsWith(Nome, txtUtilPesquisa.Text))\n    ),\n    Nome\n)')
+    fundo = lambda x: f"Switch({x}, {est}.Pendente, evTerraFundo, {est}.Ativa, evVerdeFundo, {est}.Bloqueada, evFogoFundo, evSuperficie)"
+    texto_cor = lambda x: f"Switch({x}, {est}.Pendente, evTerraTexto, {est}.Ativa, evVerdeEscuro, {est}.Bloqueada, evFogoTexto, evMetalTexto)"
+    separadores = []
+    for f in ['Pendentes', 'Ativas', 'Bloqueadas', 'Recusadas', 'Todas']:
+        separadores.append(ctl(f'btnUtilSep{f}', 'Classic/Button@2.2.0', {
+            'BorderColor': f'=If(locFiltro = "{f}", evVerde, evLinha)', 'BorderThickness': '=1', 'Color': f'=If(locFiltro = "{f}", Color.White, evTexto)',
+            'Fill': f'=If(locFiltro = "{f}", evVerde, Color.White)', 'Height': '=40', 'HoverColor': f'=If(locFiltro = "{f}", Color.White, evTexto)',
+            'HoverFill': f'=If(locFiltro = "{f}", evVerdeEscuro, evSuperficie)', 'OnSelect': f'=UpdateContext({{locFiltro: "{f}", locUtil: Blank()}})',
+            'PressedColor': '=Color.White', 'PressedFill': '=evVerdeEscuro', 'RadiusBottomLeft': '=20', 'RadiusBottomRight': '=20', 'RadiusTopLeft': '=20', 'RadiusTopRight': '=20',
+            'Size': '=evTamMeta', 'TabIndex': '=0', 'Text': f'="{f}"', 'Width': '=104'}))
+    galeria = ctl('galUtilLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Contas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': '=UpdateContext({locUtil: ThisItem, locMsg: ""}); Reset(drpUtilPerfil); Reset(drpUtilCliente); Reset(txtUtilMotivo)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, [
+        etiqueta('lblUtilGNome', '=ThisItem.Nome', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 150', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta('lblUtilGEmail', "=ThisItem.'E-mail' & \"  ·  \" & Text(ThisItem.Perfil)", esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 150', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
+        ctl('btnUtilGEstado', 'Classic/Button@2.2.0', {
+            'BorderThickness': '=0', 'Color': '=' + texto_cor("ThisItem.'Estado da conta'"), 'DisabledColor': '=' + texto_cor("ThisItem.'Estado da conta'"),
+            'DisabledFill': '=' + fundo("ThisItem.'Estado da conta'"), 'DisplayMode': '=DisplayMode.Disabled', 'Fill': '=' + fundo("ThisItem.'Estado da conta'"),
+            'FontWeight': '=FontWeight.Semibold', 'Height': '=28', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+            'Size': '=evTamMeta', 'Text': "=Text(ThisItem.'Estado da conta')", 'Width': '=110', 'X': '=Parent.TemplateWidth - 126', 'Y': '=22'}),
+        ctl('recUtilGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ], 'Vertical')
+    lista_painel = caixa('conUtilLista', {
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=12',
+        'LayoutMinWidth': '=320', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+        'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+    }, [
+        etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=92', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
+        entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar pelo início do nome', DelayOutput='=true'),
+        galeria,
+        etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
+    ])
+    sel = '!IsBlank(locUtil)'
+    perfil_sel = 'Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente")'
+    cliente_sel = 'If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), "")'
+    pendente = f"{sel} && locUtil.'Estado da conta' = {est}.Pendente"
+    ativa = f"{sel} && locUtil.'Estado da conta' = {est}.Ativa"
+    bloqueada = f"{sel} && locUtil.'Estado da conta' = {est}.Bloqueada"
+    proprio = f"{sel} && Text(locUtil.Utilizador) = gblSessao.utilizadorid"
+    ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+
+    def par(n, rot, valor):
+        return caixa(f'conUtilDet{n}', {'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=12'}, [
+            etiqueta(f'lblUtilDet{n}Rot', f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold', Height='=28', Size='=evTamMeta', Width='=130'),
+            etiqueta(f'lblUtilDet{n}', valor, esticar=False, FillPortions='=1', Height='=28', Wrap='=false'),
+        ], 'Horizontal')
+
+    detalhe = caixa('conUtilDetalhe', {
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=320',
+        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=20', 'PaddingRight': '=20', 'PaddingTop': '=16',
+        'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+    }, [
+        etiqueta('lblUtilDetTitulo', '=If(IsBlank(locUtil), "Escolhe uma conta na lista", locUtil.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        par('Email', 'E-mail', "=locUtil.'E-mail'"),
+        par('Perfil', 'Perfil atual', '=Text(locUtil.Perfil)'),
+        par('Estado', 'Estado', "=Text(locUtil.'Estado da conta')"),
+        par('Cliente', 'Cliente', '=locUtil.Cliente.Nome'),
+        par('Acesso', 'Último acesso', "=If(IsBlank(locUtil.'Último acesso'), \"—\", Text(locUtil.'Último acesso', \"dd/mm/yyyy hh:mm\"))"),
+        par('Motivo', 'Motivo anterior', "=Coalesce(locUtil.'Motivo da decisão', \"—\")"),
+        linha_sep('conUtilSep1'),
+        etiqueta('lblUtilProprio', '="Esta é a tua conta. As decisões sobre ela são de outro Gestor."', cor='=evTerraTexto', Height='=40', Size='=evTamMeta', Visible='=' + proprio),
+        rotulo('lblUtilPerfilRot', 'Perfil'),
+        lista('drpUtilPerfil', 'Perfil da conta', '=["Cliente", "Funcionário", "Gestor"]', '=If(IsBlank(locUtil), "Cliente", Text(locUtil.Perfil))', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
+        etiqueta('lblUtilClienteRot', '="Cliente associado"', FontWeight='=FontWeight.Semibold', Height='=24', Visible='=drpUtilPerfil.Selected.Value = "Cliente"'),
+        lista('drpUtilCliente', 'Cliente associado à conta', '=Sort(Clientes, Nome)', '=If(IsBlank(locUtil.Cliente), Blank(), locUtil.Cliente.Nome)',
+              **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
+        rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)'),
+        entrada('txtUtilMotivo', 'Motivo da decisão', 'Explica a decisão em poucas palavras', Mode='=TextMode.MultiLine', Height='=72', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
+        caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, [
+            botao('btnUtilAprovar', '="Aprovar"', decidir('aprovar', perfil_sel, cliente_sel), DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
+            botao('btnUtilRecusar', '="Recusar"', decidir('recusar', motivo_obrigatorio=True), 'perigo', DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
+            botao('btnUtilPerfil', '="Mudar perfil"', decidir('perfil', perfil_sel, cliente_sel), 'secundario', DisplayMode=ocupado, Visible=f'={ativa} && !({proprio})', Width='=140'),
+            botao('btnUtilBloquear', '="Bloquear"', decidir('bloquear', motivo_obrigatorio=True), 'perigo', DisplayMode=ocupado, Visible=f'={ativa} && !({proprio})', Width='=140'),
+            botao('btnUtilDesbloquear', '="Desbloquear"', decidir('desbloquear'), DisplayMode=ocupado, Visible=f'={bloqueada} && !({proprio})', Width='=140'),
+        ], 'Horizontal'),
+        etiqueta('lblUtilNota', '="Aprovar envia um e-mail à pessoa. Bloquear e mudar o perfil terminam as sessões abertas dessa conta."', cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    conteudo = caixa('conUtilConteudo', {
+        'FillPortions': '=1', 'LayoutDirection': '=If(scrUtilizadores.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
+        'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+    }, [lista_painel, detalhe])
+    # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
+    abrir = 'If(gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)); UpdateContext({locFiltro: "Pendentes", locUtil: Blank()})'
+    return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, abrir, voltar='scrPainel')
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# YAML com o aspeto do Studio
+SIMPLES = re.compile(r'^[^\n]*$')
+
+
+def valor(v: str, indent: int) -> str:
+    if '\n' in v or ': ' in v or ' #' in v or v.endswith(':'):
+        pad = ' ' * (indent + 2)
+        return '|-\n' + '\n'.join(pad + l if l else '' for l in v.split('\n'))
+    return v
+
+
+def emitir(no, indent=0) -> list[str]:
+    out = []
+    pad = ' ' * indent
+    if isinstance(no, dict):
+        for k, v in no.items():
+            if isinstance(v, dict):
+                out.append(f'{pad}{k}:')
+                out += emitir(v, indent + 2)
+            elif isinstance(v, list):
+                out.append(f'{pad}{k}:')
+                for item in v:
+                    (nome, corpo), = item.items()
+                    out.append(f'{pad}  - {nome}:')
+                    out += emitir(corpo, indent + 6)
+            else:
+                out.append(f'{pad}{k}: {valor(str(v), indent)}')
+    return out
+
+
+def escrever(nome, arvore):
+    os.makedirs(SAIDA, exist_ok=True)
+    caminho = os.path.join(SAIDA, nome)
+    with open(caminho, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CABECALHO + '\n'.join(emitir(arvore)) + '\n')
+    return caminho
+
+
+ECRAS = {
+    'App.pa.yaml': app_yaml,
+    'scrEntrar.pa.yaml': ecra_entrar,
+    'scrCriarConta.pa.yaml': ecra_criar,
+    'scrRecuperar.pa.yaml': ecra_recuperar,
+    'scrPainel.pa.yaml': ecra_painel,
+    'scrUtilizadores.pa.yaml': ecra_utilizadores,
+}
+
+def para_pt(formula: str) -> str:
+    """Formato do Studio em português: `;` a encadear passa a `;;` e `,` entre argumentos passa a `;` (fora de aspas)."""
+    out, aspas = [], False
+    for ch in formula:
+        if ch == '"':
+            aspas = not aspas
+        if not aspas and ch == ';':
+            out.append(';;')
+        elif not aspas and ch == ',':
+            out.append(';')
+        else:
+            out.append(ch)
+    return ''.join(out)
+
+
+def escrever_app_pt():
+    """As propriedades do objeto App, para colar na barra de fórmulas (não na Vista de árvore)."""
+    p = app_yaml()['App']['Properties']
+    texto = (
+        '# Objeto App · colar cada bloco na barra de fórmulas da propriedade indicada, a substituir tudo.\n'
+        '# Já vem no formato do Studio em português (; entre argumentos e ;; a encadear).\n\n'
+        '## Formulas\n' + para_pt(p['Formulas'][1:]) + '\n\n'
+        '## OnStart\n' + para_pt(p['OnStart'][1:]) + '\n\n'
+        '## StartScreen\n' + p['StartScreen'][1:] + '\n'
+    )
+    caminho = os.path.join(SAIDA, 'App.pt.txt')
+    with open(caminho, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(texto)
+    return caminho
+
+
+if __name__ == '__main__':
+    for nome, f in ECRAS.items():
+        print(escrever(nome, f()))
+    print(escrever_app_pt())
