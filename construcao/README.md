@@ -1,0 +1,165 @@
+# Incremento 1 · acesso e autenticação
+
+Este é o kit para montares o incremento 1 da DACEventReq no teu ambiente: tabelas do Dataverse e relações, funções de segurança, criar conta, entrar, recuperar a palavra-passe, sessão de 8 horas, aprovação de contas e painel por perfil. No fim entras com cada perfil e vês o painel certo, como pede o plano (secção 3).
+
+O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo o que mexe no ambiente corre com a tua sessão: três scripts que colas na consola do navegador e cinco ecrãs que colas no Power Apps Studio. Os scripts são idempotentes, por isso podes repetir qualquer passo depois de um erro. Conta com umas 3 horas, que dá para partir em duas sessões (passos 0 a 4 e passos 5 a 9).
+
+| Pasta | Conteúdo |
+|---|---|
+| `dataverse/01_modelo.js` | Editor GesEventos (prefixo `gev`), solução DACEventReq e as sete tabelas que não dependem da prova de conceito |
+| `dataverse/02_funcoes_seguranca.js` | Funções DACEventReq Cliente, Funcionário e Gestor, com a matriz da secção 8 do plano |
+| `dataverse/03_fluxos.js` | Referências de ligação, variável de ambiente e os seis fluxos da autenticação |
+| `app/ecras/` | `App.pt.txt` e os cinco ecrãs em `.pa.yaml`, gerados por `app/gerar.py` |
+| `testes/` | Simulação da Web API (`simular.mjs`) e verificações dos ecrãs (`test_ecras.py`) |
+
+## O que fica à espera da prova de conceito
+
+As tabelas **Ficheiro**, **Leitura do pedido** e **Alerta** só entram no incremento 2, depois do portão 2. Os nomes `gev_ficheiro`, `gev_leiturapedido` e `gev_alerta` estão reservados para a solução DACEventReqPoC até lá, e as colunas finais dependem do que a prova medir (ItemId ao mover, MB decimais, licença da ação HTTP). Por isso, no incremento 1, o aviso ao Gestor de uma conta nova vai por e-mail e não por alerta na app. Nada do que está aqui precisa de ser refeito quando essas tabelas chegarem.
+
+## 0. Antes de começar: o serviço de hash com 15 carateres
+
+O plano manda corrigir o serviço antes de se criar qualquer conta (secção 8, lacuna de 8 de dezembro). A correção está no [PR 13 do DAC2627](https://github.com/RiGuJeCaAb/DAC2627/pull/13).
+
+1. Revê e faz merge do PR 13.
+2. Publica no App Service com o guia de deploy (`guias/deploy-ler-ficha.md` nos ficheiros do projeto), começando pelo passo 0, que confirma `NODE|22-lts` e o arranque `node server.js`.
+3. Confirma na Cloud Shell, com a chave lida para a variável `CHAVE` como no passo 6 desse guia, que uma palavra-passe de 14 carateres é recusada e uma de 15 é aceite:
+
+```bash
+curl -s -w "  %{http_code}\n" -X POST "$URL/api/hash" -H "x-api-key: $CHAVE" -H "Content-Type: application/json" -d '{"password":"catorze-carate"}'
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$URL/api/hash" -H "x-api-key: $CHAVE" -H "Content-Type: application/json" -d '{"password":"quinze-caratere"}'
+unset CHAVE
+```
+
+A primeira deve dar `400` com «pelo menos 15 caracteres» e a segunda `200`. Os valores de teste não são palavras-passe de ninguém.
+
+Uma consequência a registar: o fluxo `DAC2627_Utilizador_DefinirPassword`, da app das fichas, ainda valida 8 carateres, por isso aí uma palavra-passe nova entre 8 e 14 carateres passa a ser recusada pelo serviço. As que já existem continuam a entrar.
+
+## 1. Abrir a consola no endereço da organização
+
+1. Em [make.powerapps.com](https://make.powerapps.com), escolhe o ambiente da DAC2627.
+2. Na roda dentada, **Detalhes da sessão**, copia o **URL da instância** (`https://org….crm4.dynamics.com`) e abre-o num separador novo, com a tua conta.
+3. Abre as ferramentas de programador (F12) e o separador **Consola**. Da primeira vez que colares código, o Chrome e o Edge pedem que escrevas `allow pasting` (ou `permitir colar`). É uma proteção do navegador contra colagens de terceiros: só o fazes com estes ficheiros, que podes ler antes.
+
+Cada script mostra no fim a lista do que criou ou saltou. Se parar com um erro, ele diz o pedido e a resposta do Dataverse: corrige a causa e corre o mesmo script outra vez.
+
+## 2. Modelo de dados (`01_modelo.js`)
+
+Abre o ficheiro no GitHub, carrega em **Raw**, copia tudo, cola na consola e carrega em Enter. Demora uns 3 a 5 minutos, porque cada coluna é um pedido.
+
+Confirma em **Soluções › DACEventReq**:
+
+- o editor é **GesEventos S.A.** e as tabelas começam por `gev_`. Se já tinhas criado o editor com outro prefixo na prova de conceito, o script usa esse prefixo e diz qual no fim;
+- há sete tabelas: Utilizador, Sessão, Atividade, Cliente, Recurso, Reserva e Linha de reserva;
+- na tabela **Utilizador**, as colunas Resumo da palavra-passe, Sal da palavra-passe e Código de recuperação, e na **Sessão** a coluna Testemunho, mostram o cadeado da segurança de coluna;
+- a coluna **Número** da Reserva é de numeração automática com o formato `R-{SEQNUM:4}`;
+- as chaves alternativas (E-mail único, NIF único, Código único) ficam **Ativas**. O Dataverse constrói-as em segundo plano e podem demorar uns minutos.
+
+## 3. Funções de segurança (`02_funcoes_seguranca.js`)
+
+Cola e corre da mesma forma. Cria ou atualiza as três funções na unidade de negócio raiz, cada uma só com os privilégios da matriz:
+
+| Tabela | Cliente | Funcionário | Gestor |
+|---|---|---|---|
+| Utilizador | nenhum | ler, ser associado (organização) | ler, ser associado (organização) |
+| Sessão | nenhum | nenhum | ler (organização) |
+| Atividade | nenhum | criar, associar (próprio) | criar, ler, associar (organização) |
+| Cliente | ler (próprio) | criar, ler, alterar, associar (organização) | tudo (organização) |
+| Recurso | ler (organização) | ler, alterar, associar (organização) | tudo (organização) |
+| Reserva | ler (próprio) | criar, ler, alterar, associar, atribuir (organização) | tudo (organização) |
+| Linha de reserva | ler (próprio) | criar, ler, alterar, associar (organização) | tudo (organização) |
+
+Ninguém altera nem elimina a Atividade, e só os fluxos escrevem na Sessão e no Utilizador. A matriz está no topo do script: se quiseres mudar alguma coisa, muda lá e corre outra vez, porque uma alteração feita à mão no portal é substituída na execução seguinte.
+
+## 4. Fluxos (`03_fluxos.js`)
+
+O script não cria ligações. Reaproveita as três que a solução DAC2627 já usa (Dataverse, Office 365 Outlook e o conector DAC2627-ServicoHash, que guarda a chave do serviço) e cria referências da DACEventReq para elas. Acrescenta também o conector personalizado à solução DACEventReq, para a exportação o levar.
+
+Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de cloud** que os seis estão **Ativados**:
+
+| Fluxo | Faz | Requisitos |
+|---|---|---|
+| `EvReq_Conta_Criar` | Cria a conta Pendente com o resumo PBKDF2 e avisa os Gestores por e-mail | RF01, RNF01, RNF03 |
+| `EvReq_Sessao_Entrar` | Verifica a palavra-passe, bloqueia 15 minutos à quinta falha, abre a sessão de 8 horas | RF02, RNF02, RNF15 |
+| `EvReq_Sessao_Terminar` | Sair | RNF15 |
+| `EvReq_Conta_Decidir` | O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil | RF19 |
+| `EvReq_Recuperar_Pedir` | Envia um código de 6 algarismos, válido 15 minutos | RF03 |
+| `EvReq_Recuperar_Definir` | Define a palavra-passe nova com o código e termina as sessões abertas | RF03 |
+
+Se a linha `ativar …` de algum fluxo mostrar um erro de ligação, abre esse fluxo no portal: ele pede para confirmares as ligações, e depois ativas com **Ativar**. Abre também o `EvReq_Sessao_Entrar` em modo de edição e confirma que a ação **Verificar** e o gatilho mostram o cadeado das entradas e saídas seguras.
+
+## 5. Contas de teste e funções
+
+Para os testes precisas de três contas do tenant, uma por perfil, que **não** sejam administradoras do sistema (um administrador lê tudo, incluindo as colunas protegidas, e estragaria o teste do RNF06). Podes usar as contas de demonstração que já tens da DAC2627.
+
+No [centro de administração do Power Platform](https://admin.powerplatform.microsoft.com), em **Ambientes › (o da DAC2627) › Configurações › Utilizadores**, dá a cada conta duas funções: **Utilizador Básico** e a DACEventReq do seu perfil.
+
+## 6. A app no Studio
+
+1. Em **Soluções › DACEventReq › Novo › Aplicação › Aplicação de tela**, nome `DACEventReq`, formato **Tablet**.
+2. **Dados › Adicionar dados**: as tabelas **Utilizadores** e **Clientes**.
+3. **Power Automate › Adicionar fluxo**: os seis fluxos `EvReq_…`.
+4. Abre `app/ecras/App.pt.txt`. Seleciona o objeto **App** na Vista de árvore e cola cada bloco na **barra de fórmulas** da propriedade com o mesmo nome (Formulas, OnStart, StartScreen), a substituir o que lá estiver. Na barra de fórmulas, não na árvore: colado na árvore, o Studio lê o texto como YAML e dá `PA1001`.
+5. Cola os ecrãs por esta ordem: `scrEntrar`, `scrCriarConta`, `scrRecuperar`, `scrPainel`, `scrUtilizadores`. Para cada um, abre o ficheiro no GitHub, **Raw**, copia tudo, clica na Vista de árvore e faz Ctrl+V. O Studio converte as fórmulas para o formato português ao colar, e só aceita a colagem com um Ctrl+V teu.
+6. Elimina o `Screen1` que vem com a app nova (eliminar, nunca renomear).
+7. **Guardar**, fechar o Studio e voltar a abrir a app. Os ecrãs referem-se uns aos outros (o `scrEntrar` abre o `scrPainel` e o `scrPainel` volta ao `scrEntrar`), por isso os primeiros podem mostrar um erro de nome desconhecido até os outros entrarem. Ao recarregar, esses erros desaparecem. Se algum ficar, abre o **Verificador de aplicações** e manda-me o texto do erro.
+8. No Verificador, os avisos de acessibilidade esperados são só os de tabulação em etiquetas decorativas. O Desempenho deve ficar a zero.
+
+## 7. Publicar e partilhar
+
+1. **Publicar**. Copia a ligação de reprodução em **Detalhes** da app.
+2. Em **Soluções › DACEventReq › Variáveis de ambiente**, abre **Ligação à app DACEventReq** e define o **Valor atual** com essa ligação. É a ligação que vai nos e-mails.
+3. **Partilhar** a app com as três contas de teste como **Utilizador**, nunca como coproprietário.
+
+## 8. O primeiro Gestor
+
+Antes de haver um Gestor, ninguém aprova contas. É a única intervenção à mão, e fica no relatório:
+
+1. Na app, com a tua conta, cria uma conta em **Pedir acesso**, com o perfil Funcionário.
+2. Em **Tabelas › Utilizador › Editar**, nessa linha, muda **Perfil** para Gestor e **Estado da conta** para Ativa.
+3. Entra na app com essa conta. A partir daqui, as outras contas aprovam-se no ecrã Utilizadores.
+
+## 9. Testes do incremento
+
+Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e do histórico do fluxo em cada uma. Antes de qualquer captura com dados reais, anonimiza (RNF11).
+
+| N.º | Requisito | Passos | Resultado esperado |
+|---|---|---|---|
+| T01 | RNF01 | Pedir acesso com uma palavra-passe de 14 carateres | O contador diz «Falta 1 caratere» e a app recusa antes de chamar o fluxo |
+| T02 | RF01 | Pedir acesso com uma de 15 ou mais carateres | Mensagem de pedido registado, conta Pendente na tabela, e-mail ao Gestor |
+| T03 | RF01 | Entrar com a conta Pendente e a palavra-passe certa | «A tua conta ainda aguarda a aprovação do Gestor» |
+| T04 | RF19 | O Gestor aprova, com perfil Cliente e um cliente escolhido | Conta Ativa, e-mail de aprovação, linha na Atividade |
+| T05 | RF02 | Entrar com cada perfil | Abre o painel do perfil, com a hora de fim da sessão (8 horas depois) |
+| T06 | RNF02 | Cinco palavras-passe erradas seguidas, depois a certa | À quinta, «Conta bloqueada… 15 minutos». A certa também é recusada até passarem 15 minutos |
+| T07 | RNF02 | Com o App Service parado (ou o URL errado na ligação), tentar entrar | «O serviço de verificação não respondeu. Esta tentativa não conta», e Tentativas falhadas não sobe |
+| T08 | RNF03 | Abrir a linha do utilizador e o histórico do `EvReq_Sessao_Entrar` | Nenhuma palavra-passe em lado nenhum. No histórico, entradas e saídas protegidas aparecem ocultas |
+| T09 | RF03 | Recuperar a palavra-passe com o código do e-mail | Palavra-passe nova aceite, e-mail de aviso, sessões anteriores deixam de valer |
+| T10 | RF03 | Usar o mesmo código outra vez, ou um com mais de 15 minutos | «Código inválido ou expirado» |
+| T11 | RF19 | O Gestor bloqueia uma conta com sessão aberta | Na conta bloqueada, a ação seguinte responde «A sessão expirou ou não é válida» |
+| T12 | RNF15 | Mudar à mão a coluna Expira em de uma sessão para o passado e tentar decidir uma conta | O fluxo recusa e a app pede nova entrada |
+| T13 | RNF06 | Com a conta Cliente, pedir à Web API a lista de utilizadores (`/api/data/v9.2/gev_utilizadors`) | Recusado por falta de privilégio |
+| T14 | RF19 | O Gestor tenta decidir a própria conta | Botões desativados na app e, forçando o fluxo, «Não podes decidir a tua própria conta» |
+
+## 10. Fechar o incremento
+
+1. Antes de exportar, remove o **Valor atual** da variável Ligação à app DACEventReq: leva o identificador do tenant e o repositório é público.
+2. Exporta a solução DACEventReq não gerida e desempacota com `pac solution unpack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged`, como no `README.md` da raiz.
+3. Confirma que não há valores de variáveis nem ligações no que foi desempacotado e faz commit. Volta a pôr o Valor atual da variável.
+
+## Decisões técnicas deste incremento
+
+**O testemunho da sessão fica numa coluna protegida, não como resumo.** O plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil para os utilizadores da app. Só os fluxos o leem, e um acesso direto pela API com uma conta da app não o vê. O risco que fica é o de um administrador do sistema, que lê tudo, e isso entra no relatório.
+
+**Os fluxos decidem, a app organiza.** Cada fluxo que altera dados lê o perfil de quem pede na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
+
+**As mesmas mensagens para o que não se deve revelar.** E-mail inexistente e palavra-passe errada recebem a mesma resposta, um pedido de conta com um e-mail que já existe responde como se fosse novo (e avisa o dono do e-mail), e o pedido de código responde sempre da mesma forma. O estado da conta (Pendente, Recusada, Bloqueada) só se diz a quem acertou na palavra-passe.
+
+**Um Gestor não decide a própria conta.** Evita que o único Gestor se bloqueie por engano ou mude o próprio perfil.
+
+## Verificar o kit sem tocar no ambiente
+
+```bash
+node construcao/testes/simular.mjs        # corre os três scripts contra uma Web API simulada
+python3 -m pytest -q construcao/testes    # regenera os ecrãs e cruza-os com os fluxos
+```
+
+A simulação apanha erros de JavaScript, ações dos fluxos que apontam para ações inexistentes, dados sensíveis sem proteção e chamadas da app com o número errado de argumentos. Não prova que o Dataverse aceita os pedidos: isso só se vê ao correr no ambiente.

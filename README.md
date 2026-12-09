@@ -25,6 +25,7 @@ App Power Apps (canvas) de pedidos e reservas de salas e equipamentos para a **G
 |---|---|
 | `docs/` | Plano, decisões e referências aos mockups |
 | `docs/mockups/` | Exportações dos mockups (PNG/PDF) |
+| `construcao/` | Kit de cada incremento: scripts do Dataverse, ecrãs para colar no Studio e guia de execução e testes |
 | `src/` | Solução Power Platform desempacotada (`pac solution unpack`) e `.msapp` |
 | `servicos/` | Código de apoio (ex.: endpoint de leitura de fichas no App Service) |
 
