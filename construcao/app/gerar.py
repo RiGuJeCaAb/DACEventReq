@@ -6,7 +6,7 @@ Os ficheiros gerados são o ponto de partida dos ecrãs: colam-se no Power Apps 
 vive no Studio, e as versões seguintes voltam ao repositório por exportação e `pac solution unpack` para `src/`, como manda o
 CLAUDE.md. Este gerador não toca em `src/`.
 
-Convenções (iguais às da APP DAC2627, que o Ricardo já usou):
+Convenções (iguais às da APP DAC2627):
 - fórmulas no formato invariante (`,` entre argumentos e `;` a encadear). O Studio em português converte ao colar;
 - cores só pelas fórmulas com nome `ev*` de App.Formulas (o teste falha com ColorValue ou RGBA fora dali);
 - `TabIndex = 0` em tudo o que é interativo, `AccessibleLabel` nas entradas, galerias e ícones com ação;
