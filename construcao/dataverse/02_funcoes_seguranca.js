@@ -12,6 +12,7 @@
 // (01_modelo.js) e não há perfil de segurança de colunas para os utilizadores da app. Quem os lê são os fluxos, que correm com
 // a ligação do dono da solução. Um administrador do sistema lê tudo, por isso as contas de teste nunca são administradoras.
 
+{ // bloco: as declarações ficam só aqui dentro, por isso podes colar os três scripts no mesmo separador sem F5
 const SOLUCAO = 'DACEventReq';
 const API = '/api/data/v9.2/';
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0', Accept: 'application/json', 'MSCRM.SolutionUniqueName': SOLUCAO };
@@ -80,3 +81,4 @@ for (const [funcao, tabelas] of Object.entries(MATRIZ)) {
 }
 console.log(log.join('\n'));
 log;
+}

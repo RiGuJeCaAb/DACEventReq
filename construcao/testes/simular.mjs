@@ -68,7 +68,8 @@ async function correr(ficheiro) {
   const codigo = readFileSync(join(raiz, 'dataverse', ficheiro), 'utf8');
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
   const linhas = codigo.trimEnd().split('\n');
-  linhas[linhas.length - 1] = 'return ' + linhas[linhas.length - 1]; // o valor da última linha, como na consola
+  assert.equal(linhas[linhas.length - 1], '}', ficheiro + ' tem de acabar no fecho do bloco');
+  linhas[linhas.length - 2] = 'return ' + linhas[linhas.length - 2]; // o valor da última linha do bloco, como na consola
   return new AsyncFunction(linhas.join('\n'))();
 }
 

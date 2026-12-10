@@ -16,6 +16,7 @@
 // de segurança de colunas é dado aos utilizadores da app, por isso só os fluxos (que correm com a ligação do dono da solução)
 // leem esses valores. A palavra-passe nunca é guardada.
 
+{ // bloco: as declarações ficam só aqui dentro, por isso podes colar os três scripts no mesmo separador sem F5
 const SOLUCAO = 'DACEventReq';
 const EDITOR = { uniquename: 'GesEventos', friendlyname: 'GesEventos S.A.', customizationprefix: 'gev', customizationoptionvalueprefix: 72727, description: 'Editor das soluções da app DACEventReq (trabalho final de DAC).' };
 const PT = 2070; // português (Portugal)
@@ -276,3 +277,4 @@ if (erros.length) throw new Error('Há metadados com uma definição diferente d
 log.push('verificado · segurança de coluna, chaves alternativas e cascatas das relações');
 console.log(log.join('\n'));
 log;
+}
