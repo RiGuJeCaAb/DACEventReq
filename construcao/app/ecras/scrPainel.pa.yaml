@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)); UpdateContext({locAOcupado: false, locMsg: "", locMsgTempo: false})
+        =UpdateContext({locMsg: "", locMsgTipo: "ok", locMsgTempo: false}); UpdateContext({locGuarda: true})
     Children:
       - conPainelEcra:
           Control: GroupContainer@1.5.0
@@ -235,6 +235,14 @@ Screens:
             Duration: =60000
             OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
             Repeat: =true
+            Visible: =false
+      - tmrPainelGuarda:
+          Control: Timer@2.1.1
+          Properties:
+            Duration: =1
+            OnTimerEnd: |-
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            Start: =locGuarda
             Visible: =false
       - conPainelMensagem:
           Control: GroupContainer@1.5.0

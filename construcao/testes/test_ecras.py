@@ -163,3 +163,26 @@ def test_formulas_com_aspas_e_parenteses_equilibrados():
     for f, dados in ficheiros().items():
         percorre(dados, f)
     assert not erros, erros
+
+
+def test_onvisible_sem_navigate():
+    """O Studio recusa Navigate no OnVisible («A navegação não pode ser utilizada…»): a guarda vai num temporizador."""
+    erros = [f for f, dados in ficheiros().items() for nome, ecra in (dados.get('Screens') or {}).items()
+             if 'Navigate(' in ecra.get('Properties', {}).get('OnVisible', '')]
+    assert not erros, erros
+
+
+def test_variaveis_de_contexto_definidas_e_usadas():
+    """Cada loc* lida num ecrã tem de ser definida com UpdateContext nesse ecrã, e cada loc* definida tem de ser lida."""
+    erros = []
+    for f in ficheiros():
+        if f == 'App.pa.yaml':
+            continue
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        definidas = set(re.findall(r'\b(loc\w+)\s*:', texto))
+        lidas = set(re.findall(r'\b(loc\w+)\b(?!\s*:)', texto))
+        if lidas - definidas:
+            erros.append(f'{f}: lidas sem UpdateContext {sorted(lidas - definidas)}')
+        if definidas - lidas:
+            erros.append(f'{f}: definidas e nunca lidas {sorted(definidas - lidas)}')
+    assert not erros, erros

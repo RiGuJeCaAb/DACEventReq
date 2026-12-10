@@ -385,11 +385,18 @@ def temporizador_sessao(s):
     return ctl(f'tmr{s}Sessao', 'Timer@2.1.1', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
 
 
-def ecra_sessao(nome, titulo, conteudo, ao_abrir='', voltar=None):
+def temporizador_guarda(s, guarda_extra=''):
+    """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
+    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ')'
+    return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
+
+
+def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra=''):
     s = nome.replace('scr', '')
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
-    abrir = GUARDA + '; UpdateContext({locAOcupado: false, locMsg: "", locMsgTempo: false})' + ('; ' + ao_abrir if ao_abrir else '')
-    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s)] + mensagens(s)}}}
+    ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
+    abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra)] + mensagens(s)}}}
 
 
 # scrPainel: o painel de cada perfil. No incremento 1 só a área Utilizadores (Gestor) está ligada.
@@ -558,8 +565,8 @@ def ecra_utilizadores():
         'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
-    abrir = 'If(gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)); UpdateContext({locFiltro: "Pendentes", locUtil: Blank()})'
-    return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, abrir, voltar='scrPainel')
+    return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
