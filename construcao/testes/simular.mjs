@@ -126,9 +126,9 @@ const antes2 = pedidos.length;
 await correr('02_funcoes_seguranca.js');
 const p2 = pedidos.slice(antes2);
 const funcoes = p2.filter((p) => p.url === 'roles' && p.metodo === 'POST').map((p) => p.corpo.name);
-assert.deepEqual(funcoes, ['DACEventReq Cliente', 'DACEventReq Funcionário', 'DACEventReq Gestor']);
+assert.deepEqual(funcoes, ['DACEventReq Cliente', 'DACEventReq Funcionário', 'DACEventReq Gestor', 'DACEventReq Abrir app']);
 const substituicoes = p2.filter((p) => p.url.endsWith('ReplacePrivilegesRole'));
-assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38]);
+assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38, 2]);
 for (const s of substituicoes) for (const pr of s.corpo.Privileges) assert.ok(pr.PrivilegeId && ['Basic', 'Global'].includes(pr.Depth));
 // Ninguém altera nem elimina a Atividade; ninguém escreve na Sessão
 const nomesPedidos = p2.filter((p) => p.url.startsWith('privileges?')).flatMap((p) => [...decodeURIComponent(p.url).matchAll(/name eq '([^']+)'/g)].map((m) => m[1]));

@@ -186,10 +186,6 @@ Screens:
                               Fill: =If(ThisItem.incremento = 1, Color.White, evSuperficie)
                               Height: =Parent.TemplateHeight - 16
                               OnSelect: =Select(Parent)
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
                               Width: =Parent.TemplateWidth - 16
                               X: =0
                               Y: =0
@@ -233,7 +229,7 @@ Screens:
                               X: =20
                               Y: =Parent.TemplateHeight - 56
       - tmrPainelSessao:
-          Control: Timer@2.1.0
+          Control: Timer@2.1.1
           Properties:
             AutoStart: =true
             Duration: =60000
@@ -292,7 +288,7 @@ Screens:
                   TabIndex: =0
                   Width: =44
       - tmrPainelMensagem:
-          Control: Timer@2.1.0
+          Control: Timer@2.1.1
           Properties:
             Duration: =6000
             OnTimerEnd: |-
