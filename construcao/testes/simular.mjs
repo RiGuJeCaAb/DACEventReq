@@ -19,6 +19,12 @@ function responder(metodo, url, corpo) {
     if (u.includes('publishers?')) return json({ value: estado.editor ? [estado.editor] : [] });
     if (u.includes('solutions?')) return json({ value: [] });
     if (/EntityDefinitions\(LogicalName='[^']+'\)\?\$select=EntitySetName/.test(u)) return json({ EntitySetName: u.match(/LogicalName='([^']+)'/)[1] + 's' });
+    // Verificação final do 01 (já publicado): responde com o que o script pediu ao criar
+    if (/\?\$select=(IsSecured|KeyAttributes|CascadeConfiguration)/.test(u)) {
+      const k = u.match(/(?:Attributes\(LogicalName|Keys\(LogicalName|SchemaName)='([^']+)'/)[1].toLowerCase();
+      if (k === estado.inseguro) return json({ ...estado.meta[k], IsSecured: false });
+      return estado.meta?.[k] ? json(estado.meta[k]) : json({}, 404);
+    }
     if (u.startsWith('EntityDefinitions(') || u.startsWith('RelationshipDefinitions(')) return json({}, 404);
     if (u.includes('businessunits?')) return json({ value: [{ businessunitid: guid(900) }] });
     if (u.includes('privileges?')) {
@@ -34,6 +40,14 @@ function responder(metodo, url, corpo) {
   }
   // Metadados criados numa execução anterior que não chegou a publicar: o GET dá 404 mas o POST responde que já existe.
   if (metodo === 'POST' && estado.porPublicar?.test(u + ' ' + (corpo?.SchemaName || ''))) return json({ error: { code: '0x80047013', message: `An attribute with the specified name ${corpo.SchemaName} already exists` } }, 400);
+  // Dataverse ocupado com outra alteração de metadados: as duas primeiras tentativas desta relação levam 429
+  if (metodo === 'POST' && u === 'RelationshipDefinitions' && corpo.SchemaName === estado.ocupado?.nome && estado.ocupado.falta-- > 0) {
+    return { ...json({ error: { code: '0x80071151', message: 'Cannot start another [EntityCustomization] because there is a previous [EntityCustomization] running' } }, 429), headers: { get: () => null } };
+  }
+  if (metodo === 'POST' && corpo?.SchemaName) {
+    estado.meta ??= {};
+    estado.meta[corpo.SchemaName.toLowerCase()] = { IsSecured: !!corpo.IsSecured, KeyAttributes: corpo.KeyAttributes, CascadeConfiguration: corpo.CascadeConfiguration };
+  }
   if (metodo === 'POST' && u === 'publishers') { estado.editor = { publisherid: guid(1), ...corpo }; return json(estado.editor); }
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
@@ -82,6 +96,20 @@ assert.ok(logR.includes('tabela já existia (por publicar) gev_utilizador'), log
 assert.ok(logR.includes('  coluna já existia (por publicar) gev_tentativasfalhadas'));
 assert.ok(logR.includes('relação já existia (por publicar) gev_Cliente_Utilizador'));
 assert.ok(pedidos.slice(antesR).some((p) => p.url === 'PublishXml'), 'chega a publicar');
+
+// 01 outra vez, com o Dataverse ocupado (429 0x80071151 de 10/12): espera e tenta de novo em vez de parar
+estado.ocupado = { nome: 'gev_Utilizador_Sessao', falta: 2 };
+const esperaAntes = globalThis.setTimeout;
+globalThis.setTimeout = (f) => esperaAntes(f, 0);
+await correr('01_modelo.js');
+globalThis.setTimeout = esperaAntes;
+assert.equal(estado.ocupado.falta, -1, 'tentou três vezes');
+assert.equal(pedidos.filter((p) => p.corpo?.SchemaName === 'gev_Utilizador_Sessao').length >= 3, true);
+
+// 01 outra vez, com uma coluna sensível que ficou sem segurança de coluna: tem de parar e dizer qual
+estado.inseguro = 'gev_resumopassword';
+await assert.rejects(correr('01_modelo.js'), /gev_ResumoPassword sem segurança de coluna/);
+estado.inseguro = null;
 
 // 02 · funções de segurança
 const antes2 = pedidos.length;
