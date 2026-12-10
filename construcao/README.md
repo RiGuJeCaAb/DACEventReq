@@ -56,7 +56,7 @@ Confirma em **Soluções › DACEventReq**:
 
 ## 3. Funções de segurança (`02_funcoes_seguranca.js`)
 
-Cola e corre da mesma forma. Cria ou atualiza as três funções na unidade de negócio raiz, cada uma só com os privilégios da matriz:
+Cola e corre da mesma forma. Cria ou atualiza as funções na unidade de negócio raiz, cada uma só com os privilégios da matriz:
 
 | Tabela | Cliente | Funcionário | Gestor |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Cola e corre da mesma forma. Cria ou atualiza as três funções na unidade de n
 
 Ninguém altera nem elimina a Atividade, e só os fluxos escrevem na Sessão e no Utilizador. A matriz está no topo do script: se quiseres mudar alguma coisa, muda lá e corre outra vez, porque uma alteração feita à mão no portal é substituída na execução seguinte.
 
-**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Na prática, só a **DACEventReq Gestor** é usada: é a que dás a uma conta que não seja administradora e que precise de abrir a app.
+**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Por isso o script cria uma quarta função, **DACEventReq Abrir app**, que só lê Utilizador e Cliente (o que os ecrãs leem diretamente). É a única que dás, com Utilizador Básico, a uma conta não administradora que precise de abrir a app. Não lhe dês a DACEventReq Gestor: daria a essa identidade escrita direta no Dataverse, por fora das regras de sessão e perfil dos fluxos.
 
 ## 4. Fluxos (`03_fluxos.js`)
 
@@ -108,7 +108,7 @@ As contas de teste são contas **da app**, criadas na própria app em **Pedir ac
 
 1. **Publicar**. Copia a ligação de reprodução em **Detalhes** da app.
 2. Em **Soluções › DACEventReq › Variáveis de ambiente**, abre **Ligação à app DACEventReq** e define o **Valor atual** com essa ligação. É a ligação que vai nos e-mails.
-3. Partilhar só é preciso se outra pessoa (por exemplo o docente) for abrir a app com a identidade dela: partilha como **Utilizador**, nunca como coproprietário, e se essa conta não for administradora dá-lhe no ambiente as funções **Utilizador Básico** e **DACEventReq Gestor**.
+3. Partilhar só é preciso se outra pessoa (por exemplo o docente) for abrir a app com a identidade dela: partilha como **Utilizador**, nunca como coproprietário, e se essa conta não for administradora dá-lhe no ambiente as funções **Utilizador Básico** e **DACEventReq Abrir app**.
 
 ## 8. O primeiro Gestor
 
@@ -136,7 +136,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T10 | RF03 | Usar o mesmo código outra vez, ou um com mais de 15 minutos | «Código inválido ou expirado» |
 | T11 | RF19 | O Gestor bloqueia uma conta com sessão aberta | Na conta bloqueada, a ação seguinte responde «A sessão expirou ou não é válida» |
 | T12 | RNF15 | Mudar à mão a coluna Expira em de uma sessão para o passado e tentar decidir uma conta | O fluxo recusa e a app pede nova entrada |
-| T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app |
+| T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app. No fim, **Sair** com essa conta para o testemunho deixar de valer |
 | T14 | RF19 | O Gestor tenta decidir a própria conta | Botões desativados na app e, forçando o fluxo, «Não podes decidir a tua própria conta» |
 
 ## 10. Fechar o incremento
@@ -147,7 +147,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 
 ## Decisões técnicas deste incremento
 
-**O testemunho da sessão fica numa coluna protegida, não como resumo.** O plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil de segurança de colunas para ninguém. Só os fluxos o leem, e uma identidade Microsoft não administradora que abra a app (por exemplo a do docente, com a função DACEventReq Gestor) também não o vê pela API. O risco que fica é o de um administrador do sistema, que lê tudo, incluindo quem publica a app, e isso entra no relatório.
+**O testemunho da sessão fica numa coluna protegida, não como resumo.** O plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil de segurança de colunas para ninguém. Só os fluxos o leem, e uma identidade Microsoft não administradora que abra a app (por exemplo a do docente, com a função DACEventReq Abrir app) também não o vê pela API. O risco que fica é o de um administrador do sistema, que lê tudo, incluindo quem publica a app, e isso entra no relatório.
 
 **Os fluxos decidem, a app organiza.** Cada fluxo que altera dados lê o perfil de quem pede na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
 
