@@ -4,13 +4,15 @@
 // exatamente com os privilégios da matriz abaixo (ReplacePrivilegesRole). Se acrescentares privilégios à mão no portal,
 // uma nova execução tira-os, por isso muda a matriz aqui e volta a correr.
 //
-// Cada conta de teste recebe duas funções: a função padrão «Utilizador Básico» (Basic User), que dá o mínimo para abrir
-// apps e ler a própria conta do sistema, e uma destas três. Profundidade: U = só os registos do próprio utilizador,
-// O = toda a organização. Matriz de permissões: secção 8 do plano.
+// Estas funções NÃO são os perfis da app. Os perfis (Cliente, Funcionário, Gestor) estão na coluna Perfil da tabela
+// Utilizador e geridos dentro da app, com autenticação própria e sem Entra ID. Estas funções só se aplicam à identidade
+// Microsoft que abre a app no Power Apps (a de quem publica e, se partilhar, a do docente). Na prática usa-se a
+// DACEventReq Gestor, com «Utilizador Básico», para uma conta não administradora que abra a app.
+// Profundidade: U = só os registos do próprio utilizador, O = toda a organização. Matriz: secção 8 do plano.
 //
 // Segurança de coluna: o resumo e o sal da palavra-passe, o testemunho de sessão e o código de recuperação estão protegidos
 // (01_modelo.js) e não há perfil de segurança de colunas para os utilizadores da app. Quem os lê são os fluxos, que correm com
-// a ligação do dono da solução. Um administrador do sistema lê tudo, por isso as contas de teste nunca são administradoras.
+// a ligação do dono da solução. Um administrador do sistema lê tudo, e isso fica registado como risco no relatório.
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar os três scripts no mesmo separador sem F5
 const SOLUCAO = 'DACEventReq';
