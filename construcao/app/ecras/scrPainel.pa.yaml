@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locMsg: "", locMsgTipo: "ok", locMsgTempo: false}); UpdateContext({locGuarda: true})
+        =UpdateContext({locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false}); UpdateContext({locGuarda: true})
     Children:
       - conPainelEcra:
           Control: GroupContainer@1.5.0
@@ -17,6 +17,7 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Vertical
+            Visible: =locPodeVer
             Width: =Parent.Width
           Children:
             - conCabPainel:
@@ -241,7 +242,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), UpdateContext({locPodeVer: true}))
             Start: =locGuarda
             Visible: =false
       - conPainelMensagem:

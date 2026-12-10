@@ -168,7 +168,7 @@ def test_formulas_com_aspas_e_parenteses_equilibrados():
 def test_onvisible_sem_navigate():
     """O Studio recusa Navigate no OnVisible («A navegação não pode ser utilizada…»): a guarda vai num temporizador."""
     erros = [f for f, dados in ficheiros().items() for nome, ecra in (dados.get('Screens') or {}).items()
-             if 'Navigate(' in ecra.get('Properties', {}).get('OnVisible', '')]
+             if re.search(r'\bnavigate\s*\(', ecra.get('Properties', {}).get('OnVisible', ''), re.I)]
     assert not erros, erros
 
 
@@ -186,3 +186,16 @@ def test_variaveis_de_contexto_definidas_e_usadas():
         if definidas - lidas:
             erros.append(f'{f}: definidas e nunca lidas {sorted(definidas - lidas)}')
     assert not erros, erros
+
+
+def test_ecras_com_sessao_escondidos_ate_a_guarda():
+    """Ecrãs com sessão: conteúdo e dados só depois de a guarda confirmar a sessão (locPodeVer)."""
+    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml'):
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
+        assert 'locPodeVer: false' in ecra['Properties']['OnVisible'], f
+        raiz = ecra['Children'][0]
+        assert next(iter(raiz.values()))['Properties']['Visible'] == '=locPodeVer', f
+        assert 'UpdateContext({locPodeVer: true})' in texto, f
+    texto = open(os.path.join(ECRAS, 'scrUtilizadores.pa.yaml'), encoding='utf-8').read()
+    assert '=If(locPodeVer, Sort(' in texto

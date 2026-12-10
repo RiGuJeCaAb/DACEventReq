@@ -387,15 +387,16 @@ def temporizador_sessao(s):
 
 def temporizador_guarda(s, guarda_extra=''):
     """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
-    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ')'
+    # Só no fim, com a sessão (e o perfil) confirmados, é que locPodeVer mostra o conteúdo do ecrã
+    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', UpdateContext({locPodeVer: true}))'
     return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
 
 
 def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra=''):
     s = nome.replace('scr', '')
-    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
-    abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    abrir = 'UpdateContext({' + ocupado + 'locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra)] + mensagens(s)}}}
 
 
@@ -474,12 +475,13 @@ def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False)
 def ecra_utilizadores():
     est = "'Estado da conta (Utilizadores)'"
     filtro = lambda e: f"Filter(Utilizadores, 'Estado da conta' = {est}.{e}, StartsWith(Nome, txtUtilPesquisa.Text))"
-    itens = ('=Sort(\n    Switch(\n        locFiltro,\n'
+    # Só lê a tabela depois de a guarda confirmar sessão de Gestor (locPodeVer)
+    itens = ('=If(locPodeVer, Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Pendentes", {filtro("Pendente")},\n'
              f'        "Ativas", {filtro("Ativa")},\n'
              f'        "Bloqueadas", {filtro("Bloqueada")},\n'
              f'        "Recusadas", {filtro("Recusada")},\n'
-             '        Filter(Utilizadores, StartsWith(Nome, txtUtilPesquisa.Text))\n    ),\n    Nome\n)')
+             '        Filter(Utilizadores, StartsWith(Nome, txtUtilPesquisa.Text))\n    ),\n    Nome\n))')
     fundo = lambda x: f"Switch({x}, {est}.Pendente, evTerraFundo, {est}.Ativa, evVerdeFundo, {est}.Bloqueada, evFogoFundo, evSuperficie)"
     texto_cor = lambda x: f"Switch({x}, {est}.Pendente, evTerraTexto, {est}.Ativa, evVerdeEscuro, {est}.Bloqueada, evFogoTexto, evMetalTexto)"
     separadores = []
