@@ -1,0 +1,49 @@
+# Objeto App · colar cada bloco na barra de fórmulas da propriedade indicada, a substituir tudo.
+# Já vem no formato do Studio em português (; entre argumentos e ;; a encadear).
+
+## Formulas
+// Paleta da DACEventReq (tema verde da GesEventos). Todas as cores da app passam por aqui.
+// Madeira: ação principal (contraste 6.3 para 1 com branco)
+evVerde = ColorValue("#2F6B4F");;
+evVerdeEscuro = ColorValue("#1F4A36");;
+evVerdeHover = ColorValue("#2A5A44");;
+evVerdeFundo = ColorValue("#E3EEE7");;
+// Terra: marca e destaques (sem texto claro por cima)
+evTerra = ColorValue("#E9C27A");;
+evTerraFundo = ColorValue("#F6EBD6");;
+evTerraTexto = ColorValue("#7A4E0E");;
+// Água: texto e informação
+evTexto = ColorValue("#1C2B33");;
+evTextoSuave = ColorValue("#5B6770");;
+evAgua = ColorValue("#24507A");;
+evAguaFundo = ColorValue("#E3ECF5");;
+// Metal: fundos e linhas e contornos
+evFundo = ColorValue("#F6F4EF");;
+evSuperficie = ColorValue("#EFECE6");;
+evLinha = ColorValue("#E2DED5");;
+evBorda = ColorValue("#8C969D");;
+evMetalTexto = ColorValue("#3F4A51");;
+evDesativado = ColorValue("#A6A6A6");;
+// Fogo: só erros e bloqueios e rejeições
+evFogo = ColorValue("#9A3624");;
+evFogoTexto = ColorValue("#7E2C1D");;
+evFogoFundo = ColorValue("#F8E6E1");;
+evFogoBorda = ColorValue("#D9B3AA");;
+// Barra lateral e cabeçalho escuro
+evNavTexto = ColorValue("#D6E4DC");;
+evNavSuave = ColorValue("#A9C4B5");;
+// Tamanhos de letra (Open Sans)
+evTamTitulo = 26;;
+evTamSeccao = 16;;
+evTamCorpo = 14;;
+evTamMeta = 12;;
+// Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)
+evMinPassword = 15;;
+evMaxPassword = 128;;
+evVersao = "0.1.0";;
+
+## OnStart
+Set(gblSessao; Blank());; Set(gblAviso; "");; Set(gblAvisoTipo; "")
+
+## StartScreen
+scrEntrar

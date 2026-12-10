@@ -1,0 +1,312 @@
+# ************************************************************************************************
+# DACEventReq · incremento 1 · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
+# Não editar à mão: mudar o gerador e gerar outra vez.
+# ************************************************************************************************
+Screens:
+  scrPainel:
+    Properties:
+      Fill: =evFundo
+      OnVisible: |-
+        =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)); UpdateContext({locAOcupado: false, locMsg: "", locMsgTempo: false})
+    Children:
+      - conPainelEcra:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =evFundo
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Vertical
+            Width: =Parent.Width
+          Children:
+            - conCabPainel:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =evVerdeEscuro
+                  FillPortions: =0
+                  Height: =64
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =12
+                  PaddingLeft: =16
+                  PaddingRight: =16
+                Children:
+                  - btnPainelLogo:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderThickness: =0
+                        Color: =evVerdeEscuro
+                        DisplayMode: =DisplayMode.View
+                        Fill: =evTerra
+                        FontWeight: =FontWeight.Bold
+                        Height: =40
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Text: ="DE"
+                        Width: =40
+                  - lblPainelCab:
+                      Control: Label@2.5.1
+                      Properties:
+                        Color: =Color.White
+                        FillPortions: =1
+                        FocusedBorderThickness: =2
+                        FontWeight: =FontWeight.Semibold
+                        Height: =44
+                        Size: =evTamSeccao
+                        Text: ="DACEventReq"
+                  - lblPainelQuem:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Right
+                        Color: =evNavTexto
+                        FocusedBorderThickness: =2
+                        Height: =44
+                        Text: =gblSessao.nome
+                        Visible: =scrPainel.Size <> ScreenSize.Small
+                        Width: =If(scrPainel.Size = ScreenSize.Small, 0, 220)
+                  - btnPainelPerfil:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderThickness: =0
+                        Color: =evVerdeEscuro
+                        DisplayMode: =DisplayMode.View
+                        Fill: =evVerdeFundo
+                        FontWeight: =FontWeight.Semibold
+                        Height: =32
+                        RadiusBottomLeft: =16
+                        RadiusBottomRight: =16
+                        RadiusTopLeft: =16
+                        RadiusTopRight: =16
+                        Size: =evTamMeta
+                        Text: =gblSessao.perfil
+                        Width: =110
+                  - btnPainelSair:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =evBorda
+                        BorderThickness: =1
+                        Color: =evTexto
+                        DisabledBorderColor: =evLinha
+                        DisabledColor: =evTextoSuave
+                        DisabledFill: =evSuperficie
+                        Fill: =Color.White
+                        FontWeight: =FontWeight.Semibold
+                        Height: =44
+                        HoverColor: =evTexto
+                        HoverFill: =evSuperficie
+                        OnSelect: =IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSessao, Blank()); Set(gblAviso, "Saíste da app."); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade)
+                        PressedColor: =evTexto
+                        PressedFill: =evSuperficie
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =evTamCorpo
+                        TabIndex: =0
+                        Text: ="Sair"
+                        Width: =88
+            - conPainelConteudo:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  FillPortions: =1
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =16
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                  PaddingBottom: =24
+                  PaddingLeft: =Max(16, (Parent.Width - 1200) / 2)
+                  PaddingRight: =Max(16, (Parent.Width - 1200) / 2)
+                  PaddingTop: =24
+                Children:
+                  - lblPainelTitulo:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evTexto
+                        FocusedBorderThickness: =2
+                        FontWeight: =FontWeight.Bold
+                        Height: =40
+                        Size: =evTamTitulo
+                        Text: ="Painel"
+                  - lblPainelPerfil:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evTextoSuave
+                        FocusedBorderThickness: =2
+                        Height: =28
+                        Size: =evTamCorpo
+                        Text: =Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")
+                  - lblPainelSessao:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evTextoSuave
+                        FocusedBorderThickness: =2
+                        Height: =24
+                        Size: =evTamMeta
+                        Text: ="Sessão válida até " & Text(gblSessao.expira, "hh:mm") & "."
+                  - galPainelMosaicos:
+                      Control: Gallery@2.15.0
+                      Variant: Vertical
+                      Properties:
+                        AccessibleLabel: ="Áreas da app"
+                        AlignInContainer: =AlignInContainer.Stretch
+                        FillPortions: =1
+                        Items: |-
+                          =Filter(
+                              Table(
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Carregar a ficha de pedido e acompanhar o estado.", perfis: "Cliente", incremento: 3},
+                                  {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por data, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2},
+                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3},
+                                  {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3},
+                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3},
+                                  {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1}
+                              ),
+                              gblSessao.perfil in Split(perfis, ",").Value
+                          )
+                        LayoutMinHeight: =200
+                        OnSelect: =If(ThisItem.incremento = 1, Switch(ThisItem.id, "utilizadores", Navigate(scrUtilizadores, ScreenTransition.Cover)))
+                        TabIndex: =0
+                        TemplatePadding: =8
+                        TemplateSize: =150
+                        WrapCount: =Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)
+                      Children:
+                        - recPainelMosaico:
+                            Control: Rectangle@2.3.0
+                            Properties:
+                              BorderColor: =If(ThisItem.incremento = 1, evVerde, evLinha)
+                              BorderThickness: =1
+                              Fill: =If(ThisItem.incremento = 1, Color.White, evSuperficie)
+                              Height: =Parent.TemplateHeight - 16
+                              OnSelect: =Select(Parent)
+                              RadiusBottomLeft: =14
+                              RadiusBottomRight: =14
+                              RadiusTopLeft: =14
+                              RadiusTopRight: =14
+                              Width: =Parent.TemplateWidth - 16
+                              X: =0
+                              Y: =0
+                        - lblPainelMosTitulo:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =evTexto
+                              FocusedBorderThickness: =0
+                              FontWeight: =FontWeight.Semibold
+                              Height: =28
+                              OnSelect: =Select(Parent)
+                              Size: =evTamSeccao
+                              Text: =ThisItem.titulo
+                              Width: =Parent.TemplateWidth - 56
+                              X: =20
+                              Y: =16
+                        - lblPainelMosTexto:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =evTextoSuave
+                              FocusedBorderThickness: =0
+                              Height: =48
+                              OnSelect: =Select(Parent)
+                              Size: =evTamCorpo
+                              Text: =ThisItem.texto
+                              VerticalAlign: =VerticalAlign.Top
+                              Width: =Parent.TemplateWidth - 56
+                              X: =20
+                              Y: =48
+                        - lblPainelMosEstado:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =If(ThisItem.incremento = 1, evVerdeEscuro, evTextoSuave)
+                              FocusedBorderThickness: =0
+                              FontWeight: =If(ThisItem.incremento = 1, FontWeight.Semibold, FontWeight.Normal)
+                              Height: =28
+                              OnSelect: =Select(Parent)
+                              Size: =evTamMeta
+                              Text: =If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores", CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)) & " contas por aprovar", "Abrir"), "Chega no incremento " & ThisItem.incremento)
+                              Width: =Parent.TemplateWidth - 56
+                              X: =20
+                              Y: =Parent.TemplateHeight - 56
+      - tmrPainelSessao:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =true
+            Duration: =60000
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            Repeat: =true
+            Visible: =false
+      - conPainelMensagem:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.Regular
+            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Height: =Max(56, lblPainelMensagem.Height + 16)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =12
+            PaddingBottom: =8
+            PaddingLeft: =16
+            PaddingRight: =8
+            PaddingTop: =8
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            Visible: =!IsBlank(locMsg)
+            Width: =Min(600, Parent.Width - 32)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =76
+          Children:
+            - icoPainelMsgIcone:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
+                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  Height: =24
+                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Width: =24
+            - lblPainelMensagem:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  FillPortions: =1
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Semibold
+                  Text: =locMsg
+            - icoPainelFecharMsg:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Fechar mensagem"
+                  Color: =evTextoSuave
+                  Height: =44
+                  Icon: =Icon.Cancel
+                  OnSelect: |-
+                    =UpdateContext({locMsg: "", locMsgTempo: false})
+                  TabIndex: =0
+                  Width: =44
+      - tmrPainelMensagem:
+          Control: Timer@2.1.0
+          Properties:
+            Duration: =6000
+            OnTimerEnd: |-
+              =UpdateContext({locMsg: "", locMsgTempo: false})
+            Start: =locMsgTempo
+            Visible: =false
+      - lblPainelAnuncio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =Color.Transparent
+            FocusedBorderThickness: =2
+            Height: =1
+            Live: =Live.Assertive
+            Text: =locMsg
+            Width: =1
+            X: =0
+            Y: =0

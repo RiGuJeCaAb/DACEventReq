@@ -1,0 +1,114 @@
+"""Verificações dos ecrãs gerados (construcao/app/ecras). Uso: python3 -m pytest -q construcao/testes
+
+Não substitui o Studio: confirma só regras que se podem ver no texto (cores, acessibilidade, chamadas aos fluxos).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+import yaml
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ECRAS = os.path.join(RAIZ, 'app', 'ecras')
+SAIDA_FLUXOS = os.path.join(RAIZ, 'testes', 'saida')
+INTERATIVOS = ('Classic/Button', 'Classic/TextInput', 'Classic/DropDown', 'Gallery', 'Classic/Icon')
+
+
+def setup_module():
+    subprocess.run([sys.executable, os.path.join(RAIZ, 'app', 'gerar.py')], check=True, capture_output=True)
+    subprocess.run(['node', os.path.join(RAIZ, 'testes', 'simular.mjs')], check=True, capture_output=True)
+
+
+def ficheiros():
+    return {f: yaml.safe_load(open(os.path.join(ECRAS, f), encoding='utf-8')) for f in sorted(os.listdir(ECRAS)) if f.endswith('.pa.yaml')}
+
+
+def controlos(no):
+    for item in no or []:
+        (nome, corpo), = item.items()
+        yield nome, corpo
+        yield from controlos(corpo.get('Children'))
+
+
+def todos():
+    for f, d in ficheiros().items():
+        for ecra in (d.get('Screens') or {}).values():
+            yield ecra.get('Properties', {}), None
+            yield from controlos(ecra.get('Children'))
+
+
+def formulas():
+    for props, corpo in [(p, None) for p, _ in []]:
+        pass
+    for _, corpo in todos():
+        if corpo is None:
+            continue
+        for v in corpo.get('Properties', {}).values():
+            yield str(v)
+
+
+def test_tokens_definidos_e_sem_cores_soltas():
+    app = ficheiros()['App.pa.yaml']['App']['Properties']['Formulas']
+    definidos = set(re.findall(r'^(ev\w+) =', app.lstrip('='), re.M))
+    texto = ''.join(open(os.path.join(ECRAS, f), encoding='utf-8').read() for f in ficheiros() if f != 'App.pa.yaml')
+    assert not re.search(r'ColorValue|RGBA\(', texto), 'cor solta fora de App.Formulas'
+    usados = set(re.findall(r'\bev[A-Z]\w*', texto))
+    assert usados <= definidos, f'tokens por definir: {usados - definidos}'
+
+
+def test_nomes_unicos_e_acessibilidade():
+    vistos = set()
+    for nome, corpo in todos():
+        if corpo is None:
+            continue
+        assert nome not in vistos, f'nome repetido: {nome}'
+        vistos.add(nome)
+        p = corpo.get('Properties', {})
+        tipo = corpo['Control']
+        decorativo = p.get('DisplayMode') in ('=DisplayMode.View', '=DisplayMode.Disabled') or (tipo.startswith('Classic/Icon') and 'OnSelect' not in p)
+        if tipo.startswith(INTERATIVOS) and not decorativo:
+            assert p.get('TabIndex') == '=0', f'{nome} sem TabIndex 0'
+        if tipo.startswith(('Classic/TextInput', 'Classic/DropDown', 'Gallery')) or (tipo.startswith('Classic/Icon') and 'OnSelect' in p):
+            assert p.get('AccessibleLabel'), f'{nome} sem AccessibleLabel'
+
+
+def test_cada_ecra_tem_anunciador_vivo():
+    for f, d in ficheiros().items():
+        for nome, ecra in (d.get('Screens') or {}).items():
+            vivos = [n for n, c in controlos(ecra['Children']) if c['Properties'].get('Live')]
+            assert vivos, f'{nome} sem etiqueta anunciadora'
+
+
+def test_chamadas_aos_fluxos_batem_com_as_entradas():
+    entradas = {}
+    for f in os.listdir(SAIDA_FLUXOS):
+        d = json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8'))
+        entradas[f[:-5]] = len(d['properties']['definition']['triggers']['manual']['inputs']['schema']['properties'])
+    usados = set()
+    for v in formulas():
+        for m in re.finditer(r'(EvReq_\w+)\.Run\(', v):
+            fluxo = m.group(1)
+            assert fluxo in entradas, f'fluxo inexistente: {fluxo}'
+            # contar os argumentos de topo da chamada
+            i, nivel, args, aspas = m.end(), 1, 1, False
+            while nivel:
+                ch = v[i]
+                if ch == '"':
+                    aspas = not aspas
+                elif not aspas:
+                    nivel += ch in '(' or 0
+                    nivel -= ch in ')' or 0
+                    if ch == ',' and nivel == 1:
+                        args += 1
+                i += 1
+            assert args == entradas[fluxo], f'{fluxo}: {args} argumentos na app, {entradas[fluxo]} entradas no fluxo'
+            usados.add(fluxo)
+    assert usados == set(entradas), f'fluxos sem uso na app: {set(entradas) - usados}'
+
+
+def test_password_nunca_guardada_na_app():
+    for v in formulas():
+        assert not re.search(r'Set\(\w+,\s*txt\w*(Password|Nova|Confirmar)', v), 'palavra-passe guardada numa variável'
+        assert 'Collect(' not in v or 'Password' not in v

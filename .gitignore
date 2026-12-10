@@ -35,3 +35,7 @@ desktop.ini
 .vscode/
 .idea/
 ~$*
+
+# Saídas geradas pelos testes do kit de construção
+construcao/testes/saida/
+.pytest_cache/

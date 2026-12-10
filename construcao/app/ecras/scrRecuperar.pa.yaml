@@ -1,0 +1,504 @@
+# ************************************************************************************************
+# DACEventReq · incremento 1 · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
+# Não editar à mão: mudar o gerador e gerar outra vez.
+# ************************************************************************************************
+Screens:
+  scrRecuperar:
+    Properties:
+      Fill: =evFundo
+      OnVisible: |-
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locPasso: 1}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)
+    Children:
+      - conRecuperarEcra:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =evFundo
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+            Width: =Parent.Width
+          Children:
+            - conRecuperarMarca:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =evVerdeEscuro
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =20
+                  PaddingBottom: =48
+                  PaddingLeft: =48
+                  PaddingRight: =48
+                  PaddingTop: =48
+                  Visible: =scrRecuperar.Size >= ScreenSize.Large
+                  Width: =460
+                Children:
+                  - conRecuperarLogo:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =44
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =12
+                      Children:
+                        - btnRecuperarLogo:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderThickness: =0
+                              Color: =evVerdeEscuro
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evTerra
+                              FontWeight: =FontWeight.Bold
+                              Height: =44
+                              RadiusBottomLeft: =12
+                              RadiusBottomRight: =12
+                              RadiusTopLeft: =12
+                              RadiusTopRight: =12
+                              Text: ="DE"
+                              Width: =44
+                        - lblRecuperarMarca:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =Color.White
+                              FillPortions: =1
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              Size: =18
+                              Text: ="DACEventReq"
+                  - lblRecuperarLema:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =Color.White
+                        FocusedBorderThickness: =2
+                        FontWeight: =FontWeight.Bold
+                        Height: =130
+                        PaddingTop: =40
+                        Size: =30
+                        Text: ="Salas e equipamentos, reservados sem papel."
+                        VerticalAlign: =VerticalAlign.Top
+                  - lblRecuperarLemaTexto:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evNavTexto
+                        FocusedBorderThickness: =2
+                        Height: =80
+                        Size: =evTamSeccao
+                        Text: ="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."
+                        VerticalAlign: =VerticalAlign.Top
+                  - conRecuperarEspaco:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        FillPortions: =1
+                        LayoutDirection: =LayoutDirection.Vertical
+                  - lblRecuperarRodape:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evNavSuave
+                        FocusedBorderThickness: =2
+                        Height: =40
+                        Size: =evTamMeta
+                        Text: ="GesEventos S.A. · funcionários e clientes com conta aprovada · v" & evVersao
+            - conRecuperarPrincipal:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  FillPortions: =1
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutJustifyContent: =LayoutJustifyContent.Center
+                  LayoutOverflowY: =LayoutOverflow.Scroll
+                  PaddingBottom: =16
+                  PaddingTop: =16
+                Children:
+                  - conRecuperarCartao:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        BorderColor: =evLinha
+                        BorderThickness: =1
+                        DropShadow: =DropShadow.None
+                        Fill: =Color.White
+                        FillPortions: =0
+                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =12
+                        PaddingBottom: =32
+                        PaddingLeft: =32
+                        PaddingRight: =32
+                        PaddingTop: =32
+                        RadiusBottomLeft: =16
+                        RadiusBottomRight: =16
+                        RadiusTopLeft: =16
+                        RadiusTopRight: =16
+                        Width: =Min(460, Parent.Width - 32)
+                      Children:
+                        - lblRecuperarTitulo:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Bold
+                              Height: =36
+                              Size: =evTamTitulo
+                              Text: ="Recuperar a palavra-passe"
+                        - lblRecuperarSub:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTextoSuave
+                              FocusedBorderThickness: =2
+                              Height: =44
+                              Size: =evTamCorpo
+                              Text: =If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")
+                              VerticalAlign: =VerticalAlign.Top
+                        - lblRecEmailRot:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              Size: =evTamCorpo
+                              Text: ="E-mail"
+                        - txtRecEmail:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: ="E-mail"
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evBorda
+                              Color: =evTexto
+                              Default: =""
+                              DisplayMode: =If(locPasso = 2, DisplayMode.View, DisplayMode.Edit)
+                              FocusedBorderColor: =evVerde
+                              FocusedBorderThickness: =2
+                              Height: =48
+                              HintText: ="nome@exemplo.pt"
+                              HoverBorderColor: =evVerde
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                        - btnRecPedir:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evVerde
+                              BorderThickness: =1
+                              Color: =Color.White
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                              Fill: =evVerde
+                              FontWeight: =FontWeight.Semibold
+                              Height: =48
+                              HoverColor: =Color.White
+                              HoverFill: =evVerdeEscuro
+                              OnSelect: |-
+                                =If(
+                                    !IsMatch(Trim(txtRecEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o e-mail da tua conta.",
+                                    UpdateContext({locAOcupado: true, locMsg: ""});
+                                    With(
+                                        {r: IfError(EvReq_Recuperar_Pedir.Run(Lower(Trim(txtRecEmail.Text))), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                        UpdateContext({locAOcupado: false});
+                                        If(r.resultado = "ok", UpdateContext({locPasso: 2}); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}))
+                                    )
+                                )
+                              PressedColor: =Color.White
+                              PressedFill: =evVerdeEscuro
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Text: =If(locAOcupado, "A enviar…", "Enviar código")
+                              Visible: =locPasso <> 2
+                        - lblRecCodigoRot:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              Text: ="Código"
+                              Visible: =locPasso = 2
+                        - txtRecCodigo:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: ="Código de 6 algarismos"
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evBorda
+                              Color: =evTexto
+                              Default: =""
+                              FocusedBorderColor: =evVerde
+                              FocusedBorderThickness: =2
+                              Format: =TextFormat.Number
+                              Height: =48
+                              HintText: ="000000"
+                              HoverBorderColor: =evVerde
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Visible: =locPasso = 2
+                        - lblRecNovaRot:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              Text: ="Palavra-passe nova"
+                              Visible: =locPasso = 2
+                        - txtRecNova:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: ="Palavra-passe nova"
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evBorda
+                              Color: =evTexto
+                              Default: =""
+                              FocusedBorderColor: =evVerde
+                              FocusedBorderThickness: =2
+                              Height: =48
+                              HintText: ="Pelo menos 15 carateres"
+                              HoverBorderColor: =evVerde
+                              Mode: =TextMode.Password
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Visible: =locPasso = 2
+                        - lblRecContador:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =If(Len(txtRecNova.Text) >= evMinPassword && Len(txtRecNova.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)
+                              FocusedBorderThickness: =2
+                              Height: =40
+                              Size: =evTamMeta
+                              Text: =If(Len(txtRecNova.Text) < evMinPassword, If(evMinPassword - Len(txtRecNova.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len(txtRecNova.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len(txtRecNova.Text) > evMaxPassword, "Passa " & (Len(txtRecNova.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))
+                              Visible: =locPasso = 2
+                        - lblRecConfirmarRot:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              Color: =evTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              Text: ="Repetir a palavra-passe nova"
+                              Visible: =locPasso = 2
+                        - txtRecConfirmar:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: ="Repetir a palavra-passe nova"
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evBorda
+                              Color: =evTexto
+                              Default: =""
+                              FocusedBorderColor: =evVerde
+                              FocusedBorderThickness: =2
+                              Height: =48
+                              HintText: ="A mesma palavra-passe"
+                              HoverBorderColor: =evVerde
+                              Mode: =TextMode.Password
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Visible: =locPasso = 2
+                        - btnRecDefinir:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evVerde
+                              BorderThickness: =1
+                              Color: =Color.White
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                              Fill: =evVerde
+                              FontWeight: =FontWeight.Semibold
+                              Height: =48
+                              HoverColor: =Color.White
+                              HoverFill: =evVerdeEscuro
+                              OnSelect: |-
+                                =If(
+                                    !IsMatch(Trim(txtRecCodigo.Text), "\d{6}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})O código tem 6 algarismos.",
+                                    Len(txtRecNova.Text) < evMinPassword || Len(txtRecNova.Text) > evMaxPassword, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe nova tem de ter entre " & evMinPassword & " e " & evMaxPassword & " carateres."}),
+                                    txtRecNova.Text <> txtRecConfirmar.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})As duas palavras-passe não são iguais.",
+                                    UpdateContext({locAOcupado: true, locMsg: ""});
+                                    With(
+                                        {r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                        Reset(txtRecNova); Reset(txtRecConfirmar);
+                                        UpdateContext({locAOcupado: false});
+                                        If(
+                                            r.resultado = "ok",
+                                            Set(gblAviso, r.mensagem); Set(gblAvisoTipo, "ok"); Reset(txtRecCodigo); Navigate(scrEntrar, ScreenTransition.Fade),
+                                            UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                        )
+                                    )
+                                )
+                              PressedColor: =Color.White
+                              PressedFill: =evVerdeEscuro
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Text: =If(locAOcupado, "A gravar…", "Definir palavra-passe")
+                              Visible: =locPasso = 2
+                        - btnRecOutro:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Align: =Align.Left
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =Color.Transparent
+                              BorderThickness: =1
+                              Color: =evVerde
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              Fill: =Color.Transparent
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              HoverColor: =evVerdeEscuro
+                              HoverFill: =Color.Transparent
+                              OnSelect: |-
+                                =UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)
+                              PaddingLeft: =0
+                              PressedColor: =evVerdeEscuro
+                              PressedFill: =Color.Transparent
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Text: ="Pedir outro código"
+                              Visible: =locPasso = 2
+                        - btnRecVoltar:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Align: =Align.Left
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =Color.Transparent
+                              BorderThickness: =1
+                              Color: =evVerde
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              Fill: =Color.Transparent
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              HoverColor: =evVerdeEscuro
+                              HoverFill: =Color.Transparent
+                              OnSelect: =Navigate(scrEntrar, ScreenTransition.Fade)
+                              PaddingLeft: =0
+                              PressedColor: =evVerdeEscuro
+                              PressedFill: =Color.Transparent
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Text: ="Voltar a entrar"
+      - conRecuperarMensagem:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.Regular
+            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Height: =Max(56, lblRecuperarMensagem.Height + 16)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =12
+            PaddingBottom: =8
+            PaddingLeft: =16
+            PaddingRight: =8
+            PaddingTop: =8
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            Visible: =!IsBlank(locMsg)
+            Width: =Min(600, Parent.Width - 32)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =24
+          Children:
+            - icoRecuperarMsgIcone:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
+                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  Height: =24
+                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Width: =24
+            - lblRecuperarMensagem:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  FillPortions: =1
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Semibold
+                  Text: =locMsg
+            - icoRecuperarFecharMsg:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Fechar mensagem"
+                  Color: =evTextoSuave
+                  Height: =44
+                  Icon: =Icon.Cancel
+                  OnSelect: |-
+                    =UpdateContext({locMsg: "", locMsgTempo: false})
+                  TabIndex: =0
+                  Width: =44
+      - tmrRecuperarMensagem:
+          Control: Timer@2.1.0
+          Properties:
+            Duration: =6000
+            OnTimerEnd: |-
+              =UpdateContext({locMsg: "", locMsgTempo: false})
+            Start: =locMsgTempo
+            Visible: =false
+      - lblRecuperarAnuncio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =Color.Transparent
+            FocusedBorderThickness: =2
+            Height: =1
+            Live: =Live.Assertive
+            Text: =locMsg
+            Width: =1
+            X: =0
+            Y: =0

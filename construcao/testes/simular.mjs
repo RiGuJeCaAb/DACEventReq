@@ -1,0 +1,141 @@
+// Corre os scripts da pasta construcao/dataverse contra uma Web API do Dataverse simulada, para apanhar erros de JavaScript
+// e verificar o que cada script enviaria, sem tocar em nenhum ambiente. Uso: node construcao/testes/simular.mjs
+// Não prova que o Dataverse aceita os pedidos: isso só se vê ao correr no ambiente (guia, passo 2).
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const pedidos = [];
+const guid = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+let contador = 1;
+
+// Respostas mínimas: nada existe ainda, exceto o que os scripts precisam de encontrar já criado por outros (ligações, conector).
+function responder(metodo, url, corpo) {
+  const u = decodeURIComponent(url);
+  const json = (o, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(o), json: async () => o });
+  if (metodo === 'GET') {
+    if (u.includes('publishers?')) return json({ value: estado.editor ? [estado.editor] : [] });
+    if (u.includes('solutions?')) return json({ value: [] });
+    if (/EntityDefinitions\(LogicalName='[^']+'\)\?\$select=EntitySetName/.test(u)) return json({ EntitySetName: u.match(/LogicalName='([^']+)'/)[1] + 's' });
+    if (u.startsWith('EntityDefinitions(') || u.startsWith('RelationshipDefinitions(')) return json({}, 404);
+    if (u.includes('businessunits?')) return json({ value: [{ businessunitid: guid(900) }] });
+    if (u.includes('privileges?')) {
+      const nomes = [...u.matchAll(/name eq '([^']+)'/g)].map((m) => m[1]);
+      return json({ value: nomes.map((name) => ({ name, privilegeid: guid(contador++) })) });
+    }
+    if (u.includes('roles?')) return json({ value: [] });
+    if (u.includes('connectors?')) return json({ value: [{ connectorid: guid(800) }] });
+    if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : [] });
+    if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
+    if (u.includes('workflows?')) return json({ value: [] });
+    return json({}, 404);
+  }
+  if (metodo === 'POST' && u === 'publishers') { estado.editor = { publisherid: guid(1), ...corpo }; return json(estado.editor); }
+  if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
+  if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
+  return json({});
+}
+const estado = {};
+globalThis.fetch = async (url, o = {}) => {
+  const u = String(url).replace('/api/data/v9.2/', '');
+  const corpo = o.body ? JSON.parse(o.body) : undefined;
+  pedidos.push({ metodo: o.method || 'GET', url: u, corpo, cabecalhos: o.headers });
+  return responder(o.method || 'GET', u, corpo);
+};
+globalThis.console = { ...console, log: () => {} };
+
+async function correr(ficheiro) {
+  const codigo = readFileSync(join(raiz, 'dataverse', ficheiro), 'utf8');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const linhas = codigo.trimEnd().split('\n');
+  linhas[linhas.length - 1] = 'return ' + linhas[linhas.length - 1]; // o valor da última linha, como na consola
+  return new AsyncFunction(linhas.join('\n'))();
+}
+
+// 01 · modelo
+const antes1 = pedidos.length;
+await correr('01_modelo.js');
+const p1 = pedidos.slice(antes1);
+const tabelas = p1.filter((p) => p.metodo === 'POST' && p.url === 'EntityDefinitions').map((p) => p.corpo.SchemaName);
+assert.deepEqual(tabelas, ['gev_Utilizador', 'gev_Sessao', 'gev_Atividade', 'gev_Cliente', 'gev_Recurso', 'gev_Reserva', 'gev_LinhaReserva']);
+const colunas = p1.filter((p) => p.metodo === 'POST' && /\/Attributes$/.test(p.url));
+const protegidas = colunas.filter((p) => p.corpo.IsSecured).map((p) => p.corpo.SchemaName).sort();
+assert.deepEqual(protegidas, ['gev_CodigoRecuperacao', 'gev_ResumoPassword', 'gev_SalPassword', 'gev_Testemunho']);
+assert.equal(p1.filter((p) => p.url === 'RelationshipDefinitions').length, 10);
+assert.equal(p1.filter((p) => /\/Keys$/.test(p.url)).length, 3);
+for (const p of p1.filter((x) => x.metodo === 'POST' && x.url !== 'publishers' && x.url !== 'solutions' && x.url !== 'PublishXml')) assert.equal(p.cabecalhos['MSCRM.SolutionUniqueName'], 'DACEventReq', p.url);
+const perfil = colunas.find((p) => p.corpo.SchemaName === 'gev_Perfil').corpo.OptionSet.Options.map((o) => o.Value);
+assert.deepEqual(perfil, [727270000, 727270001, 727270002]);
+const numero = p1.find((p) => p.corpo?.SchemaName === 'gev_Reserva').corpo.Attributes[0];
+assert.equal(numero.AutoNumberFormat, 'R-{SEQNUM:4}');
+
+// 02 · funções de segurança
+const antes2 = pedidos.length;
+await correr('02_funcoes_seguranca.js');
+const p2 = pedidos.slice(antes2);
+const funcoes = p2.filter((p) => p.url === 'roles' && p.metodo === 'POST').map((p) => p.corpo.name);
+assert.deepEqual(funcoes, ['DACEventReq Cliente', 'DACEventReq Funcionário', 'DACEventReq Gestor']);
+const substituicoes = p2.filter((p) => p.url.endsWith('ReplacePrivilegesRole'));
+assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38]);
+for (const s of substituicoes) for (const pr of s.corpo.Privileges) assert.ok(pr.PrivilegeId && ['Basic', 'Global'].includes(pr.Depth));
+// Ninguém altera nem elimina a Atividade; ninguém escreve na Sessão
+const nomesPedidos = p2.filter((p) => p.url.startsWith('privileges?')).flatMap((p) => [...decodeURIComponent(p.url).matchAll(/name eq '([^']+)'/g)].map((m) => m[1]));
+for (const proibido of ['prvWritegev_Atividade', 'prvDeletegev_Atividade', 'prvWritegev_Sessao', 'prvCreategev_Sessao', 'prvDeletegev_Sessao']) assert.ok(!nomesPedidos.includes(proibido), proibido);
+
+// 03 · fluxos
+const antes3 = pedidos.length;
+const r3 = await correr('03_fluxos.js');
+const p3 = pedidos.slice(antes3);
+const fluxos = p3.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos.map((f) => f.corpo.name), ['EvReq_Conta_Criar', 'EvReq_Sessao_Entrar', 'EvReq_Sessao_Terminar', 'EvReq_Conta_Decidir', 'EvReq_Recuperar_Pedir', 'EvReq_Recuperar_Definir']);
+assert.equal(p3.filter((p) => p.url === 'connectionreferences' && p.metodo === 'POST').length, 3);
+assert.ok(p3.some((p) => p.url === 'AddSolutionComponent' && p.corpo.ComponentType === 372));
+assert.equal(r3.log.filter((l) => l.startsWith('ativar')).length, 6);
+
+// Verificações de cada definição
+const saida = join(raiz, 'testes', 'saida');
+mkdirSync(saida, { recursive: true });
+function acoesDe(no, acc = {}) {
+  for (const [nome, a] of Object.entries(no || {})) {
+    assert.ok(!acc[nome], `ação repetida: ${nome}`);
+    acc[nome] = a;
+    acoesDe(a.actions, acc);
+    if (a.else) acoesDe(a.else.actions, acc);
+    if (a.cases) for (const cs of Object.values(a.cases)) acoesDe(cs.actions, acc);
+    if (a.default) acoesDe(a.default.actions, acc);
+  }
+  return acc;
+}
+for (const f of fluxos) {
+  const cd = JSON.parse(f.corpo.clientdata);
+  writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
+  const def = cd.properties.definition;
+  const todas = acoesDe(def.actions);
+  // runAfter só aponta para irmãs que existem
+  const verificarIrmas = (no) => {
+    for (const a of Object.values(no || {})) {
+      for (const dep of Object.keys(a.runAfter || {})) assert.ok(no[dep], `${f.corpo.name}: runAfter para ${dep} que não é irmã`);
+      verificarIrmas(a.actions); if (a.else) verificarIrmas(a.else.actions);
+      if (a.cases) for (const cs of Object.values(a.cases)) verificarIrmas(cs.actions);
+      if (a.default) verificarIrmas(a.default.actions);
+    }
+  };
+  verificarIrmas(def.actions);
+  // Referências a outras ações só para ações que existem
+  const texto = JSON.stringify(def);
+  for (const m of texto.matchAll(/(?:outputs|body|items)\('([^']+)'\)/g)) assert.ok(todas[m[1]] || m[1] === 'manual', `${f.corpo.name}: referência a ${m[1]}`);
+  // Conectores usados têm referência de ligação
+  for (const a of Object.values(todas).filter((x) => x.type === 'OpenApiConnection')) assert.ok(cd.properties.connectionReferences[a.inputs.host.connectionName], `${f.corpo.name}: sem referência para ${a.inputs.host.connectionName}`);
+  // Tudo o que mexe em palavras-passe, resumos, testemunhos ou códigos está protegido
+  for (const [nome, a] of Object.entries(todas)) {
+    const s = JSON.stringify(a.inputs || {});
+    const sensivel = /resumopassword|salpassword|gev_testemunho'\]|codigorecuperacao'\]|GerarHash|VerificarPassword|triggerBody\(\)\?\['text_(1|2|3)'\]\b/.test(s) && /password|Password|resumo|testemunho|codigo/.test(s);
+    if (sensivel && a.type !== 'If' && a.type !== 'Switch' && a.type !== 'Compose') assert.ok(a.runtimeConfiguration?.secureData, `${f.corpo.name}: ${nome} devia ter dados protegidos`);
+  }
+  assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
+  // Todos os Response devolvem o mesmo esquema
+  for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira']);
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length} fluxos (definições em construcao/testes/saida)\n`);
