@@ -212,7 +212,7 @@ Screens:
                               HoverFill: =evVerdeEscuro
                               OnSelect: |-
                                 =If(
-                                    !IsMatch(Trim(txtRecEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o e-mail da tua conta.",
+                                    !IsMatch(Trim(txtRecEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o e-mail da tua conta."}),
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
                                         {r: IfError(EvReq_Recuperar_Pedir.Run(Lower(Trim(txtRecEmail.Text))), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
@@ -351,9 +351,9 @@ Screens:
                               HoverFill: =evVerdeEscuro
                               OnSelect: |-
                                 =If(
-                                    !IsMatch(Trim(txtRecCodigo.Text), "\d{6}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})O código tem 6 algarismos.",
+                                    !IsMatch(Trim(txtRecCodigo.Text), "\d{6}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O código tem 6 algarismos."}),
                                     Len(txtRecNova.Text) < evMinPassword || Len(txtRecNova.Text) > evMaxPassword, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe nova tem de ter entre " & evMinPassword & " e " & evMaxPassword & " carateres."}),
-                                    txtRecNova.Text <> txtRecConfirmar.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})As duas palavras-passe não são iguais.",
+                                    txtRecNova.Text <> txtRecConfirmar.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "As duas palavras-passe não são iguais."}),
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
                                         {r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},

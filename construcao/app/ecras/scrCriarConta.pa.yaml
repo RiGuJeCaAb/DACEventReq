@@ -348,11 +348,11 @@ Screens:
                               HoverFill: =evVerdeEscuro
                               OnSelect: |-
                                 =If(
-                                    Len(Trim(txtCriarNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o teu nome.",
-                                    !IsMatch(Trim(txtCriarEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})O e-mail não parece válido.",
+                                    Len(Trim(txtCriarNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o teu nome."}),
+                                    !IsMatch(Trim(txtCriarEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O e-mail não parece válido."}),
                                     Len(txtCriarPassword.Text) < evMinPassword, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe tem de ter pelo menos " & evMinPassword & " carateres."}),
                                     Len(txtCriarPassword.Text) > evMaxPassword, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe não pode ter mais de " & evMaxPassword & " carateres."}),
-                                    txtCriarPassword.Text <> txtCriarConfirmar.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})As duas palavras-passe não são iguais.",
+                                    txtCriarPassword.Text <> txtCriarConfirmar.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "As duas palavras-passe não são iguais."}),
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
                                         {r: IfError(EvReq_Conta_Criar.Run(Trim(txtCriarNome.Text), Lower(Trim(txtCriarEmail.Text)), If(drpCriarPerfil.Selected.Value = "Funcionário", "funcionario", "cliente"), txtCriarPassword.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
