@@ -241,11 +241,11 @@ def ecra_entrar():
         entrada('txtEntrarEmail', 'E-mail', 'nome@exemplo.pt'),
         rotulo('lblEntrarPasswordRot', 'Palavra-passe'),
         entrada('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe', senha=True),
-        botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=220', Align='=Align.Right'),
+        botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=290', Align='=Align.Right'),
         botao('btnEntrar', '=If(locAOcupado, "A verificar…", "Entrar")', '=' + entrar, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
         linha_sep('conEntrarSep'),
         caixa('conEntrarConta', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=4', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
-            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=Align.Right', Height='=44', Width='=170'),
+            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=Align.Right', Height='=44', Width='=220'),
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
         ], 'Horizontal'),
     ]
