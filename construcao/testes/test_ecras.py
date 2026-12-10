@@ -211,3 +211,24 @@ def test_contentores_com_scroll_comecam_no_topo():
                 if p.get('LayoutOverflowY') == '=LayoutOverflow.Scroll' and p.get('LayoutJustifyContent', '=LayoutJustifyContent.Start') != '=LayoutJustifyContent.Start':
                     erros.append(f'{f}: {nome}')
     assert not erros, erros
+
+
+def test_expressoes_dos_fluxos_dentro_de_arroba():
+    """Um valor com outputs(…), body(…) ou triggerBody(…) tem de ser expressão (@… ou @{…}), senão vai como texto (erro 0x80060888)."""
+    erros = []
+    funcoes = re.compile(r"\b(outputs|body|triggerBody|first|variables|items)\(")
+
+    def percorre(valor, onde):
+        if isinstance(valor, dict):
+            for k, v in valor.items():
+                if k not in ('expression',):
+                    percorre(v, onde + '/' + k)
+        elif isinstance(valor, list):
+            for v in valor:
+                percorre(v, onde)
+        elif isinstance(valor, str) and funcoes.search(valor) and not valor.startswith('@') and '@{' not in valor:
+            erros.append(f'{onde}: {valor[:80]}')
+    for f in sorted(os.listdir(SAIDA_FLUXOS)):
+        if f.endswith('.json'):
+            percorre(json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8')), f)
+    assert not erros, erros

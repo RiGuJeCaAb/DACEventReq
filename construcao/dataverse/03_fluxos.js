@@ -125,7 +125,8 @@ const tentar = (actions) => ({ Tentar: { runAfter: {}, type: 'Scope', actions } 
 const nomePerfil = (expr) => `if(equals(${expr},${PERFIL.gestor}),'Gestor',if(equals(${expr},${PERFIL.funcionario}),'Funcionário','Cliente'))`;
 const atividade = (acao, registo, detalhe, quem, runAfter) => criar(ATI, {
   [c('acao')]: acao, [c('tabela')]: 'Utilizador', [c('registo')]: registo, [c('detalhe')]: detalhe,
-  ...(quem ? { [`${PFX}_Utilizador@odata.bind`]: `/${UT}(${quem})` } : {}),
+  // quem é uma expressão: tem de ir dentro de @{…}, senão o Dataverse recebe o texto da expressão (erro 0x80060888)
+  ...(quem ? { [`${PFX}_Utilizador@odata.bind`]: `/${UT}(@{${quem}})` } : {}),
 }, runAfter);
 const enviarEmail = (nome, para, assunto, corpo, runAfter, seguro) => ({
   runAfter, type: 'OpenApiConnection', ...(seguro ? { runtimeConfiguration: SEGURO_ENTRADAS } : {}),
@@ -194,7 +195,8 @@ const contaCriar = {
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']", [c('tentativasfalhadas')]: 0,
       }, { Gerar_resumo: ['Succeeded'] }, SEGURO_ENTRADAS),
       Registar_atividade: atividade('Conta pedida (Pendente)', `@{outputs('Criar_utilizador')?['body/${c('utilizadorid')}']}`, `Perfil pedido: @{${PERFIL_PEDIDO}}`, `outputs('Criar_utilizador')?['body/${c('utilizadorid')}']`, { Criar_utilizador: ['Succeeded'] }),
-      Responder_ok: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, { Registar_atividade: ['Succeeded'] }),
+      // Uma falha a registar a atividade não anula a conta que já foi criada
+      Responder_ok: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, { Registar_atividade: ['Succeeded', 'Failed'] }),
       // O aviso aos Gestores vem depois da resposta: a app não fica à espera do e-mail
       Ler_gestores: dv('ListRecords', { entityName: UT, $select: c('email'), $filter: `${c('perfil')} eq ${PERFIL.gestor} and ${c('estadoconta')} eq ${CONTA.ativa}` }, { Responder_ok: ['Succeeded'] }),
       Emails_gestores: { runAfter: { Ler_gestores: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_gestores')?['body/value']", select: `@item()?['${c('email')}']` } },
@@ -202,7 +204,7 @@ const contaCriar = {
         actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${LIMPA(0)}}</b> (@{${EMAIL(1)}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
       }),
     }),
-    ...erroTecnico('O serviço de verificação não respondeu e a conta não foi criada. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('Não foi possível registar o pedido de conta. Tenta de novo dentro de momentos.'),
   },
 };
 
@@ -369,7 +371,7 @@ const decidir = {
       Responder_ok: responder({
         resultado: 'ok',
         mensagem: `Conta de @{${A}?['${c('nome')}']}: @{if(equals(${ACAO},'aprovar'),'aprovada',if(equals(${ACAO},'recusar'),'recusada',if(equals(${ACAO},'bloquear'),'bloqueada',if(equals(${ACAO},'desbloquear'),'desbloqueada','perfil alterado'))))}.`,
-      }, { Registar_atividade: ['Succeeded'] }),
+      }, { Registar_atividade: ['Succeeded', 'Failed'] }),
     }),
     ...erroTecnico('Não foi possível gravar a decisão. Confirma que a conta ainda existe e tenta de novo.'),
   },
@@ -433,7 +435,7 @@ const recuperarDefinir = {
       ...terminarSessoes('recuperar', `${R}?['${c('utilizadorid')}']`, { Gravar_resumo: ['Succeeded'] }),
       Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe definida. Já podes entrar com ela.' }, { Terminar_sessoes_recuperar: ['Succeeded'] }),
       Atividade_definir: atividade('Palavra-passe redefinida com código', `@{${R}?['${c('utilizadorid')}']}`, '', `${R}?['${c('utilizadorid')}']`, { Responder_ok: ['Succeeded'] }),
-      Avisar_mudanca: enviarEmail('mudanca', `@{${R}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_definir: ['Succeeded'] }),
+      Avisar_mudanca: enviarEmail('mudanca', `@{${R}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_definir: ['Succeeded', 'Failed'] }),
     }),
     ...erroTecnico('O serviço de verificação não respondeu e a palavra-passe não mudou. Tenta de novo dentro de momentos.'),
   },
