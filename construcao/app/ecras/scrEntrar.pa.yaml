@@ -117,10 +117,10 @@ Screens:
                   FillPortions: =1
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Vertical
-                  LayoutJustifyContent: =LayoutJustifyContent.Center
+                  LayoutJustifyContent: =LayoutJustifyContent.Start
                   LayoutOverflowY: =LayoutOverflow.Scroll
-                  PaddingBottom: =16
-                  PaddingTop: =16
+                  PaddingBottom: =32
+                  PaddingTop: =32
                 Children:
                   - conEntrarCartao:
                       Control: GroupContainer@1.5.0

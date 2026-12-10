@@ -199,8 +199,9 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
         'Width': f'=Min(460, Parent.Width - 32)',
     }, cartao_filhos)
     principal = caixa(f'con{s}Principal', {
-        'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Center',
-        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingTop': '=16',
+        # Cartão encostado ao topo: com Center e scroll, o Studio corta o topo do cartão quando ele não cabe no ecrã
+        'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Start',
+        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=32', 'PaddingTop': '=32',
     }, [cartao])
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [marca, principal], 'Horizontal')
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + ao_abrir}, 'Children': [raiz] + mensagens(s, 24)}}}

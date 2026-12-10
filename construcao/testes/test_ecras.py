@@ -199,3 +199,15 @@ def test_ecras_com_sessao_escondidos_ate_a_guarda():
         assert 'UpdateContext({locPodeVer: true})' in texto, f
     texto = open(os.path.join(ECRAS, 'scrUtilizadores.pa.yaml'), encoding='utf-8').read()
     assert '=If(locPodeVer, Sort(' in texto
+
+
+def test_contentores_com_scroll_comecam_no_topo():
+    """Contentor vertical com scroll e conteúdo ao centro corta o topo quando o conteúdo não cabe (aconteceu no scrCriarConta)."""
+    erros = []
+    for f, dados in ficheiros().items():
+        for ecra in (dados.get('Screens') or {}).values():
+            for nome, corpo in controlos(ecra.get('Children')):
+                p = corpo.get('Properties', {})
+                if p.get('LayoutOverflowY') == '=LayoutOverflow.Scroll' and p.get('LayoutJustifyContent', '=LayoutJustifyContent.Start') != '=LayoutJustifyContent.Start':
+                    erros.append(f'{f}: {nome}')
+    assert not erros, erros
