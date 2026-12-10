@@ -128,3 +128,38 @@ def test_propriedades_e_versoes_aceites_pelo_studio():
             assert versao == VERSOES[tipo], f'{nome}: {tipo}@{versao}, o Studio usa {VERSOES[tipo]}'
         raios = [p for p in corpo.get('Properties', {}) if p.startswith('Radius')]
         assert not raios or tipo.startswith(COM_RAIO), f'{nome}: {tipo} não tem {raios[0]} (PA2108)'
+
+
+def equilibrada(formula):
+    """Aspas fechadas e (), {}, [] equilibrados fora das cadeias de texto."""
+    pilha, dentro, pares = [], False, {')': '(', '}': '{', ']': '['}
+    for c in formula:
+        if c == '"':
+            dentro = not dentro
+        elif not dentro and c in '({[':
+            pilha.append(c)
+        elif not dentro and c in pares:
+            if not pilha or pilha.pop() != pares[c]:
+                return False
+    return not dentro and not pilha
+
+
+def test_formulas_com_aspas_e_parenteses_equilibrados():
+    erros = []
+    for f in ficheiros():
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        if re.search(r'"\}\)\w', texto):
+            erros.append(f + ': mensagem partida ("}) seguido de texto)')
+
+    def percorre(valor, onde):
+        if isinstance(valor, dict):
+            for k, v in valor.items():
+                percorre(v, onde + '.' + str(k))
+        elif isinstance(valor, list):
+            for v in valor:
+                percorre(v, onde)
+        elif isinstance(valor, str) and valor.lstrip().startswith('=') and not equilibrada(valor):
+            erros.append(onde)
+    for f, dados in ficheiros().items():
+        percorre(dados, f)
+    assert not erros, erros

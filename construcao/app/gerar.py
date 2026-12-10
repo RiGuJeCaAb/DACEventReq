@@ -219,7 +219,7 @@ def ecra_entrar():
     entrar = (
         'If(\n'
         '    IsBlank(Trim(txtEntrarEmail.Text)) || IsBlank(txtEntrarPassword.Text),\n'
-        f'    {ERRO % chr(34) + "Escreve o e-mail e a palavra-passe." + chr(34)},\n'
+        f'    {ERRO % (chr(34) + "Escreve o e-mail e a palavra-passe." + chr(34))},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {FALHA_FLUXO})}},\n'
@@ -256,11 +256,11 @@ def ecra_criar():
     perfil = 'If(drpCriarPerfil.Selected.Value = "Funcionário", "funcionario", "cliente")'
     pedir = (
         'If(\n'
-        f'    Len(Trim(txtCriarNome.Text)) < 2, {ERRO % chr(34) + "Escreve o teu nome." + chr(34)},\n'
-        f'    !IsMatch(Trim(txtCriarEmail.Text), Match.Email), {ERRO % chr(34) + "O e-mail não parece válido." + chr(34)},\n'
+        f'    Len(Trim(txtCriarNome.Text)) < 2, {ERRO % (chr(34) + "Escreve o teu nome." + chr(34))},\n'
+        f'    !IsMatch(Trim(txtCriarEmail.Text), Match.Email), {ERRO % (chr(34) + "O e-mail não parece válido." + chr(34))},\n'
         f'    Len(txtCriarPassword.Text) < evMinPassword, {ERRO % (chr(34) + "A palavra-passe tem de ter pelo menos " + chr(34) + " & evMinPassword & " + chr(34) + " carateres." + chr(34))},\n'
         f'    Len(txtCriarPassword.Text) > evMaxPassword, {ERRO % (chr(34) + "A palavra-passe não pode ter mais de " + chr(34) + " & evMaxPassword & " + chr(34) + " carateres." + chr(34))},\n'
-        f'    txtCriarPassword.Text <> txtCriarConfirmar.Text, {ERRO % chr(34) + "As duas palavras-passe não são iguais." + chr(34)},\n'
+        f'    txtCriarPassword.Text <> txtCriarConfirmar.Text, {ERRO % (chr(34) + "As duas palavras-passe não são iguais." + chr(34))},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Conta_Criar.Run(Trim(txtCriarNome.Text), Lower(Trim(txtCriarEmail.Text)), {perfil}, txtCriarPassword.Text), {FALHA_FLUXO})}},\n'
@@ -300,7 +300,7 @@ def ecra_criar():
 def ecra_recuperar():
     pedir = (
         'If(\n'
-        f'    !IsMatch(Trim(txtRecEmail.Text), Match.Email), {ERRO % chr(34) + "Escreve o e-mail da tua conta." + chr(34)},\n'
+        f'    !IsMatch(Trim(txtRecEmail.Text), Match.Email), {ERRO % (chr(34) + "Escreve o e-mail da tua conta." + chr(34))},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Recuperar_Pedir.Run(Lower(Trim(txtRecEmail.Text))), {FALHA_FLUXO})}},\n'
@@ -311,9 +311,9 @@ def ecra_recuperar():
     )
     definir = (
         'If(\n'
-        f'    !IsMatch(Trim(txtRecCodigo.Text), "\\d{{6}}"), {ERRO % chr(34) + "O código tem 6 algarismos." + chr(34)},\n'
+        f'    !IsMatch(Trim(txtRecCodigo.Text), "\\d{{6}}"), {ERRO % (chr(34) + "O código tem 6 algarismos." + chr(34))},\n'
         f'    Len(txtRecNova.Text) < evMinPassword || Len(txtRecNova.Text) > evMaxPassword, {ERRO % (chr(34) + "A palavra-passe nova tem de ter entre " + chr(34) + " & evMinPassword & " + chr(34) + " e " + chr(34) + " & evMaxPassword & " + chr(34) + " carateres." + chr(34))},\n'
-        f'    txtRecNova.Text <> txtRecConfirmar.Text, {ERRO % chr(34) + "As duas palavras-passe não são iguais." + chr(34)},\n'
+        f'    txtRecNova.Text <> txtRecConfirmar.Text, {ERRO % (chr(34) + "As duas palavras-passe não são iguais." + chr(34))},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {FALHA_FLUXO})}},\n'
@@ -442,7 +442,7 @@ def ecra_painel():
 
 # scrUtilizadores (só Gestor): lista com filtros à esquerda, detalhe e decisões à direita
 def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False):
-    verificacao = f'IsBlank(Trim(txtUtilMotivo.Text)), {ERRO % chr(34) + "Escreve o motivo antes de " + ("recusar" if acao == "recusar" else "bloquear") + "." + chr(34)},\n    ' if motivo_obrigatorio else ''
+    verificacao = f'IsBlank(Trim(txtUtilMotivo.Text)), {ERRO % (chr(34) + "Escreve o motivo antes de " + ("recusar" if acao == "recusar" else "bloquear") + "." + chr(34))},\n    ' if motivo_obrigatorio else ''
     return (
         '=If(\n'
         f'    Now() >= gblSessao.expira, {GUARDA},\n'

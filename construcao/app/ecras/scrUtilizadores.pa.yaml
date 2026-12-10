@@ -788,7 +788,7 @@ Screens:
                                     OnSelect: |-
                                       =If(
                                           Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                          IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o motivo antes de recusar.",
+                                          IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de recusar."}),
                                               UpdateContext({locAOcupado: true, locMsg: ""});
                                           With(
                                               {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "recusar", "", "", Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
@@ -875,7 +875,7 @@ Screens:
                                     OnSelect: |-
                                       =If(
                                           Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                          IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o motivo antes de bloquear.",
+                                          IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de bloquear."}),
                                               UpdateContext({locAOcupado: true, locMsg: ""});
                                           With(
                                               {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "bloquear", "", "", Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},

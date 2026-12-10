@@ -270,7 +270,7 @@ Screens:
                               OnSelect: |-
                                 =If(
                                     IsBlank(Trim(txtEntrarEmail.Text)) || IsBlank(txtEntrarPassword.Text),
-                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "})Escreve o e-mail e a palavra-passe.",
+                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o e-mail e a palavra-passe."}),
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
                                         {r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
