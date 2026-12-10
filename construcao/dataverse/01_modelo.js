@@ -23,6 +23,14 @@ const API = '/api/data/v9.2/';
 const log = [];
 const H = (solucao) => ({ 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0', Accept: 'application/json', ...(solucao ? { 'MSCRM.SolutionUniqueName': SOLUCAO } : {}) });
 const ESPERA = { ms: 15000, vezes: 10 };
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// Retry-After em segundos ou como data HTTP; null se não vier.
+function esperaPedida(r) {
+  const v = r.headers?.get?.('Retry-After');
+  if (!v) return null;
+  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1000 : Date.parse(v) - Date.now();
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
 async function chamar(metodo, p, b, solucao = true) {
   let r, t;
   // O Dataverse só faz uma alteração de metadados de cada vez e responde 429 (0x80071151 «previous [EntityCustomization]
@@ -32,10 +40,9 @@ async function chamar(metodo, p, b, solucao = true) {
     t = await r.text();
     const ocupado = r.status === 429 || /0x80071151/.test(t);
     if (!ocupado || tentativa >= ESPERA.vezes) break;
-    const s = Number(r.headers?.get?.('Retry-After'));
-    const ms = s > 0 ? Math.min(s * 1000, 120000) : ESPERA.ms;
+    const ms = esperaPedida(r) ?? ESPERA.ms;
     console.log(`Dataverse ocupado (${metodo} ${p.split('?')[0]}), nova tentativa ${tentativa + 1}/${ESPERA.vezes} daqui a ${Math.round(ms / 1000)} s`);
-    await new Promise((ok) => setTimeout(ok, ms));
+    await pausa(ms);
   }
   // Uma execução anterior pode ter criado tabelas, colunas, relações ou chaves sem chegar a publicar. Os GET de metadados só
   // veem o que está publicado, por isso existe() responde 404 e o POST diz que já existe: isso conta como «já existe».
@@ -44,8 +51,16 @@ async function chamar(metodo, p, b, solucao = true) {
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
 }
-const ler = (p) => fetch(API + p, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null));
-const existe = (p) => fetch(API + p, { headers: { Accept: 'application/json' } }).then((r) => r.ok);
+// GET com nova tentativa nos erros passageiros (429 e 5xx); devolve null num 404 ou noutro erro definitivo.
+async function lerResposta(p) {
+  for (let tentativa = 1; ; tentativa++) {
+    const r = await fetch(API + p, { headers: { Accept: 'application/json' } });
+    if ((r.status !== 429 && r.status < 500) || tentativa >= ESPERA.vezes) return r;
+    await pausa(esperaPedida(r) ?? ESPERA.ms);
+  }
+}
+const ler = (p) => lerResposta(p).then((r) => (r.ok ? r.json() : null));
+const existe = (p) => lerResposta(p).then((r) => r.ok);
 
 // 1 · Editor e solução ------------------------------------------------------------------------------------------------
 let editor = (await ler(`publishers?$select=publisherid,customizationprefix,customizationoptionvalueprefix&$filter=uniquename eq '${EDITOR.uniquename}'`)).value[0];
@@ -200,6 +215,7 @@ for (const t of TABELAS) {
 const relacoes = [];
 async function pesquisa(relacao, filha, coluna, mostra, pai, o = {}) {
   const sn = `${PFX}_${relacao}`;
+  relacoes.push([sn, !!o.paternal]); // também as que já existiam: a verificação do fim olha para todas
   if (await existe(`RelationshipDefinitions(SchemaName='${sn}')`)) return;
   const r = await chamar('POST', 'RelationshipDefinitions', {
     '@odata.type': 'Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata', SchemaName: sn,
@@ -210,7 +226,6 @@ async function pesquisa(relacao, filha, coluna, mostra, pai, o = {}) {
     Lookup: { '@odata.type': 'Microsoft.Dynamics.CRM.LookupAttributeMetadata', SchemaName: nome(coluna), DisplayName: lbl(mostra), Description: lbl(o.desc || mostra), RequiredLevel: obrig(o.obrig) },
   });
   log.push((r.jaExiste ? 'relação já existia (por publicar) ' : 'relação ') + sn);
-  relacoes.push([sn, !!o.paternal]);
 }
 await pesquisa('Cliente_Utilizador', 'Utilizador', 'Cliente', 'Cliente', 'Cliente', { desc: 'Só no perfil Cliente: o cliente de quem a conta faz pedidos' });
 await pesquisa('Utilizador_Sessao', 'Sessao', 'Utilizador', 'Utilizador', 'Utilizador', { obrig: true });
@@ -245,16 +260,19 @@ for (const t of TABELAS) {
     if (!a?.IsSecured) erros.push(`coluna ${c.SchemaName} sem segurança de coluna`);
   }
   for (const [k, , cols] of t.chaves || []) {
-    const ch = await ler(`${defTabela(t)}/Keys(LogicalName='${nome(k).toLowerCase()}')?$select=KeyAttributes`);
+    const ch = await ler(`${defTabela(t)}/Keys(LogicalName='${nome(k).toLowerCase()}')?$select=KeyAttributes,EntityKeyIndexStatus`);
     const esperado = cols.map((c) => nome(c).toLowerCase()).sort().join(',');
     if ((ch?.KeyAttributes || []).slice().sort().join(',') !== esperado) erros.push(`chave ${nome(k)} não é sobre ${esperado}`);
+    else if (ch.EntityKeyIndexStatus === 'Failed') erros.push(`chave ${nome(k)} com o índice em Failed (há valores repetidos em ${esperado}?)`);
   }
 }
 for (const [sn, paternal] of relacoes) {
   const rel = await ler(`RelationshipDefinitions(SchemaName='${sn}')/Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata?$select=CascadeConfiguration`);
-  if ((rel?.CascadeConfiguration?.Delete) !== (paternal ? 'Cascade' : 'RemoveLink')) erros.push(`relação ${sn} com eliminação ${rel?.CascadeConfiguration?.Delete}`);
+  const cc = rel?.CascadeConfiguration || {};
+  const quer = paternal ? { Delete: 'Cascade', Share: 'Cascade', Unshare: 'Cascade' } : { Delete: 'RemoveLink', Share: 'NoCascade', Unshare: 'NoCascade' };
+  for (const [acao, valor] of Object.entries(quer)) if (cc[acao] !== valor) erros.push(`relação ${sn}: ${acao} ${cc[acao]} em vez de ${valor}`);
 }
 if (erros.length) throw new Error('Há metadados com uma definição diferente da pedida. Manda esta lista ao Claude antes de continuar:\n' + erros.join('\n'));
-log.push('verificado · segurança de coluna, chaves alternativas e eliminação em cascata');
+log.push('verificado · segurança de coluna, chaves alternativas e cascatas das relações');
 console.log(log.join('\n'));
 log;

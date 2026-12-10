@@ -22,9 +22,11 @@ function responder(metodo, url, corpo) {
     // Verificação final do 01 (já publicado): responde com o que o script pediu ao criar
     if (/\?\$select=(IsSecured|KeyAttributes|CascadeConfiguration)/.test(u)) {
       const k = u.match(/(?:Attributes\(LogicalName|Keys\(LogicalName|SchemaName)='([^']+)'/)[1].toLowerCase();
+      if (k === estado.relPartilha) return json({ CascadeConfiguration: { ...estado.meta[k].CascadeConfiguration, Share: 'Cascade' } });
       if (k === estado.inseguro) return json({ ...estado.meta[k], IsSecured: false });
       return estado.meta?.[k] ? json(estado.meta[k]) : json({}, 404);
     }
+    if (estado.relPartilha && u === `RelationshipDefinitions(SchemaName='gev_Cliente_Reserva')`) return json({});
     if (u.startsWith('EntityDefinitions(') || u.startsWith('RelationshipDefinitions(')) return json({}, 404);
     if (u.includes('businessunits?')) return json({ value: [{ businessunitid: guid(900) }] });
     if (u.includes('privileges?')) {
@@ -100,11 +102,18 @@ assert.ok(pedidos.slice(antesR).some((p) => p.url === 'PublishXml'), 'chega a pu
 // 01 outra vez, com o Dataverse ocupado (429 0x80071151 de 10/12): espera e tenta de novo em vez de parar
 estado.ocupado = { nome: 'gev_Utilizador_Sessao', falta: 2 };
 const esperaAntes = globalThis.setTimeout;
-globalThis.setTimeout = (f) => esperaAntes(f, 0);
+const esperas = [];
+globalThis.setTimeout = (f, ms) => { esperas.push(ms); return esperaAntes(f, 0); };
 await correr('01_modelo.js');
 globalThis.setTimeout = esperaAntes;
 assert.equal(estado.ocupado.falta, -1, 'tentou três vezes');
+assert.deepEqual(esperas, [15000, 15000], 'espera 15 s entre tentativas');
 assert.equal(pedidos.filter((p) => p.corpo?.SchemaName === 'gev_Utilizador_Sessao').length >= 3, true);
+
+// 01 outra vez, com uma relação já publicada que partilha em cascata: tem de parar mesmo sem a ter criado agora
+estado.relPartilha = 'gev_cliente_reserva';
+await assert.rejects(correr('01_modelo.js'), /gev_Cliente_Reserva: Share Cascade em vez de NoCascade/);
+estado.relPartilha = null;
 
 // 01 outra vez, com uma coluna sensível que ficou sem segurança de coluna: tem de parar e dizer qual
 estado.inseguro = 'gev_resumopassword';
