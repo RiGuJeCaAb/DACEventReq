@@ -403,7 +403,7 @@ Screens:
                   TabIndex: =0
                   Width: =44
       - tmrEntrarMensagem:
-          Control: Timer@2.1.0
+          Control: Timer@2.1.1
           Properties:
             Duration: =6000
             OnTimerEnd: |-

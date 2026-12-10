@@ -158,7 +158,7 @@ def mensagens(ecra: str, y: int = 76) -> list:
                 'AccessibleLabel': '="Fechar mensagem"', 'Color': '=evTextoSuave', 'Height': '=44', 'Icon': '=Icon.Cancel',
                 'OnSelect': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'TabIndex': '=0', 'Width': '=44'}),
         ], 'Horizontal'),
-        ctl(f'tmr{s}Mensagem', 'Timer@2.1.0', {'Duration': '=6000', 'OnTimerEnd': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'Start': '=locMsgTempo', 'Visible': '=false'}),
+        ctl(f'tmr{s}Mensagem', 'Timer@2.1.1', {'Duration': '=6000', 'OnTimerEnd': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'Start': '=locMsgTempo', 'Visible': '=false'}),
         etiqueta(f'lbl{s}Anuncio', '=locMsg', esticar=False, cor='=Color.Transparent', Height='=1', Live='=Live.Assertive', Width='=1', X='=0', Y='=0'),
     ]
 
@@ -382,7 +382,7 @@ def cabecalho(s, nome_ecra, titulo, voltar=None):
 
 
 def temporizador_sessao(s):
-    return ctl(f'tmr{s}Sessao', 'Timer@2.1.0', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
+    return ctl(f'tmr{s}Sessao', 'Timer@2.1.1', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
 
 
 def ecra_sessao(nome, titulo, conteudo, ao_abrir='', voltar=None):
@@ -417,7 +417,7 @@ def ecra_painel():
         'WrapCount': '=Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)',
     }, [
         ctl('recPainelMosaico', 'Rectangle@2.3.0', {'BorderColor': '=If(ThisItem.incremento = 1, evVerde, evLinha)', 'BorderThickness': '=1', 'Fill': '=If(ThisItem.incremento = 1, Color.White, evSuperficie)',
-                                                    'Height': '=Parent.TemplateHeight - 16', 'OnSelect': '=Select(Parent)', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+                                                    'Height': '=Parent.TemplateHeight - 16', 'OnSelect': '=Select(Parent)',  # o Rectangle clássico não tem Radius* (PA2108)
                                                     'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0'}),
         etiqueta('lblPainelMosTitulo', '=ThisItem.titulo', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Size='=evTamSeccao',
                  Width='=Parent.TemplateWidth - 56', X='=20', Y='=16', FocusedBorderThickness='=0'),

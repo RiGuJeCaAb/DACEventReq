@@ -112,3 +112,19 @@ def test_password_nunca_guardada_na_app():
     for v in formulas():
         assert not re.search(r'Set\(\w+,\s*txt\w*(Password|Nova|Confirmar)', v), 'palavra-passe guardada numa variável'
         assert 'Collect(' not in v or 'Password' not in v
+
+
+# Propriedades e versões que o Studio recusou ao colar (PA2108, PA2105). Só os controlos destes tipos aceitam Radius*.
+COM_RAIO = ('Classic/Button', 'Classic/TextInput', 'GroupContainer', 'Image')
+VERSOES = {'Timer': '2.1.1'}
+
+
+def test_propriedades_e_versoes_aceites_pelo_studio():
+    for nome, corpo in todos():
+        if corpo is None:
+            continue
+        tipo, _, versao = corpo['Control'].partition('@')
+        if tipo in VERSOES:
+            assert versao == VERSOES[tipo], f'{nome}: {tipo}@{versao}, o Studio usa {VERSOES[tipo]}'
+        raios = [p for p in corpo.get('Properties', {}) if p.startswith('Radius')]
+        assert not raios or tipo.startswith(COM_RAIO), f'{nome}: {tipo} não tem {raios[0]} (PA2108)'
