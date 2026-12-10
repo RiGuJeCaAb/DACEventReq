@@ -32,6 +32,8 @@ function responder(metodo, url, corpo) {
     if (u.includes('workflows?')) return json({ value: [] });
     return json({}, 404);
   }
+  // Metadados criados numa execução anterior que não chegou a publicar: o GET dá 404 mas o POST responde que já existe.
+  if (metodo === 'POST' && estado.porPublicar?.test(u + ' ' + (corpo?.SchemaName || ''))) return json({ error: { code: '0x80047013', message: `An attribute with the specified name ${corpo.SchemaName} already exists` } }, 400);
   if (metodo === 'POST' && u === 'publishers') { estado.editor = { publisherid: guid(1), ...corpo }; return json(estado.editor); }
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
@@ -70,6 +72,16 @@ const perfil = colunas.find((p) => p.corpo.SchemaName === 'gev_Perfil').corpo.Op
 assert.deepEqual(perfil, [727270000, 727270001, 727270002]);
 const numero = p1.find((p) => p.corpo?.SchemaName === 'gev_Reserva').corpo.Attributes[0];
 assert.equal(numero.AutoNumberFormat, 'R-{SEQNUM:4}');
+
+// 01 outra vez, com tabelas e colunas já criadas mas por publicar (o erro 0x80047013 de 10/12): não pode parar
+estado.porPublicar = /gev_Utilizador|gev_TentativasFalhadas|gev_Cliente_Utilizador/;
+const antesR = pedidos.length;
+const logR = await correr('01_modelo.js');
+estado.porPublicar = null;
+assert.ok(logR.includes('tabela já existia (por publicar) gev_utilizador'), logR.join('\n'));
+assert.ok(logR.includes('  coluna já existia (por publicar) gev_tentativasfalhadas'));
+assert.ok(logR.includes('relação já existia (por publicar) gev_Cliente_Utilizador'));
+assert.ok(pedidos.slice(antesR).some((p) => p.url === 'PublishXml'), 'chega a publicar');
 
 // 02 · funções de segurança
 const antes2 = pedidos.length;
