@@ -187,8 +187,8 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
                                                      'Text': '="DE"', 'Width': '=44'}),
             etiqueta(f'lbl{s}Marca', '="DACEventReq"', esticar=False, cor='=Color.White', FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=44', Size='=18'),
         ], 'Horizontal'),
-        etiqueta(f'lbl{s}Lema', '="Salas e equipamentos, reservados sem papel."', cor='=Color.White', FontWeight='=FontWeight.Bold', Height='=130', Size='=30', PaddingTop='=40', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta(f'lbl{s}LemaTexto', '="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."', cor='=evNavTexto', Height='=80', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{s}Lema', '="Salas e equipamentos, reservados sem papel."', cor='=Color.White', AutoHeight='=true', FontWeight='=FontWeight.Bold', Height='=130', Size='=30', PaddingTop='=40', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{s}LemaTexto', '="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."', cor='=evNavTexto', AutoHeight='=true', Height='=80', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         caixa(f'con{s}Espaco', {'FillPortions': '=1'}, None),
         etiqueta(f'lbl{s}Rodape', '="GesEventos S.A. · funcionários e clientes com conta aprovada · v" & evVersao', cor='=evNavSuave', Height='=40', Size='=evTamMeta'),
     ])
