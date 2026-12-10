@@ -20,6 +20,7 @@
 // As entradas e saídas que levam palavras-passe, resumos, testemunhos ou códigos estão protegidas (secure inputs/outputs):
 // o histórico de execuções mostra-as ocultas (RNF03). O perfil de quem pede vem sempre da sessão no Dataverse, nunca da app.
 
+{ // bloco: as declarações ficam só aqui dentro, por isso podes colar os três scripts no mesmo separador sem F5
 const SOLUCAO = 'DACEventReq';
 // Referências de ligação da solução DAC2627 de onde se copia o identificador da ligação (não é segredo: a chave fica na ligação)
 const ORIGEM = { dv: 'dac_dac2627dataverse', ol: 'dac_dac2627outlook', hs: 'dac_dac2627servicohash' };
@@ -466,3 +467,4 @@ for (const [nome, id] of Object.entries(ids)) {
 }
 console.log(log.join('\n'));
 ({ log, ids });
+}
