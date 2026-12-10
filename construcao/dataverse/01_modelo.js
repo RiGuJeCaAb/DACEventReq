@@ -25,6 +25,9 @@ const H = (solucao) => ({ 'Content-Type': 'application/json; charset=utf-8', 'OD
 async function chamar(metodo, p, b, solucao = true) {
   const r = await fetch(API + p, { method: metodo, headers: { ...H(solucao), Prefer: 'return=representation' }, body: b ? JSON.stringify(b) : undefined });
   const t = await r.text();
+  // Uma execução anterior pode ter criado tabelas, colunas, relações ou chaves sem chegar a publicar. Os GET de metadados só
+  // veem o que está publicado, por isso existe() responde 404 e o POST diz que já existe: isso conta como «já existe».
+  if (!r.ok && metodo === 'POST' && /0x80047013|already exists|já existe/i.test(t)) return { jaExiste: true };
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
 }
@@ -162,20 +165,20 @@ const defTabela = (t) => `EntityDefinitions(LogicalName='${nome(t.n).toLowerCase
 for (const t of TABELAS) {
   const ln = nome(t.n).toLowerCase();
   if (!(await existe(defTabela(t)))) {
-    await chamar('POST', 'EntityDefinitions', {
+    const r = await chamar('POST', 'EntityDefinitions', {
       '@odata.type': 'Microsoft.Dynamics.CRM.EntityMetadata', SchemaName: nome(t.n),
       DisplayName: lbl(t.n === 'Sessao' ? 'Sessão' : t.n === 'LinhaReserva' ? 'Linha de reserva' : t.n), DisplayCollectionName: lbl(t.plural), Description: lbl(t.desc),
       OwnershipType: 'UserOwned', HasActivities: false, HasNotes: false, IsActivity: false,
       PrimaryNameAttribute: t.primaria.SchemaName.toLowerCase(),
       Attributes: [{ ...t.primaria, IsPrimaryName: true }],
     });
-    log.push('tabela criada ' + ln);
+    log.push((r.jaExiste ? 'tabela já existia (por publicar) ' : 'tabela criada ') + ln);
   } else log.push('tabela existe ' + ln);
   for (const c of t.colunas) {
     const cl = c.SchemaName.toLowerCase();
     if (await existe(`${defTabela(t)}/Attributes(LogicalName='${cl}')`)) continue;
-    await chamar('POST', `${defTabela(t)}/Attributes`, c);
-    log.push('  coluna ' + cl);
+    const r = await chamar('POST', `${defTabela(t)}/Attributes`, c);
+    log.push((r.jaExiste ? '  coluna já existia (por publicar) ' : '  coluna ') + cl);
   }
 }
 
@@ -184,7 +187,7 @@ for (const t of TABELAS) {
 async function pesquisa(relacao, filha, coluna, mostra, pai, o = {}) {
   const sn = `${PFX}_${relacao}`;
   if (await existe(`RelationshipDefinitions(SchemaName='${sn}')`)) return;
-  await chamar('POST', 'RelationshipDefinitions', {
+  const r = await chamar('POST', 'RelationshipDefinitions', {
     '@odata.type': 'Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata', SchemaName: sn,
     ReferencedEntity: nome(pai).toLowerCase(), ReferencingEntity: nome(filha).toLowerCase(),
     CascadeConfiguration: o.paternal
@@ -192,7 +195,7 @@ async function pesquisa(relacao, filha, coluna, mostra, pai, o = {}) {
       : { Assign: 'NoCascade', Delete: 'RemoveLink', Merge: 'NoCascade', Reparent: 'NoCascade', Share: 'NoCascade', Unshare: 'NoCascade' },
     Lookup: { '@odata.type': 'Microsoft.Dynamics.CRM.LookupAttributeMetadata', SchemaName: nome(coluna), DisplayName: lbl(mostra), Description: lbl(o.desc || mostra), RequiredLevel: obrig(o.obrig) },
   });
-  log.push('relação ' + sn);
+  log.push((r.jaExiste ? 'relação já existia (por publicar) ' : 'relação ') + sn);
 }
 await pesquisa('Cliente_Utilizador', 'Utilizador', 'Cliente', 'Cliente', 'Cliente', { desc: 'Só no perfil Cliente: o cliente de quem a conta faz pedidos' });
 await pesquisa('Utilizador_Sessao', 'Sessao', 'Utilizador', 'Utilizador', 'Utilizador', { obrig: true });
@@ -210,8 +213,8 @@ for (const t of TABELAS) {
   for (const [k, mostra, cols] of t.chaves || []) {
     const kl = nome(k).toLowerCase();
     if (await existe(`${defTabela(t)}/Keys(LogicalName='${kl}')`)) continue;
-    await chamar('POST', `${defTabela(t)}/Keys`, { SchemaName: nome(k), DisplayName: lbl(mostra), KeyAttributes: cols.map((c) => nome(c).toLowerCase()) });
-    log.push('chave alternativa ' + kl);
+    const r = await chamar('POST', `${defTabela(t)}/Keys`, { SchemaName: nome(k), DisplayName: lbl(mostra), KeyAttributes: cols.map((c) => nome(c).toLowerCase()) });
+    log.push((r.jaExiste ? 'chave alternativa já existia ' : 'chave alternativa ') + kl);
   }
 }
 
