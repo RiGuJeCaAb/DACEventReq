@@ -190,7 +190,7 @@ def test_variaveis_de_contexto_definidas_e_usadas():
 
 def test_ecras_com_sessao_escondidos_ate_a_guarda():
     """Ecrãs com sessão: conteúdo e dados só depois de a guarda confirmar a sessão (locPodeVer)."""
-    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml'):
+    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml', 'scrConta.pa.yaml'):
         texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
         ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
         assert 'locPodeVer: false' in ecra['Properties']['OnVisible'], f
