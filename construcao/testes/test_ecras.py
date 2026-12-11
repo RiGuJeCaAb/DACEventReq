@@ -163,3 +163,72 @@ def test_formulas_com_aspas_e_parenteses_equilibrados():
     for f, dados in ficheiros().items():
         percorre(dados, f)
     assert not erros, erros
+
+
+def test_onvisible_sem_navigate():
+    """O Studio recusa Navigate no OnVisible («A navegação não pode ser utilizada…»): a guarda vai num temporizador."""
+    erros = [f for f, dados in ficheiros().items() for nome, ecra in (dados.get('Screens') or {}).items()
+             if re.search(r'\bnavigate\s*\(', ecra.get('Properties', {}).get('OnVisible', ''), re.I)]
+    assert not erros, erros
+
+
+def test_variaveis_de_contexto_definidas_e_usadas():
+    """Cada loc* lida num ecrã tem de ser definida com UpdateContext nesse ecrã, e cada loc* definida tem de ser lida."""
+    erros = []
+    for f in ficheiros():
+        if f == 'App.pa.yaml':
+            continue
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        definidas = set(re.findall(r'\b(loc\w+)\s*:', texto))
+        lidas = set(re.findall(r'\b(loc\w+)\b(?!\s*:)', texto))
+        if lidas - definidas:
+            erros.append(f'{f}: lidas sem UpdateContext {sorted(lidas - definidas)}')
+        if definidas - lidas:
+            erros.append(f'{f}: definidas e nunca lidas {sorted(definidas - lidas)}')
+    assert not erros, erros
+
+
+def test_ecras_com_sessao_escondidos_ate_a_guarda():
+    """Ecrãs com sessão: conteúdo e dados só depois de a guarda confirmar a sessão (locPodeVer)."""
+    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml'):
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
+        assert 'locPodeVer: false' in ecra['Properties']['OnVisible'], f
+        raiz = ecra['Children'][0]
+        assert next(iter(raiz.values()))['Properties']['Visible'] == '=locPodeVer', f
+        assert 'UpdateContext({locPodeVer: true})' in texto, f
+    texto = open(os.path.join(ECRAS, 'scrUtilizadores.pa.yaml'), encoding='utf-8').read()
+    assert '=If(locPodeVer, Sort(' in texto
+
+
+def test_contentores_com_scroll_comecam_no_topo():
+    """Contentor vertical com scroll e conteúdo ao centro corta o topo quando o conteúdo não cabe (aconteceu no scrCriarConta)."""
+    erros = []
+    for f, dados in ficheiros().items():
+        for ecra in (dados.get('Screens') or {}).values():
+            for nome, corpo in controlos(ecra.get('Children')):
+                p = corpo.get('Properties', {})
+                if p.get('LayoutOverflowY') == '=LayoutOverflow.Scroll' and p.get('LayoutJustifyContent', '=LayoutJustifyContent.Start') != '=LayoutJustifyContent.Start':
+                    erros.append(f'{f}: {nome}')
+    assert not erros, erros
+
+
+def test_expressoes_dos_fluxos_dentro_de_arroba():
+    """Um valor com outputs(…), body(…) ou triggerBody(…) tem de ser expressão (@… ou @{…}), senão vai como texto (erro 0x80060888)."""
+    erros = []
+    funcoes = re.compile(r"\b(outputs|body|triggerBody|first|variables|items)\(")
+
+    def percorre(valor, onde):
+        if isinstance(valor, dict):
+            for k, v in valor.items():
+                if k not in ('expression',):
+                    percorre(v, onde + '/' + k)
+        elif isinstance(valor, list):
+            for v in valor:
+                percorre(v, onde)
+        elif isinstance(valor, str) and funcoes.search(valor) and not valor.startswith('@') and '@{' not in valor:
+            erros.append(f'{onde}: {valor[:80]}')
+    for f in sorted(os.listdir(SAIDA_FLUXOS)):
+        if f.endswith('.json'):
+            percorre(json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8')), f)
+    assert not erros, erros

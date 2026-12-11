@@ -187,8 +187,8 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
                                                      'Text': '="DE"', 'Width': '=44'}),
             etiqueta(f'lbl{s}Marca', '="DACEventReq"', esticar=False, cor='=Color.White', FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=44', Size='=18'),
         ], 'Horizontal'),
-        etiqueta(f'lbl{s}Lema', '="Salas e equipamentos, reservados sem papel."', cor='=Color.White', FontWeight='=FontWeight.Bold', Height='=130', Size='=30', PaddingTop='=40', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta(f'lbl{s}LemaTexto', '="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."', cor='=evNavTexto', Height='=80', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{s}Lema', '="Salas e equipamentos, reservados sem papel."', cor='=Color.White', AutoHeight='=true', FontWeight='=FontWeight.Bold', Height='=130', Size='=30', PaddingTop='=40', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{s}LemaTexto', '="Consulta a disponibilidade, regista pedidos e acompanha cada reserva até à fatura."', cor='=evNavTexto', AutoHeight='=true', Height='=80', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         caixa(f'con{s}Espaco', {'FillPortions': '=1'}, None),
         etiqueta(f'lbl{s}Rodape', '="GesEventos S.A. · funcionários e clientes com conta aprovada · v" & evVersao', cor='=evNavSuave', Height='=40', Size='=evTamMeta'),
     ])
@@ -199,8 +199,9 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
         'Width': f'=Min(460, Parent.Width - 32)',
     }, cartao_filhos)
     principal = caixa(f'con{s}Principal', {
-        'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Center',
-        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingTop': '=16',
+        # Cartão encostado ao topo: com Center e scroll, o Studio corta o topo do cartão quando ele não cabe no ecrã
+        'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Start',
+        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=32', 'PaddingTop': '=32',
     }, [cartao])
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [marca, principal], 'Horizontal')
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + ao_abrir}, 'Children': [raiz] + mensagens(s, 24)}}}
@@ -240,11 +241,11 @@ def ecra_entrar():
         entrada('txtEntrarEmail', 'E-mail', 'nome@exemplo.pt'),
         rotulo('lblEntrarPasswordRot', 'Palavra-passe'),
         entrada('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe', senha=True),
-        botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=220', Align='=Align.Right'),
+        botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=290', Align='=Align.Right'),
         botao('btnEntrar', '=If(locAOcupado, "A verificar…", "Entrar")', '=' + entrar, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
         linha_sep('conEntrarSep'),
         caixa('conEntrarConta', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=4', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
-            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=Align.Right', Height='=44', Width='=170'),
+            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=Align.Right', Height='=44', Width='=220'),
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
         ], 'Horizontal'),
     ]
@@ -385,11 +386,19 @@ def temporizador_sessao(s):
     return ctl(f'tmr{s}Sessao', 'Timer@2.1.1', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
 
 
-def ecra_sessao(nome, titulo, conteudo, ao_abrir='', voltar=None):
+def temporizador_guarda(s, guarda_extra=''):
+    """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
+    # Só no fim, com a sessão (e o perfil) confirmados, é que locPodeVer mostra o conteúdo do ecrã
+    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', UpdateContext({locPodeVer: true}))'
+    return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
+
+
+def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra=''):
     s = nome.replace('scr', '')
-    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
-    abrir = GUARDA + '; UpdateContext({locAOcupado: false, locMsg: "", locMsgTempo: false})' + ('; ' + ao_abrir if ao_abrir else '')
-    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s)] + mensagens(s)}}}
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
+    ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
+    abrir = 'UpdateContext({' + ocupado + 'locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra)] + mensagens(s)}}}
 
 
 # scrPainel: o painel de cada perfil. No incremento 1 só a área Utilizadores (Gestor) está ligada.
@@ -467,12 +476,13 @@ def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False)
 def ecra_utilizadores():
     est = "'Estado da conta (Utilizadores)'"
     filtro = lambda e: f"Filter(Utilizadores, 'Estado da conta' = {est}.{e}, StartsWith(Nome, txtUtilPesquisa.Text))"
-    itens = ('=Sort(\n    Switch(\n        locFiltro,\n'
+    # Só lê a tabela depois de a guarda confirmar sessão de Gestor (locPodeVer)
+    itens = ('=If(locPodeVer, Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Pendentes", {filtro("Pendente")},\n'
              f'        "Ativas", {filtro("Ativa")},\n'
              f'        "Bloqueadas", {filtro("Bloqueada")},\n'
              f'        "Recusadas", {filtro("Recusada")},\n'
-             '        Filter(Utilizadores, StartsWith(Nome, txtUtilPesquisa.Text))\n    ),\n    Nome\n)')
+             '        Filter(Utilizadores, StartsWith(Nome, txtUtilPesquisa.Text))\n    ),\n    Nome\n))')
     fundo = lambda x: f"Switch({x}, {est}.Pendente, evTerraFundo, {est}.Ativa, evVerdeFundo, {est}.Bloqueada, evFogoFundo, evSuperficie)"
     texto_cor = lambda x: f"Switch({x}, {est}.Pendente, evTerraTexto, {est}.Ativa, evVerdeEscuro, {est}.Bloqueada, evFogoTexto, evMetalTexto)"
     separadores = []
@@ -558,8 +568,8 @@ def ecra_utilizadores():
         'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
-    abrir = 'If(gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)); UpdateContext({locFiltro: "Pendentes", locUtil: Blank()})'
-    return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, abrir, voltar='scrPainel')
+    return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
