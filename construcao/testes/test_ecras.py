@@ -188,17 +188,18 @@ def test_variaveis_de_contexto_definidas_e_usadas():
     assert not erros, erros
 
 
-def test_ecras_com_sessao_escondidos_ate_a_guarda():
-    """Ecrãs com sessão: conteúdo e dados só depois de a guarda confirmar a sessão (locPodeVer)."""
+def test_ecras_com_sessao_visiveis_no_editor():
+    """No editor do Studio não correm o OnVisible nem os temporizadores: nada pode esconder o ecrã à espera da guarda,
+    e as listas por perfil mostram tudo com gblSessao vazio. Os dados de contas só se leem com sessão de Gestor."""
     for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml', 'scrConta.pa.yaml'):
         texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
         ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
-        assert 'locPodeVer: false' in ecra['Properties']['OnVisible'], f
-        raiz = ecra['Children'][0]
-        assert next(iter(raiz.values()))['Properties']['Visible'] == '=locPodeVer', f
-        assert 'UpdateContext({locPodeVer: true})' in texto, f
+        raiz = next(iter(ecra['Children'][0].values()))
+        assert 'Visible' not in raiz['Properties'], f
+        assert 'locEscondido' not in texto and 'locPodeVer' not in texto, f
+        assert 'gblSessao.perfil in Split' not in texto.replace('IsBlank(gblSessao.perfil) || gblSessao.perfil in Split', ''), f
     texto = open(os.path.join(ECRAS, 'scrUtilizadores.pa.yaml'), encoding='utf-8').read()
-    assert '=If(locPodeVer, Sort(' in texto
+    assert '=If(gblSessao.perfil = "Gestor", Sort(' in texto
 
 
 def test_contentores_com_scroll_comecam_no_topo():
@@ -231,4 +232,14 @@ def test_expressoes_dos_fluxos_dentro_de_arroba():
     for f in sorted(os.listdir(SAIDA_FLUXOS)):
         if f.endswith('.json'):
             percorre(json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8')), f)
+    assert not erros, erros
+
+
+def test_propriedades_da_galeria_nao_lidas_de_fora():
+    """O Studio não deixa ler WrapCount nem TemplateHeight fora da galeria, e prefere AllItemsCount a CountRows(AllItems)."""
+    erros = []
+    for nome, corpo in todos():
+        for k, v in ((corpo or {}).get('Properties') or {}).items():
+            if re.search(r'\bgal\w+\.(WrapCount|TemplateHeight|TemplateSize)\b', str(v)) or re.search(r'CountRows\(\s*gal\w+\.AllItems\s*\)', str(v)):
+                erros.append(f'{nome}.{k}')
     assert not erros, erros

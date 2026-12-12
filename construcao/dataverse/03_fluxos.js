@@ -93,8 +93,11 @@ const SEGURO = { secureData: { properties: ['inputs', 'outputs'] } };
 const SEGURO_ENTRADAS = { secureData: { properties: ['inputs'] } };
 const comCampos = (campos) => Object.fromEntries(Object.entries(campos).map(([k, v]) => ['item/' + k, v]));
 const dv = (op, parameters, runAfter = {}, runtimeConfiguration) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('dv', op), parameters, authentication: AUTH }, ...(runtimeConfiguration ? { runtimeConfiguration } : {}) });
-const atualizar = (conj, id, campos, runAfter = {}, seguro) => dv('UpdateOnlyRecord', { entityName: conj, recordId: id, ...comCampos(campos) }, runAfter, seguro);
-const criar = (conj, campos, runAfter = {}, seguro) => dv('CreateRecord', { entityName: conj, ...comCampos(campos) }, runAfter, seguro);
+// Criar e atualizar devolvem a linha inteira, com resumos, sal, códigos e testemunhos: em Utilizador e Sessao as entradas e as
+// saídas ficam sempre protegidas, para não aparecerem no histórico de execuções (RNF03)
+const protegido = (conj, seguro) => seguro || (conj === UT || conj === SES ? SEGURO : undefined);
+const atualizar = (conj, id, campos, runAfter = {}, seguro) => dv('UpdateOnlyRecord', { entityName: conj, recordId: id, ...comCampos(campos) }, runAfter, protegido(conj, seguro));
+const criar = (conj, campos, runAfter = {}, seguro) => dv('CreateRecord', { entityName: conj, ...comCampos(campos) }, runAfter, protegido(conj, seguro));
 const terminar = (runAfter) => ({ runAfter, type: 'Terminate', inputs: { runStatus: 'Succeeded' } });
 const texto = (titulo, desc) => ({ title: titulo, type: 'string', description: desc, 'x-ms-content-hint': 'TEXT', 'x-ms-dynamically-added': true });
 // Gatilho Power Apps (V2). As entradas chamam-se text, text_1, text_2… pela ordem, e a app passa-as pela mesma ordem.
@@ -123,6 +126,12 @@ const recusar = (msg, ramo) => ({ actions: { [`Responder_${ramo}`]: responder({ 
 const se = (expression, runAfter, ramoSim, ramoNao = { actions: {} }) => ({ runAfter, type: 'If', expression, ...ramoSim, else: ramoNao });
 const erroTecnico = (msg) => ({ Tratar_erro: { runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope', actions: { Responder_erro: responder({ resultado: 'erro', mensagem: msg }) } } });
 const tentar = (actions) => ({ Tentar: { runAfter: {}, type: 'Scope', actions } });
+// Registos e e-mails depois de a app já ter a resposta. Correm num âmbito próprio seguido de um passo que aceita qualquer
+// desfecho: uma falha aqui fica no histórico mas não faz o Tratar_erro responder uma segunda vez.
+const depoisDaResposta = (sufixo, runAfter, actions) => ({
+  [`Depois_${sufixo}`]: { runAfter, type: 'Scope', actions },
+  [`Fim_${sufixo}`]: { runAfter: { [`Depois_${sufixo}`]: ['Succeeded', 'Failed', 'Skipped', 'TimedOut'] }, type: 'Compose', inputs: 'fim' },
+});
 const nomePerfil = (expr) => `if(equals(${expr},${PERFIL.gestor}),'Gestor',if(equals(${expr},${PERFIL.funcionario}),'Funcionário','Cliente'))`;
 const atividade = (acao, registo, detalhe, quem, runAfter) => criar(ATI, {
   [c('acao')]: acao, [c('tabela')]: 'Utilizador', [c('registo')]: registo, [c('detalhe')]: detalhe,
@@ -156,6 +165,8 @@ const validarSessao = (iToken) => ({
 
 // 4 · EvReq_Conta_Criar ---------------------------------------------------------------------------------------------------
 const PERFIL_PEDIDO = `toLower(${LIMPA(2)})`;
+// O nome vai para e-mails em HTML: sem <, > nem & por escapar
+const NOME_HTML = `replace(replace(replace(${LIMPA(0)},'&','&amp;'),'<','&lt;'),'>','&gt;')`;
 const PEDIDO_OK = 'Pedido de conta registado. Quando o Gestor o aprovar, recebes um e-mail e podes entrar.';
 const contaCriar = {
   gatilho: gatilhoApp([
@@ -166,9 +177,9 @@ const contaCriar = {
     ...tentar({
       Validar: {
         runAfter: {}, type: 'Switch',
-        expression: `@if(less(length(${LIMPA(0)}),2),'nome',if(or(greater(length(${EMAIL(1)}),100),not(contains(${EMAIL(1)},'@')),contains(${EMAIL(1)},' ')),'email',if(not(contains(createArray('cliente','funcionario'),${PERFIL_PEDIDO})),'perfil',if(less(length(coalesce(${ENTRADA(3)},'')),15),'curta',if(greater(length(coalesce(${ENTRADA(3)},'')),128),'longa','ok')))))`,
+        expression: `@if(or(less(length(${LIMPA(0)}),2),greater(length(${LIMPA(0)}),100)),'nome',if(or(greater(length(${EMAIL(1)}),100),not(contains(${EMAIL(1)},'@')),contains(${EMAIL(1)},' ')),'email',if(not(contains(createArray('cliente','funcionario'),${PERFIL_PEDIDO})),'perfil',if(less(length(coalesce(${ENTRADA(3)},'')),15),'curta',if(greater(length(coalesce(${ENTRADA(3)},'')),128),'longa','ok')))))`,
         cases: {
-          nome: { case: 'nome', ...recusar('Escreve o teu nome.', 'nome') },
+          nome: { case: 'nome', ...recusar('Escreve o teu nome (2 a 100 carateres).', 'nome') },
           email: { case: 'email', ...recusar('O e-mail não parece válido.', 'email') },
           perfil: { case: 'perfil', ...recusar('Escolhe o perfil Cliente ou Funcionário. O perfil Gestor é dado por um Gestor.', 'perfil') },
           curta: { case: 'curta', ...recusar('A palavra-passe tem de ter pelo menos 15 carateres.', 'curta') },
@@ -180,9 +191,9 @@ const contaCriar = {
       // Um e-mail que já tem conta recebe a mesma resposta, para a app não revelar que contas existem. O dono do e-mail é avisado.
       Ja_existe: se({ greater: ["@length(outputs('Procurar')?['body/value'])", 0] }, { Procurar: ['Succeeded'] }, {
         actions: {
-          Avisar_dono: enviarEmail('dono', `@{${EMAIL(1)}}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Recuperar palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, {}),
-          Responder_ja_existe: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, { Avisar_dono: ['Succeeded', 'Failed'] }),
-          Terminar_ja_existe: terminar({ Responder_ja_existe: ['Succeeded'] }),
+          Responder_ja_existe: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, {}),
+          Avisar_dono: enviarEmail('dono', `@{${EMAIL(1)}}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Recuperar palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, { Responder_ja_existe: ['Succeeded'] }),
+          Terminar_ja_existe: terminar({ Avisar_dono: ['Succeeded', 'Failed'] }),
         },
       }),
       Gerar_resumo: {
@@ -194,16 +205,18 @@ const contaCriar = {
         [c('perfil')]: `@if(equals(${PERFIL_PEDIDO},'funcionario'),${PERFIL.funcionario},${PERFIL.cliente})`, [c('estadoconta')]: CONTA.pendente,
         [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']", [c('tentativasfalhadas')]: 0,
-      }, { Gerar_resumo: ['Succeeded'] }, SEGURO_ENTRADAS),
+      }, { Gerar_resumo: ['Succeeded'] }, SEGURO),
       Registar_atividade: atividade('Conta pedida (Pendente)', `@{outputs('Criar_utilizador')?['body/${c('utilizadorid')}']}`, `Perfil pedido: @{${PERFIL_PEDIDO}}`, `outputs('Criar_utilizador')?['body/${c('utilizadorid')}']`, { Criar_utilizador: ['Succeeded'] }),
       // Uma falha a registar a atividade não anula a conta que já foi criada
       Responder_ok: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, { Registar_atividade: ['Succeeded', 'Failed'] }),
       // Os e-mails vêm depois da resposta: a app não fica à espera deles. Primeiro a confirmação a quem pediu.
-      Confirmar_pedido: enviarEmail('pedido', `@{${EMAIL(1)}}`, 'DACEventReq: recebemos o teu pedido de conta', `<p>Olá, @{${LIMPA(0)}}.</p><p>Recebemos o teu pedido de conta na app DACEventReq da GesEventos, com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>. A conta fica pendente até um Gestor a aprovar, e recebes outro e-mail nessa altura.</p><p>Se não foste tu a pedir, não precisas de fazer nada: a conta não fica ativa sem aprovação.</p>`, { Responder_ok: ['Succeeded'] }),
+      ...depoisDaResposta('resposta', { Responder_ok: ['Succeeded'] }, {
+      Confirmar_pedido: enviarEmail('pedido', `@{${EMAIL(1)}}`, 'DACEventReq: recebemos o teu pedido de conta', `<p>Olá, @{${NOME_HTML}}.</p><p>Recebemos o teu pedido de conta na app DACEventReq da GesEventos, com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>. A conta fica pendente até um Gestor a aprovar, e recebes outro e-mail nessa altura.</p><p>Se não foste tu a pedir, não precisas de fazer nada: a conta não fica ativa sem aprovação.</p>`, {}),
       Ler_gestores: dv('ListRecords', { entityName: UT, $select: c('email'), $filter: `${c('perfil')} eq ${PERFIL.gestor} and ${c('estadoconta')} eq ${CONTA.ativa}` }, { Confirmar_pedido: ['Succeeded', 'Failed'] }),
       Emails_gestores: { runAfter: { Ler_gestores: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_gestores')?['body/value']", select: `@item()?['${c('email')}']` } },
       Ha_gestores: se({ greater: ["@length(body('Emails_gestores'))", 0] }, { Emails_gestores: ['Succeeded'] }, {
-        actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${LIMPA(0)}}</b> (@{${EMAIL(1)}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
+        actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${NOME_HTML}}</b> (@{${EMAIL(1)}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
+      }),
       }),
     }),
     ...erroTecnico('Não foi possível registar o pedido de conta. Tenta de novo dentro de momentos.'),
@@ -259,7 +272,9 @@ const entrar = {
             utilizadorid: `@{${U}?['${c('utilizadorid')}']}`, clienteid: `@{coalesce(${U}?['_${c('cliente')}_value'],'')}`,
             expira: `@{outputs('Abrir_sessao')?['body/${c('expiraem')}']}`,
           }, { Registar_acesso: ['Succeeded'] }, true),
-          Registar_atividade: atividade('Entrada', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, { Responder_ok: ['Succeeded'] }),
+          ...depoisDaResposta('entrada', { Responder_ok: ['Succeeded'] }, {
+            Registar_atividade: atividade('Entrada', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, {}),
+          }),
         },
       }, {
         actions: {
@@ -268,7 +283,9 @@ const entrar = {
             actions: {
               Bloquear: atualizar(UT, `@${U}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: '@addMinutes(utcNow(),15)' }),
               Responder_quinta_falha: responder({ resultado: 'erro', mensagem: BLOQUEIO }, { Bloquear: ['Succeeded'] }),
-              Atividade_bloqueio: atividade('Bloqueio de 15 minutos (5 falhas)', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, { Responder_quinta_falha: ['Succeeded'] }),
+              ...depoisDaResposta('bloqueio', { Responder_quinta_falha: ['Succeeded'] }, {
+                Atividade_bloqueio: atividade('Bloqueio de 15 minutos (5 falhas)', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, {}),
+              }),
             },
           }, {
             actions: {
@@ -433,11 +450,13 @@ const recuperarDefinir = {
         [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']",
         [c('codigorecuperacao')]: null, [c('codigoexpira')]: null, [c('codigotentativas')]: 0, [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: null,
-      }, { Gerar_resumo: ['Succeeded'] }, SEGURO_ENTRADAS),
+      }, { Gerar_resumo: ['Succeeded'] }, SEGURO),
       ...terminarSessoes('recuperar', `${R}?['${c('utilizadorid')}']`, { Gravar_resumo: ['Succeeded'] }),
       Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe definida. Já podes entrar com ela.' }, { Terminar_sessoes_recuperar: ['Succeeded'] }),
-      Atividade_definir: atividade('Palavra-passe redefinida com código', `@{${R}?['${c('utilizadorid')}']}`, '', `${R}?['${c('utilizadorid')}']`, { Responder_ok: ['Succeeded'] }),
+      ...depoisDaResposta('resposta', { Responder_ok: ['Succeeded'] }, {
+      Atividade_definir: atividade('Palavra-passe redefinida com código', `@{${R}?['${c('utilizadorid')}']}`, '', `${R}?['${c('utilizadorid')}']`, {}),
       Avisar_mudanca: enviarEmail('mudanca', `@{${R}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_definir: ['Succeeded', 'Failed'] }),
+      }),
     }),
     ...erroTecnico('O serviço de verificação não respondeu e a palavra-passe não mudou. Tenta de novo dentro de momentos.'),
   },
@@ -454,9 +473,11 @@ const mudarPassword = {
         { less: [`@length(coalesce(${ENTRADA(2)},''))`, 15] }, { greater: [`@length(coalesce(${ENTRADA(2)},''))`, 128] },
         { equals: [`@${ENTRADA(2)}`, `@${ENTRADA(1)}`] },
       ] }, { Quem_inativo: ['Succeeded'] }, recusar('A palavra-passe nova tem de ter entre 15 e 128 carateres e ser diferente da atual.', 'tamanho')),
-      Ler_credenciais: dv('GetItem', { entityName: UT, recordId: `@${QUEM}?['${c('utilizadorid')}']`, $select: ['utilizadorid', 'resumopassword', 'salpassword', 'iteracoes', 'tentativasfalhadas'].map(c).join(',') }, { Tamanho: ['Succeeded'] }, SEGURO),
+      Ler_credenciais: dv('GetItem', { entityName: UT, recordId: `@${QUEM}?['${c('utilizadorid')}']`, $select: ['utilizadorid', 'resumopassword', 'salpassword', 'iteracoes', 'tentativasfalhadas', 'bloqueadoate'].map(c).join(',') }, { Tamanho: ['Succeeded'] }, SEGURO),
+      // Durante um bloqueio de 15 minutos (entradas ou mudanças falhadas) não se tenta a palavra-passe atual
+      Bloqueado_mudar: se({ greater: [`@ticks(coalesce(${EU}?['${c('bloqueadoate')}'],'1900-01-01T00:00:00Z'))`, '@ticks(utcNow())'] }, { Ler_credenciais: ['Succeeded'] }, recusar(BLOQUEIO, 'bloqueado_mudar')),
       Verificar: {
-        runAfter: { Ler_credenciais: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
+        runAfter: { Bloqueado_mudar: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
         inputs: { host: host('hs', 'VerificarPassword'), parameters: { 'body/password': `@${ENTRADA(1)}`, 'body/salt': `@${EU}?['${c('salpassword')}']`, 'body/hash': `@${EU}?['${c('resumopassword')}']`, 'body/iteracoes': `@${EU}?['${c('iteracoes')}']` }, authentication: AUTH },
       },
       // Palavra-passe atual errada: conta como falha de entrada. À quinta, bloqueia 15 minutos e termina as sessões.
@@ -486,16 +507,18 @@ const mudarPassword = {
         [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']",
         [c('tentativasfalhadas')]: 0, [c('codigorecuperacao')]: null, [c('codigoexpira')]: null, [c('codigotentativas')]: 0,
-      }, { Gerar_resumo: ['Succeeded'] }, SEGURO_ENTRADAS),
+      }, { Gerar_resumo: ['Succeeded'] }, SEGURO),
       Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe mudada. As outras sessões abertas com esta conta foram terminadas.' }, { Gravar_resumo: ['Succeeded'] }),
       // As outras sessões terminam; a de quem mudou continua
-      Ler_outras_sessoes: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${QUEM}?['${c('utilizadorid')}']} and ${c('sessaoid')} ne @{${SESSAO}?['${c('sessaoid')}']} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}` }, { Responder_ok: ['Succeeded'] }),
+      ...depoisDaResposta('resposta', { Responder_ok: ['Succeeded'] }, {
+      Ler_outras_sessoes: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${QUEM}?['${c('utilizadorid')}']} and ${c('sessaoid')} ne @{${SESSAO}?['${c('sessaoid')}']} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}` }, {}),
       Terminar_outras_sessoes: {
         runAfter: { Ler_outras_sessoes: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_outras_sessoes')?['body/value']",
         actions: { Terminar_outra_sessao: atualizar(SES, `@items('Terminar_outras_sessoes')?['${c('sessaoid')}']`, { [c('terminadaem')]: '@utcNow()' }) },
       },
       Atividade_mudar: atividade('Palavra-passe mudada pelo próprio', `@{${QUEM}?['${c('utilizadorid')}']}`, '', `${QUEM}?['${c('utilizadorid')}']`, { Terminar_outras_sessoes: ['Succeeded', 'Failed'] }),
       Avisar_mudanca_propria: enviarEmail('mudanca_propria', `@{${QUEM}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi mudada em «A minha conta». Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_mudar: ['Succeeded', 'Failed'] }),
+      }),
     }),
     ...erroTecnico('A palavra-passe não mudou: o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
   },

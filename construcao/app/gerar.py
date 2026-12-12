@@ -419,7 +419,7 @@ def tabela_areas(com_inicio=False):
     linhas += MOSAICOS
     tabela = 'Table(\n' + ',\n'.join(
         f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}, icone: Icon.{ic}}}' for i, t, x, p, n, ic in linhas) + '\n    )'
-    return f'Filter(\n    {tabela},\n    gblSessao.perfil in Split(perfis, ",").Value\n)'
+    return f'Filter(\n    {tabela},\n    IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value\n)'
 
 
 def navegacao(s, nome_ecra, ativo):
@@ -478,18 +478,19 @@ def temporizador_sessao(s):
 
 def temporizador_guarda(s, guarda_extra='', depois=''):
     """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
-    # Só no fim, com a sessão (e o perfil) confirmados, é que locPodeVer mostra o conteúdo do ecrã
-    fim = (depois + '; ' if depois else '') + 'UpdateContext({locPodeVer: true})'
-    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', ' + fim + ')'
+    # O ecrã não se esconde à espera da guarda: no editor do Studio nem o OnVisible nem os temporizadores correm, e um ecrã
+    # escondido por uma variável ficava em branco. Os dados sensíveis só se leem no fim da guarda (depois) ou dependem do perfil.
+    ramos = [r for r in (guarda_extra, depois) if r]
+    guarda = GUARDA[:-1] + ''.join(', ' + r for r in ramos) + ')'
     return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
 
 
 def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='', ativo='inicio', depois=''):
     s = nome.replace('scr', '')
     coluna = caixa(f'con{s}Coluna', {'FillPortions': '=1'}, [cabecalho(s, nome, titulo, voltar), topo(s, nome, titulo), linha_sep(f'con{s}TopoLinha'), conteudo])
-    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
-    abrir = 'UpdateContext({' + ocupado + 'locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s)}}}
 
 
@@ -518,7 +519,7 @@ def ecra_painel():
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
          f'If({gestor}, "À espera da tua decisão", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
-        ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(CountRows(galPainelMosaicos.AllItems)))',
+        ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))',
          f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
         ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))',
          f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nos próximos incrementos")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
@@ -526,27 +527,32 @@ def ecra_painel():
     ]
     cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': '=180'}, [
         etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13'),
-        etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size='=32'),
+        # O perfil («Funcionário») é texto e não cabe a 32 num cartão estreito
+        etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size=f'=If({gestor} || "{n}" = "Sessao", 32, 24)', Wrap='=false'),
         etiqueta(f'lblPainelKpi{n}Leg', '=' + l, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
     ]) for n, r, v, l, c in kpis]
     abrir = ('If(ThisItem.incremento = 1, ' + ABRIR_AREA + ', '
              + OK % 'ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."' + ')')
     disponivel = 'ThisItem.incremento = 1'
     estado = f'If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", {disponivel}, "Disponível", "Incremento " & ThisItem.incremento)'
+    # WrapCount e TemplateHeight não se podem ler de fora da galeria (o Studio diz «nome não válido»)
+    colunas = 'Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)'
     galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': '=RoundUp(CountRows(galPainelMosaicos.AllItems) / galPainelMosaicos.WrapCount, 0) * galPainelMosaicos.TemplateHeight + 8',
+        'Height': f'=RoundUp(galPainelMosaicos.AllItemsCount / {colunas}, 0) * (176 + 8) + 8',
         'Items': '=Sort(' + tabela_areas() + ', incremento)', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
-        'WrapCount': '=Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)',
+        'WrapCount': '=' + colunas,
     }, [
         ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
             'BorderColor': f'=If({disponivel}, evLinha, evSuperficie)', 'BorderThickness': '=1', 'Fill': f'=If({disponivel}, Color.White, evSuperficie)',
             'Height': '=Parent.TemplateHeight - 16', 'HoverBorderColor': f'=If({disponivel}, evVerde, evBorda)', 'HoverFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)',
             'OnSelect': '=Select(Parent)', 'PressedFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14',
-            'RadiusTopLeft': '=14', 'RadiusTopRight': '=14', 'TabIndex': '=0', 'Text': '=""', 'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0'}),
+            'RadiusTopLeft': '=14', 'RadiusTopRight': '=14', 'TabIndex': '=0', 'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0',
+            # o texto do botão é o nome da área para o leitor de ecrã; a cor transparente deixa ver as etiquetas por cima
+            'Color': '=Color.Transparent', 'HoverColor': '=Color.Transparent', 'PressedColor': '=Color.Transparent'}),
         ctl('btnPainelMosIcone', 'Classic/Button@2.2.0', {
             'BorderThickness': '=0', 'DisplayMode': '=DisplayMode.View', 'Fill': f'=If({disponivel}, evVerdeFundo, evLinha)', 'Height': '=44',
-            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=20', 'Y': '=20'}),
+            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'TabIndex': '=-1', 'Text': '=""', 'Width': '=44', 'X': '=20', 'Y': '=20'}),
         ctl('icoPainelMosIcone', 'Classic/Icon@2.5.0', {'Color': f'=If({disponivel}, evVerde, evTextoSuave)', 'Height': '=24', 'Icon': '=ThisItem.icone', 'Width': '=24', 'X': '=30', 'Y': '=30'}),
         chip('btnPainelMosEstado', '=' + estado, f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)',
              f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)', '=130',
@@ -609,8 +615,8 @@ def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False)
 def ecra_utilizadores():
     est = "'Estado da conta (Utilizadores)'"
     filtro = lambda e: f"Filter(Utilizadores, 'Estado da conta' = {est}.{e}, StartsWith(Nome, txtUtilPesquisa.Text))"
-    # Só lê a tabela depois de a guarda confirmar sessão de Gestor (locPodeVer)
-    itens = ('=If(locPodeVer, Sort(\n    Switch(\n        locFiltro,\n'
+    # Só lê a tabela com sessão de Gestor (no editor gblSessao está vazio e a lista fica vazia, o resto do ecrã vê-se)
+    itens = ('=If(gblSessao.perfil = "Gestor", Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Pendentes", {filtro("Pendente")},\n'
              f'        "Ativas", {filtro("Ativa")},\n'
              f'        "Bloqueadas", {filtro("Bloqueada")},\n'
@@ -646,7 +652,7 @@ def ecra_utilizadores():
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=92', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
+        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 560, 140, 92)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
         entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar pelo início do nome', DelayOutput='=true'),
         galeria,
         etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
