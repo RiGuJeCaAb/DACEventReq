@@ -250,3 +250,29 @@ def test_sem_tabulacao_negativa():
     Um botão só decorativo fica em DisplayMode.View, sem TabIndex."""
     erros = [nome for nome, corpo in todos() if corpo and re.match(r'^=\s*-', str(corpo.get('Properties', {}).get('TabIndex', '')))]
     assert not erros, erros
+
+
+def _acoes(fluxo):
+    d = json.load(open(os.path.join(SAIDA_FLUXOS, fluxo + '.json'), encoding='utf-8'))
+    return d['properties']['definition']['actions']['Tentar']['actions']
+
+
+def test_decidir_recusa_conta_que_mudou():
+    a = _acoes('EvReq_Conta_Decidir')
+    assert "triggerBody()?['text_6']" in a['Validar']['expression']
+    assert 'mudou' in a['Validar']['cases']
+    assert "'mudou'" in a['Validar']['expression']
+
+
+def test_sessoes_terminam_antes_e_depois_de_gravar_a_palavra_passe():
+    for fluxo, suf in [('EvReq_Recuperar_Definir', 'recuperar'), ('EvReq_Conta_MudarPassword', 'outras')]:
+        a = _acoes(fluxo)
+        assert a[f'Ler_sessoes_{suf}']['runAfter'] == {'Gerar_resumo': ['Succeeded']}, fluxo
+        assert a['Gravar_resumo']['runAfter'] == {f'Terminar_sessoes_{suf}': ['Succeeded']}, fluxo
+        assert a['Gravada_em']['runAfter'] == {'Gravar_resumo': ['Succeeded']}, fluxo
+        assert 'createdon le' in json.dumps(a[f'Ler_sessoes_{suf}_depois']), fluxo
+        assert a['Responder_ok']['runAfter'] == {f'Terminar_sessoes_{suf}_depois': ['Succeeded']}, fluxo
+    # no MudarPassword a sessão de quem muda nunca é terminada
+    a = _acoes('EvReq_Conta_MudarPassword')
+    for suf in ('outras', 'outras_depois'):
+        assert 'sessaoid ne' in json.dumps(a[f'Ler_sessoes_{suf}']['inputs']), suf
