@@ -434,6 +434,7 @@ Screens:
                         FillPortions: =1
                         LayoutDirection: =If(scrRecursos.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                         LayoutGap: =16
+                        LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
                         PaddingBottom: =16
                         PaddingLeft: =16
@@ -531,7 +532,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Todos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Todos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Todos", locRec: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Todos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -553,7 +554,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Salas", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Salas", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Salas", locRec: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Salas", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -575,7 +576,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Equipamentos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Equipamentos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Equipamentos", locRec: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Equipamentos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -597,7 +598,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Consumíveis", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Consumíveis", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Consumíveis", locRec: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Consumíveis", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -636,7 +637,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
                                     Items: |-
-                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
+                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], ShowColumns(Sort(
                                           Switch(
                                               locFiltro,
                                               "Salas", Filter(Recursos, Tipo = 'Tipo (Recursos)'.Sala, StartsWith(Nome, txtRecursoPesquisa.Text) || StartsWith('Código', txtRecursoPesquisa.Text)),
@@ -645,7 +646,7 @@ Screens:
                                               Filter(Recursos, StartsWith(Nome, txtRecursoPesquisa.Text) || StartsWith('Código', txtRecursoPesquisa.Text))
                                           ),
                                           Nome
-                                      ))
+                                      ), Recurso, Nome, 'Código', Tipo, Capacidade, 'N.º de série', 'Estado do recurso', 'Preço por hora (€)', Stock, 'Stock mínimo'))
                                     LayoutMinHeight: =120
                                     OnSelect: |-
                                       =UpdateContext({locRec: ThisItem, locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
@@ -729,6 +730,7 @@ Screens:
                               FillPortions: =1
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
+                              LayoutJustifyContent: =LayoutJustifyContent.Start
                               LayoutMinWidth: =320
                               LayoutOverflowY: =LayoutOverflow.Scroll
                               PaddingBottom: =16
@@ -1173,7 +1175,7 @@ Screens:
                                                     If(
                                                         r.resultado = "ok",
                                                         IfError(Refresh(Recursos), false);
-                                                        UpdateContext({locNovo: false, locRec: LookUp(Recursos, Recurso = GUID(r.id))});
+                                                        UpdateContext({locNovo: false, locRec: First(ShowColumns(Filter(Recursos, Recurso = GUID(r.id)), Recurso, Nome, 'Código', Tipo, Capacidade, 'N.º de série', 'Estado do recurso', 'Preço por hora (€)', Stock, 'Stock mínimo'))});
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )

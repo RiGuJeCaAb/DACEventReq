@@ -282,7 +282,7 @@ def test_listas_da_equipa_so_leem_com_sessao_da_equipa():
     """Recursos, Clientes e Disponibilidade só leem as tabelas com sessão de Funcionário ou Gestor, e mandam o Cliente para o painel."""
     for f in ('scrRecursos.pa.yaml', 'scrClientes.pa.yaml', 'scrDisponibilidade.pa.yaml'):
         texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
-        assert '=If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(' in texto, f
+        assert re.search(r'=If\(gblSessao\.perfil in \["Funcionário", "Gestor"\], (ShowColumns\()?Sort\(', texto), f
         assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in texto, f
 
 

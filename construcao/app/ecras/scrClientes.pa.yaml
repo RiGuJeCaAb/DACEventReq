@@ -434,6 +434,7 @@ Screens:
                         FillPortions: =1
                         LayoutDirection: =If(scrClientes.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                         LayoutGap: =16
+                        LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
                         PaddingBottom: =16
                         PaddingLeft: =16
@@ -514,7 +515,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =44
+                                    Height: =If(Self.Width < 330, 92, 44)
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
@@ -530,7 +531,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Todos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Todos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Todos", locCli: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Todos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -552,7 +553,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Internos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Internos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Internos", locCli: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Internos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -574,7 +575,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Externos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Externos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Externos", locCli: Blank(), locNovo: false})
+                                            =UpdateContext({locFiltro: "Externos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -613,7 +614,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
                                     Items: |-
-                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
+                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], ShowColumns(Sort(
                                           Switch(
                                               locFiltro,
                                               "Internos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Interno, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
@@ -621,7 +622,7 @@ Screens:
                                               Filter(Clientes, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text))
                                           ),
                                           Nome
-                                      ))
+                                      ), Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'))
                                     LayoutMinHeight: =120
                                     OnSelect: |-
                                       =UpdateContext({locCli: ThisItem, locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
@@ -705,6 +706,7 @@ Screens:
                               FillPortions: =1
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
+                              LayoutJustifyContent: =LayoutJustifyContent.Start
                               LayoutMinWidth: =320
                               LayoutOverflowY: =LayoutOverflow.Scroll
                               PaddingBottom: =16
@@ -1021,7 +1023,7 @@ Screens:
                                                     If(
                                                         r.resultado = "ok",
                                                         IfError(Refresh(Clientes), false);
-                                                        UpdateContext({locNovo: false, locCli: LookUp(Clientes, Cliente = GUID(r.id))});
+                                                        UpdateContext({locNovo: false, locCli: First(ShowColumns(Filter(Clientes, Cliente = GUID(r.id)), Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'))});
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )

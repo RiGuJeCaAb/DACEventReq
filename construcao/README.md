@@ -70,7 +70,7 @@ Cola e corre da mesma forma. Cria ou atualiza as funções na unidade de negóci
 
 Ninguém altera nem elimina a Atividade, e só os fluxos escrevem na Sessão e no Utilizador. A matriz está no topo do script: se quiseres mudar alguma coisa, muda lá e corre outra vez, porque uma alteração feita à mão no portal é substituída na execução seguinte.
 
-**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Por isso o script cria uma quarta função, **DACEventReq Abrir app**, que só lê Utilizador e Cliente (o que os ecrãs leem diretamente). É a única que dás, com Utilizador Básico, a uma conta não administradora que precise de abrir a app. Não lhe dês a DACEventReq Gestor: daria a essa identidade escrita direta no Dataverse, por fora das regras de sessão e perfil dos fluxos.
+**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Por isso o script cria uma quarta função, **DACEventReq Abrir app**, que só lê Utilizador, Cliente, Recurso, Reserva e Linha de reserva (o que os ecrãs leem diretamente). É a única que dás, com Utilizador Básico, a uma conta não administradora que precise de abrir a app. Não lhe dês a DACEventReq Gestor: daria a essa identidade escrita direta no Dataverse, por fora das regras de sessão e perfil dos fluxos.
 
 ## 4. Fluxos (`03_fluxos.js`)
 
@@ -171,3 +171,60 @@ python3 -m pytest -q construcao/testes    # regenera os ecrãs e cruza-os com os
 ```
 
 A simulação apanha erros de JavaScript, ações dos fluxos que apontam para ações inexistentes, dados sensíveis sem proteção e chamadas da app com o número errado de argumentos. Não prova que o Dataverse aceita os pedidos: isso só se vê ao correr no ambiente.
+
+---
+
+# Entrega A · recursos, clientes e disponibilidade
+
+Âmbito acordado a 12/12: o catálogo de recursos (salas, equipamentos e consumíveis), a gestão de clientes e a consulta de
+disponibilidade (RF04). As reservas, a validação e o e-mail ao cliente vêm na entrega B.
+
+| Ecrã | Quem abre | Quem altera | Escreve por |
+|---|---|---|---|
+| `scrRecursos` | Funcionário, Gestor | só o Gestor | `EvReq_Recurso_Guardar` |
+| `scrClientes` | Funcionário, Gestor | Funcionário, Gestor | `EvReq_Cliente_Guardar` |
+| `scrDisponibilidade` | Funcionário, Gestor | ninguém (só consulta) | lê Recursos, Reservas e Linhas de reserva |
+
+O Cliente que tente abrir estes ecrãs volta ao painel. Os fluxos voltam a confirmar a sessão e o perfil no servidor.
+
+## A1. Funções de segurança outra vez (`02_funcoes_seguranca.js`)
+
+A função **DACEventReq Abrir app** passou a ler também Recurso, Reserva e Linha de reserva. Corre o 02 de novo: é idempotente.
+
+## A2. Script `04_recursos_reservas.js`
+
+Precisa das referências de ligação do 03 e para logo no início, sem mudar nada, se elas faltarem. Faz três coisas:
+
+1. muda o nome a mostrar da coluna Estado do Recurso para **Estado do recurso** e da Reserva para **Estado da reserva**, porque
+   «Estado» colidia com a coluna Estado do sistema (statecode) e o Studio mostrava duas colunas com o mesmo nome;
+2. publica essas duas tabelas;
+3. cria e ativa `EvReq_Recurso_Guardar` e `EvReq_Cliente_Guardar`.
+
+Correr outra vez não muda nada que já esteja certo.
+
+## A3. App no Studio
+
+1. **Dados › Adicionar dados**: **Recursos**, **Reservas** e **Linhas de reserva**. Se Recursos ou Reservas já lá estavam, carrega nos três pontos de cada uma e **Atualizar**, para o Studio ver o nome novo da coluna.
+2. **Power Automate › Adicionar fluxo**: `EvReq_Recurso_Guardar` e `EvReq_Cliente_Guardar`.
+3. Cola primeiro os ecrãs novos, `scrRecursos`, `scrClientes` e `scrDisponibilidade`. Só depois, porque a barra lateral nova já
+   abre esses ecrãs, substitui `scrPainel`, `scrUtilizadores` e `scrConta`: elimina cada um e cola a versão nova. Colar um
+   ecrã com um nome que já existe não o substitui.
+4. Guardar, fechar, abrir, Verificador de aplicações e publicar.
+
+## A4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| A-T01 | Gestor cria uma sala com capacidade 40 e preço 25,50 | Aparece em Salas, com «40 lugares» e o preço 25,5 |
+| A-T02 | Gestor cria outro recurso com o mesmo código | Erro «Já existe outro recurso com este código» |
+| A-T03 | Funcionário abre Recursos | Vê a lista e os dados, sem botões de criar nem guardar |
+| A-T04 | Funcionário cria um cliente externo com e-mail | Aparece em Externos |
+| A-T05 | Cliente com o NIF de outro cliente | Erro «Já existe outro cliente com este NIF» |
+| A-T06 | Disponibilidade, hoje, 09:00 às 18:00 | Todas as salas ativas «Livre» (ainda não há reservas) |
+| A-T07 | Gestor põe uma sala Em manutenção | Na Disponibilidade aparece «Em manutenção» |
+| A-T08 | Gestor põe um recurso Inativo | Desaparece da Disponibilidade, continua em Recursos |
+| A-T09 | Entrar com uma conta Cliente | No painel e na barra lateral não aparecem Recursos, Clientes nem Disponibilidade |
+
+A disponibilidade com reservas só se testa a sério na entrega B, quando houver reservas.
+
+Limite conhecido: as listas de Recursos e Clientes mostram no máximo 500 registos (o limite de linhas não delegáveis do Power Apps), porque passam por `ShowColumns` para garantir que o detalhe recebe todas as colunas. Chega para o trabalho.

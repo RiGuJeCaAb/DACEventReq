@@ -477,7 +477,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =If(Self.Width < 760, 320, 214)
+                              Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 214))
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -502,13 +502,13 @@ Screens:
                                     - btnDispSepSalas:
                                         Control: Classic/Button@2.2.0
                                         Properties:
-                                          BorderColor: =If(locTipo = "Salas", evVerde, evLinha)
+                                          BorderColor: =If(locTipo <> "Equipamentos", evVerde, evLinha)
                                           BorderThickness: =1
-                                          Color: =If(locTipo = "Salas", Color.White, evTexto)
-                                          Fill: =If(locTipo = "Salas", evVerde, Color.White)
+                                          Color: =If(locTipo <> "Equipamentos", Color.White, evTexto)
+                                          Fill: =If(locTipo <> "Equipamentos", evVerde, Color.White)
                                           Height: =40
-                                          HoverColor: =If(locTipo = "Salas", Color.White, evTexto)
-                                          HoverFill: =If(locTipo = "Salas", evVerdeEscuro, evSuperficie)
+                                          HoverColor: =If(locTipo <> "Equipamentos", Color.White, evTexto)
+                                          HoverFill: =If(locTipo <> "Equipamentos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
                                             =UpdateContext({locTipo: "Salas"})
                                           PressedColor: =Color.White
@@ -549,11 +549,11 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 700, 172, 80)
-                                    LayoutAlignItems: =LayoutAlignItems.End
-                                    LayoutDirection: =LayoutDirection.Horizontal
+                                    Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))
+                                    LayoutAlignItems: =If(scrDisponibilidade.Size = ScreenSize.Small, LayoutAlignItems.Start, LayoutAlignItems.End)
+                                    LayoutDirection: =If(scrDisponibilidade.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =12
-                                    LayoutWrap: =true
+                                    LayoutWrap: =!(scrDisponibilidade.Size = ScreenSize.Small)
                                   Children:
                                     - conDispCampoData:
                                         Control: GroupContainer@1.5.0
@@ -679,7 +679,7 @@ Screens:
                                           Height: =76
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Visible: =locTipo = "Salas"
+                                          Visible: =locTipo <> "Equipamentos"
                                           Width: =170
                                         Children:
                                           - lblDispCapacidadeRot:
@@ -735,8 +735,8 @@ Screens:
                                                     !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                                                     With(
                                                         {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                                                        ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                                                        ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
+                                                        ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'), Reserva, 'Número'));
+                                                        ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));
                                                         ClearCollect(
                                                             colDispOcupacoes,
                                                             ForAll(
@@ -921,8 +921,8 @@ Screens:
                       !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                       With(
                           {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                          ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                          ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
+                          ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'), Reserva, 'Número'));
+                          ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));
                           ClearCollect(
                               colDispOcupacoes,
                               ForAll(

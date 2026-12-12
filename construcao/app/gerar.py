@@ -711,7 +711,8 @@ def ecra_utilizadores():
     ])
     conteudo = caixa('conUtilConteudo', {
         'FillPortions': '=1', 'LayoutDirection': '=If(scrUtilizadores.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
-        'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+        'LayoutGap': '=16', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
+        'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
     return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
@@ -803,12 +804,12 @@ EQUIPA = 'gblSessao.perfil in ["Funcionário", "Gestor"]'
 SO_EQUIPA = f'!({EQUIPA}), Navigate(scrPainel, ScreenTransition.None)'
 
 
-def separador(nome, texto, var, valor, largura, extra=''):
-    sim = f'{var} = "{valor}"'
+def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
+    sim = sim or f'{var} = "{valor}"'
     return ctl(nome, 'Classic/Button@2.2.0', {
         'BorderColor': f'=If({sim}, evVerde, evLinha)', 'BorderThickness': '=1', 'Color': f'=If({sim}, Color.White, evTexto)',
         'Fill': f'=If({sim}, evVerde, Color.White)', 'Height': '=40', 'HoverColor': f'=If({sim}, Color.White, evTexto)',
-        'HoverFill': f'=If({sim}, evVerdeEscuro, evSuperficie)', 'OnSelect': f'=UpdateContext({{{var}: "{valor}"{extra}}})',
+        'HoverFill': f'=If({sim}, evVerdeEscuro, evSuperficie)', 'OnSelect': f'=UpdateContext({{{var}: "{valor}"{extra}}})' + (f'; {depois}' if depois else ''),
         'PressedColor': '=Color.White', 'PressedFill': '=evVerdeEscuro', 'RadiusBottomLeft': '=20', 'RadiusBottomRight': '=20', 'RadiusTopLeft': '=20', 'RadiusTopRight': '=20',
         'Size': '=evTamMeta', 'TabIndex': '=0', 'Text': f'="{texto}"', 'Width': f'={largura}'})
 
@@ -839,7 +840,7 @@ def campo(p, n, rot, controlo, visivel=None):
     return caixa(f'con{p}Campo{n}', o, [rotulo(f'lbl{p}{n}Rot', rot), controlo])
 
 
-def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave):
+def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave, colunas):
     """Valida na app (o fluxo volta a validar), chama o fluxo e mostra o registo gravado."""
     q = chr(34)
     linhas = ''.join(f'    {cond}, {ERRO % (q + msg + q)},\n' for cond, msg in validacoes)
@@ -854,7 +855,7 @@ def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave):
         '        If(\n'
         '            r.resultado = "ok",\n'
         f'            IfError(Refresh({tabela}), false);\n'
-        f'            UpdateContext({{locNovo: false, {var}: LookUp({tabela}, {chave} = GUID(r.id))}});\n'
+        f'            UpdateContext({{locNovo: false, {var}: First(ShowColumns(Filter({tabela}, {chave} = GUID(r.id)), {colunas}))}});\n'
         f'            {OK % "r.mensagem"},\n'
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
@@ -866,7 +867,8 @@ def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave):
 def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
     return caixa(f'con{p}Conteudo', {
         'FillPortions': '=1', 'LayoutDirection': f'=If({nome_ecra}.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
-        'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+        'LayoutGap': '=16', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
+        'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
     }, [lista_painel, detalhe])
 
 
@@ -878,11 +880,13 @@ def ecra_recursos():
     procura = "StartsWith(Nome, txtRecursoPesquisa.Text) || StartsWith('Código', txtRecursoPesquisa.Text)"
     filtro = lambda t: f'Filter(Recursos, Tipo = {T}.{t}, {procura})'
     # Só lê a tabela com sessão da equipa (no editor gblSessao está vazio e a lista fica vazia, o resto do ecrã vê-se)
-    itens = (f'=If({EQUIPA}, Sort(\n    Switch(\n        locFiltro,\n'
+    # ShowColumns: o detalhe lê colunas que a galeria não mostra, e a seleção explícita de colunas podia não as trazer
+    colunas = "Recurso, Nome, 'Código', Tipo, Capacidade, 'N.º de série', 'Estado do recurso', 'Preço por hora (€)', Stock, 'Stock mínimo'"
+    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Salas", {filtro("Sala")},\n'
              f'        "Equipamentos", {filtro("Equipamento")},\n'
              f"        \"Consumíveis\", {filtro(chr(39) + 'Consumível' + chr(39))},\n"
-             f'        Filter(Recursos, {procura})\n    ),\n    Nome\n))')
+             f'        Filter(Recursos, {procura})\n    ),\n    Nome\n), {colunas}))')
     baixo = f"(ThisItem.Tipo = {T}.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo')"
     estado_txt = f"=If({baixo}, \"Stock baixo\", Text(ThisItem.'Estado do recurso'))"
     estado_fundo = f"=If({baixo}, evTerraFundo, Switch(ThisItem.'Estado do recurso', {E}.'Disponível', evVerdeFundo, {E}.'Em manutenção', evTerraFundo, evSuperficie))"
@@ -897,7 +901,7 @@ def ecra_recursos():
         'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
     }, linha_galeria(p, '=ThisItem.Nome', info, estado_txt, estado_fundo, estado_cor), 'Vertical')
     gestor = 'gblSessao.perfil = "Gestor"'
-    seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, 112, ', locRec: Blank(), locNovo: false') for n, t in
+    seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, 112, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t in
             [('Todos', 'Todos'), ('Salas', 'Salas'), ('Equip', 'Equipamentos'), ('Consum', 'Consumíveis')]]
     lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
         caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
@@ -929,8 +933,8 @@ def ecra_recursos():
         # o fluxo recebe o preço com ponto decimal, seja qual for a língua do browser
         'Substitute(Trim(txtRecursoPreco.Text), ",", ".")', 'Trim(txtRecursoStock.Text)', 'Trim(txtRecursoStockMin.Text)',
     ]
-    guardar = guardar_registo('EvReq_Recurso_Guardar', argumentos, validacoes, 'Recursos', 'locRec', 'Recurso')
-    detalhe = painel_branco('conRecursoDetalhe', {'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    guardar = guardar_registo('EvReq_Recurso_Guardar', argumentos, validacoes, 'Recursos', 'locRec', 'Recurso', colunas)
+    detalhe = painel_branco('conRecursoDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblRecursoDetTitulo', '=If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblRecursoDetSub', f'=If({gestor}, "Preenche os campos e grava. O tipo escolhe-se só ao criar.", "Só o Gestor cria e altera recursos. Aqui consultas os dados.")',
                  cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
@@ -963,10 +967,11 @@ def ecra_clientes():
     p = 'Cli'
     T = "'Tipo (Clientes)'"
     procura = 'StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)'
-    itens = (f'=If({EQUIPA}, Sort(\n    Switch(\n        locFiltro,\n'
+    colunas = "Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'"
+    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Internos", Filter(Clientes, Tipo = {T}.Interno, {procura}),\n'
              f'        "Externos", Filter(Clientes, Tipo = {T}.Externo, {procura}),\n'
-             f'        Filter(Clientes, {procura})\n    ),\n    Nome\n))')
+             f'        Filter(Clientes, {procura})\n    ),\n    Nome\n), {colunas}))')
     entradas = ['txtCliNome', 'txtCliNif', 'drpCliTipo', 'txtCliEmail', 'txtCliTelefone', 'txtCliMorada']
     limpar = '; '.join(f'Reset({n})' for n in entradas)
     info = "=\"NIF \" & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), \"\", \"  ·  \" & ThisItem.'E-mail')"
@@ -976,13 +981,13 @@ def ecra_clientes():
         'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
     }, linha_galeria(p, '=ThisItem.Nome', info, '=Text(ThisItem.Tipo)', f'=If(ThisItem.Tipo = {T}.Interno, evSuperficie, evVerdeFundo)',
                      f'=If(ThisItem.Tipo = {T}.Interno, evMetalTexto, evVerdeEscuro)'), 'Vertical')
-    seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false') for t in ['Todos', 'Internos', 'Externos']]
+    seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false', depois=limpar) for t in ['Todos', 'Internos', 'Externos']]
     lista_painel = painel_branco('conCliLista', {'LayoutGap': '=12'}, [
         caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
             etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
-        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 330, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar pelo início do nome ou do NIF', DelayOutput='=true'),
         galeria,
         etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
@@ -997,8 +1002,8 @@ def ecra_clientes():
     ]
     argumentos = ['If(locNovo, "", Text(locCli.Cliente))', 'Trim(txtCliNome.Text)', f'Upper({nif})', 'Lower(drpCliTipo.Selected.Value)',
                   'Lower(Trim(txtCliEmail.Text))', 'Trim(txtCliTelefone.Text)', 'Trim(txtCliMorada.Text)']
-    guardar = guardar_registo('EvReq_Cliente_Guardar', argumentos, validacoes, 'Clientes', 'locCli', 'Cliente')
-    detalhe = painel_branco('conCliDetalhe', {'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    guardar = guardar_registo('EvReq_Cliente_Guardar', argumentos, validacoes, 'Clientes', 'locCli', 'Cliente', colunas)
+    detalhe = painel_branco('conCliDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblCliDetTitulo', '=If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblCliDetSub', '="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."',
                  cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
@@ -1037,9 +1042,9 @@ def ecra_disponibilidade():
         f'        !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\\d{{1,5}}"), {ERRO % (chr(34) + "A capacidade mínima é um número de lugares." + chr(34))},\n'
         '        With(\n'
         '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
-        "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, "
-        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'));\n"
-        "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));\n"
+        "            ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, "
+        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'), Reserva, 'Número'));\n"
+        "            ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));\n"
         '            ClearCollect(\n'
         '                colDispOcupacoes,\n'
         '                ForAll(\n'
@@ -1072,16 +1077,18 @@ def ecra_disponibilidade():
     horas = '=ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))'
     filtro_campo = lambda n, rot, controlo, largura, visivel=None: caixa(f'conDispCampo{n}', {
         'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'Width': f'={largura}', **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot), controlo])
-    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': '=If(Self.Width < 760, 320, 214)', 'LayoutGap': '=12'}, [
+    pequeno = 'scrDisponibilidade.Size = ScreenSize.Small'
+    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 214))', 'LayoutGap': '=12'}, [
         caixa('conDispSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, [
-            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
-        caixa('conDispCampos', {'FillPortions': '=0', 'Height': '=If(Self.Width < 700, 172, 80)', 'LayoutAlignItems': '=LayoutAlignItems.End', 'LayoutGap': '=12', 'LayoutWrap': '=true'}, [
+            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim='locTipo <> "Equipamentos"'), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
+        caixa('conDispCampos', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))', 'LayoutAlignItems': f'=If({pequeno}, LayoutAlignItems.Start, LayoutAlignItems.End)',
+                                 'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12', 'LayoutWrap': f'=!({pequeno})'}, [
             filtro_campo('Data', 'Dia', ctl('dpkDispData', 'Classic/DatePicker@2.6.0', {
                 'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
                 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
             filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"'), 120),
             filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"'), 120),
-            filtro_campo('Capacidade', 'Lugares, pelo menos', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo = "Salas"'),
+            filtro_campo('Capacidade', 'Lugares, pelo menos', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo <> "Equipamentos"'),
             botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, Width='=190', Height='=48'),
         ], 'Horizontal'),
         etiqueta('lblDispPeriodo', '=If(locVer, "Período consultado: " & Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & ". Se mudares o dia ou as horas, carrega de novo em «Ver disponibilidade».", "Escolhe o dia e as horas e carrega em «Ver disponibilidade».")',

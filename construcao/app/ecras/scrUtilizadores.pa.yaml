@@ -434,6 +434,7 @@ Screens:
                         FillPortions: =1
                         LayoutDirection: =If(scrUtilizadores.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                         LayoutGap: =16
+                        LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
                         PaddingBottom: =16
                         PaddingLeft: =16
