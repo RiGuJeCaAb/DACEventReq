@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Pendentes", locUtil: Blank()}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Pendentes", locUtil: Blank()}); UpdateContext({locGuarda: true})
     Children:
       - conUtilizadoresEcra:
           Control: GroupContainer@1.5.0
@@ -17,7 +17,6 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Horizontal
-            Visible: =!locEscondido
             Width: =Parent.Width
           Children:
             - conNavUtilizadores:
@@ -122,7 +121,7 @@ Screens:
                                   {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3, icone: Icon.Settings},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search}
                               ),
-                              gblSessao.perfil in Split(perfis, ",").Value
+                              IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
                         OnSelect: =If(ThisItem.incremento = 1, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None)))
                         ShowScrollbar: =false
@@ -476,7 +475,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =92
+                                    Height: =If(Self.Width < 560, 140, 92)
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
@@ -619,7 +618,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
                                     Items: |-
-                                      =If(!locEscondido, Sort(
+                                      =If(gblSessao.perfil = "Gestor", Sort(
                                           Switch(
                                               locFiltro,
                                               "Pendentes", Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente, StartsWith(Nome, txtUtilPesquisa.Text)),
@@ -1272,7 +1271,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None), UpdateContext({locEscondido: false}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None))
             Start: =locGuarda
             Visible: =false
       - conUtilizadoresMensagem:

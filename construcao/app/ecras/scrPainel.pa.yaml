@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locPendentes: 0, locAtivas: 0, locBloqueadas: 0}); UpdateContext({locGuarda: true})
+        =UpdateContext({locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locPendentes: 0, locAtivas: 0, locBloqueadas: 0}); UpdateContext({locGuarda: true})
     Children:
       - conPainelEcra:
           Control: GroupContainer@1.5.0
@@ -17,7 +17,6 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Horizontal
-            Visible: =!locEscondido
             Width: =Parent.Width
           Children:
             - conNavPainel:
@@ -122,7 +121,7 @@ Screens:
                                   {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3, icone: Icon.Settings},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search}
                               ),
-                              gblSessao.perfil in Split(perfis, ",").Value
+                              IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
                         OnSelect: =If(ThisItem.incremento = 1, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None)))
                         ShowScrollbar: =false
@@ -590,8 +589,9 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
-                                          Size: =32
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Pendentes" = "Sessao", 32, 24)
                                           Text: =If(gblSessao.perfil = "Gestor", Text(locPendentes), gblSessao.perfil)
+                                          Wrap: =false
                                     - lblPainelKpiPendentesLeg:
                                         Control: Label@2.5.1
                                         Properties:
@@ -642,8 +642,9 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
-                                          Size: =32
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Ativas" = "Sessao", 32, 24)
                                           Text: =If(gblSessao.perfil = "Gestor", Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))
+                                          Wrap: =false
                                     - lblPainelKpiAtivasLeg:
                                         Control: Label@2.5.1
                                         Properties:
@@ -694,8 +695,9 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
-                                          Size: =32
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Bloqueadas" = "Sessao", 32, 24)
                                           Text: =If(gblSessao.perfil = "Gestor", Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))
+                                          Wrap: =false
                                     - lblPainelKpiBloqueadasLeg:
                                         Control: Label@2.5.1
                                         Properties:
@@ -746,8 +748,9 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
-                                          Size: =32
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Sessao" = "Sessao", 32, 24)
                                           Text: =Text(gblSessao.expira, "hh:mm")
+                                          Wrap: =false
                                     - lblPainelKpiSessaoLeg:
                                         Control: Label@2.5.1
                                         Properties:
@@ -794,7 +797,7 @@ Screens:
                               AccessibleLabel: ="Áreas da app"
                               AlignInContainer: =AlignInContainer.Stretch
                               FillPortions: =0
-                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3), 0) * 176 + 8
+                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3), 0) * (176 + 8) + 8
                               Items: |-
                                 =Sort(Filter(
                                     Table(
@@ -807,7 +810,7 @@ Screens:
                                         {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3, icone: Icon.Settings},
                                         {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search}
                                     ),
-                                    gblSessao.perfil in Split(perfis, ",").Value
+                                    IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                                 ), incremento)
                               OnSelect: |-
                                 =If(ThisItem.incremento = 1, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None)), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."}))
@@ -833,10 +836,13 @@ Screens:
                                     RadiusTopLeft: =14
                                     RadiusTopRight: =14
                                     TabIndex: =0
-                                    Text: =""
+                                    Text: =ThisItem.titulo
                                     Width: =Parent.TemplateWidth - 16
                                     X: =0
                                     Y: =0
+                                    Color: =Color.Transparent
+                                    HoverColor: =Color.Transparent
+                                    PressedColor: =Color.Transparent
                               - btnPainelMosIcone:
                                   Control: Classic/Button@2.2.0
                                   Properties:
@@ -848,6 +854,7 @@ Screens:
                                     RadiusBottomRight: =12
                                     RadiusTopLeft: =12
                                     RadiusTopRight: =12
+                                    TabIndex: =-1
                                     Text: =""
                                     Width: =44
                                     X: =20
@@ -920,7 +927,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})); UpdateContext({locEscondido: false}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})))
             Start: =locGuarda
             Visible: =false
       - conPainelMensagem:

@@ -188,17 +188,18 @@ def test_variaveis_de_contexto_definidas_e_usadas():
     assert not erros, erros
 
 
-def test_ecras_com_sessao_escondidos_ate_a_guarda():
-    """Ecrãs com sessão: conteúdo e dados só depois de a guarda confirmar a sessão (locEscondido, que no editor fica vazio e deixa ver o ecrã)."""
+def test_ecras_com_sessao_visiveis_no_editor():
+    """No editor do Studio não correm o OnVisible nem os temporizadores: nada pode esconder o ecrã à espera da guarda,
+    e as listas por perfil mostram tudo com gblSessao vazio. Os dados de contas só se leem com sessão de Gestor."""
     for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml', 'scrConta.pa.yaml'):
         texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
         ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
-        assert 'locEscondido: true' in ecra['Properties']['OnVisible'], f
-        raiz = ecra['Children'][0]
-        assert next(iter(raiz.values()))['Properties']['Visible'] == '=!locEscondido', f
-        assert 'UpdateContext({locEscondido: false})' in texto, f
+        raiz = next(iter(ecra['Children'][0].values()))
+        assert 'Visible' not in raiz['Properties'], f
+        assert 'locEscondido' not in texto and 'locPodeVer' not in texto, f
+        assert 'gblSessao.perfil in Split' not in texto.replace('IsBlank(gblSessao.perfil) || gblSessao.perfil in Split', ''), f
     texto = open(os.path.join(ECRAS, 'scrUtilizadores.pa.yaml'), encoding='utf-8').read()
-    assert '=If(!locEscondido, Sort(' in texto
+    assert '=If(gblSessao.perfil = "Gestor", Sort(' in texto
 
 
 def test_contentores_com_scroll_comecam_no_topo():
