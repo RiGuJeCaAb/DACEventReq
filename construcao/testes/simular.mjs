@@ -27,6 +27,12 @@ function responder(metodo, url, corpo) {
       return estado.meta?.[k] ? json(estado.meta[k]) : json({}, 404);
     }
     if (estado.relPartilha && u === `RelationshipDefinitions(SchemaName='gev_Cliente_Reserva')`) return json({});
+    // 04: definição da coluna Estado (Recurso e Reserva), com o nome antigo ou já mudado
+    if (/Attributes\(LogicalName='gev_estado'\)\/Microsoft\.Dynamics\.CRM\.PicklistAttributeMetadata$/.test(u)) {
+      const tabela = u.match(/EntityDefinitions\(LogicalName='([^']+)'\)/)[1];
+      const rotulo = estado.nomesEstado?.[tabela] || 'Estado';
+      return json({ '@odata.context': 'x', MetadataId: guid(700), LogicalName: 'gev_estado', DisplayName: { LocalizedLabels: [{ Label: rotulo, LanguageCode: 2070 }], UserLocalizedLabel: { Label: rotulo, LanguageCode: 2070 } } });
+    }
     if (u.startsWith('EntityDefinitions(') || u.startsWith('RelationshipDefinitions(')) return json({}, 404);
     if (u.includes('businessunits?')) return json({ value: [{ businessunitid: guid(900) }] });
     if (u.includes('privileges?')) {
@@ -35,7 +41,7 @@ function responder(metodo, url, corpo) {
     }
     if (u.includes('roles?')) return json({ value: [] });
     if (u.includes('connectors?')) return json({ value: [{ connectorid: guid(800) }] });
-    if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : [] });
+    if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
     if (u.includes('workflows?')) return json({ value: [] });
     return json({}, 404);
@@ -51,6 +57,11 @@ function responder(metodo, url, corpo) {
     estado.meta[corpo.SchemaName.toLowerCase()] = { IsSecured: !!corpo.IsSecured, KeyAttributes: corpo.KeyAttributes, CascadeConfiguration: corpo.CascadeConfiguration };
   }
   if (metodo === 'POST' && u === 'publishers') { estado.editor = { publisherid: guid(1), ...corpo }; return json(estado.editor); }
+  if (metodo === 'PUT' && /Attributes\(LogicalName='gev_estado'\)$/.test(u)) {
+    estado.nomesEstado ??= {};
+    estado.nomesEstado[u.match(/EntityDefinitions\(LogicalName='([^']+)'\)/)[1]] = corpo.DisplayName.LocalizedLabels[0].Label;
+    return json({});
+  }
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
@@ -128,7 +139,7 @@ const p2 = pedidos.slice(antes2);
 const funcoes = p2.filter((p) => p.url === 'roles' && p.metodo === 'POST').map((p) => p.corpo.name);
 assert.deepEqual(funcoes, ['DACEventReq Cliente', 'DACEventReq Funcionário', 'DACEventReq Gestor', 'DACEventReq Abrir app']);
 const substituicoes = p2.filter((p) => p.url.endsWith('ReplacePrivilegesRole'));
-assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38, 2]);
+assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38, 5]);
 for (const s of substituicoes) for (const pr of s.corpo.Privileges) assert.ok(pr.PrivilegeId && ['Basic', 'Global'].includes(pr.Depth));
 // Ninguém altera nem elimina a Atividade; ninguém escreve na Sessão
 const nomesPedidos = p2.filter((p) => p.url.startsWith('privileges?')).flatMap((p) => [...decodeURIComponent(p.url).matchAll(/name eq '([^']+)'/g)].map((m) => m[1]));
@@ -144,6 +155,32 @@ assert.equal(p3.filter((p) => p.url === 'connectionreferences' && p.metodo === '
 assert.ok(p3.some((p) => p.url === 'AddSolutionComponent' && p.corpo.ComponentType === 372));
 assert.equal(r3.log.filter((l) => l.startsWith('ativar')).length, 7);
 
+// 04 · nomes das colunas Estado e fluxos de recursos e clientes
+// 04 antes de haver as referências de ligação do 03: para e diz o que correr
+const antes4x = pedidos.length;
+await assert.rejects(correr('04_recursos_reservas.js'), /corre primeiro o 03_fluxos.js/);
+assert.equal(pedidos.slice(antes4x).filter((p) => p.metodo !== 'GET').length, 0, 'sem referências, o 04 não muda nada');
+estado.refsCriadas = true;
+const antes4 = pedidos.length;
+const r4 = await correr('04_recursos_reservas.js');
+const p4 = pedidos.slice(antes4);
+const puts = p4.filter((p) => p.metodo === 'PUT');
+assert.deepEqual(puts.map((p) => p.corpo.DisplayName.LocalizedLabels[0].Label), ['Estado do recurso', 'Estado da reserva']);
+for (const p of puts) {
+  assert.equal(p.cabecalhos['MSCRM.MergeLabels'], 'true', 'PUT sem MergeLabels apagava os rótulos noutras línguas');
+  assert.equal(p.corpo['@odata.type'], 'Microsoft.Dynamics.CRM.PicklistAttributeMetadata');
+  assert.ok(!('@odata.context' in p.corpo) && !('OptionSet' in p.corpo));
+}
+assert.ok(p4.some((p) => p.url === 'PublishXml'));
+const fluxos4 = p4.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos4.map((f) => f.corpo.name), ['EvReq_Recurso_Guardar', 'EvReq_Cliente_Guardar']);
+assert.equal(r4.log.filter((l) => l.startsWith('ativar')).length, 2);
+// 04 outra vez: os nomes já estão certos, não volta a mudar nem a publicar
+const antes4b = pedidos.length;
+const r4b = await correr('04_recursos_reservas.js');
+assert.equal(pedidos.slice(antes4b).filter((p) => p.metodo === 'PUT' || p.url === 'PublishXml').length, 0);
+assert.ok(r4b.log.includes('nome já certo gev_recurso.gev_estado: Estado do recurso'), r4b.log.join('\n'));
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -158,7 +195,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of fluxos) {
+for (const f of [...fluxos, ...fluxos4]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -186,6 +223,7 @@ for (const f of fluxos) {
   }
   assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
-  for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira']);
+  const esquema = fluxos4.includes(f) ? ['resultado', 'mensagem', 'id'] : ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
+  for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length} fluxos (definições em construcao/testes/saida)\n`);
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length} fluxos (definições em construcao/testes/saida)\n`);
