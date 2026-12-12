@@ -58,7 +58,6 @@ const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { 
 // As definições de colunas atualizam-se com PUT da definição inteira, lida antes, e o cabeçalho MSCRM.MergeLabels: true para
 // não apagar os rótulos noutras línguas. As opções da escolha não vão no pedido e não mudam.
 const NOMES = [['Recurso', 'Estado do recurso'], ['Reserva', 'Estado da reserva']];
-let mudouNome = false;
 for (const [tabela, novo] of NOMES) {
   const url = `EntityDefinitions(LogicalName='${c(tabela)}')/Attributes(LogicalName='${c('Estado')}')/Microsoft.Dynamics.CRM.PicklistAttributeMetadata`;
   const atual = await get(url);
@@ -68,9 +67,9 @@ for (const [tabela, novo] of NOMES) {
   delete corpo['@odata.context'];
   await chamar('PUT', url.replace('/Microsoft.Dynamics.CRM.PicklistAttributeMetadata', ''), corpo, { 'MSCRM.MergeLabels': 'true', Prefer: 'return=minimal' });
   log.push(`nome mudado ${c(tabela)}.${c('Estado')}: ${novo}`);
-  mudouNome = true;
 }
-if (mudouNome) {
+// Publica sempre: se uma execução anterior parou entre a mudança do nome e a publicação, esta fecha o trabalho
+{
   await chamar('POST', 'PublishXml', { ParameterXml: `<importexportxml><entities>${NOMES.map(([t]) => `<entity>${c(t)}</entity>`).join('')}</entities></importexportxml>` });
   log.push('publicado');
 }
@@ -99,8 +98,9 @@ const aspas = (expr) => `replace(${expr},'''','''''')`; // escapar ' dentro de u
 // Números: a app manda texto invariante (ponto decimal). Converte-se só depois de validar, e a conversão tem sempre um valor
 // válido por omissão, para nunca falhar mesmo que a expressão seja avaliada no ramo que não conta.
 const INTEIRO = (i) => `int(if(isInt(${LIMPA(i)}),${LIMPA(i)},'0'))`;
-const DECIMAL_OK = (i) => `and(isFloat(${LIMPA(i)}),not(contains(${LIMPA(i)},',')))`;
-const DECIMAL = (i) => `float(if(${DECIMAL_OK(i)},${LIMPA(i)},'0'))`;
+// isFloat e float com 'en-US' explícito (ponto decimal), sem vírgulas e no máximo duas casas decimais
+const DECIMAL_OK = (i) => `and(isFloat(${LIMPA(i)},'en-US'),not(contains(${LIMPA(i)},',')),or(not(contains(${LIMPA(i)},'.')),lessOrEquals(length(last(split(${LIMPA(i)},'.'))),2)))`;
+const DECIMAL = (i) => `float(if(${DECIMAL_OK(i)},${LIMPA(i)},'0'),'en-US')`;
 const intForaDe = (i, min, max) => `and(not(empty(${LIMPA(i)})),or(not(isInt(${LIMPA(i)})),less(${INTEIRO(i)},${min}),greater(${INTEIRO(i)},${max})))`;
 const decForaDe = (i, min, max) => `and(not(empty(${LIMPA(i)})),or(not(${DECIMAL_OK(i)}),less(${DECIMAL(i)},${min}),greater(${DECIMAL(i)},${max})))`;
 const ouNulo = (cond, valor) => `@if(${cond},${valor},null)`;
@@ -211,7 +211,7 @@ const recursoGuardar = {
         [c('stockminimo')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(10)})))`, INTEIRO(10)),
       }, 'Recurso', (o) => `Recurso @{${R_CODIGO}} ${o}.`, `Código @{${R_CODIGO}}, @{${LIMPA(2)}}`, { Codigo_repetido: ['Succeeded'] }),
     }),
-    ...erroTecnico('Não foi possível gravar o recurso. Confirma que ainda existe e tenta de novo dentro de momentos.'),
+    ...erroTecnico('Não foi possível gravar o recurso. Confirma que o código não está repetido e que o recurso ainda existe, e tenta de novo.'),
   },
 };
 
@@ -250,9 +250,9 @@ const clienteGuardar = {
         [c('email')]: ouNulo(`not(empty(${C_EMAIL}))`, C_EMAIL),
         [c('telefone')]: ouNulo(`not(empty(${LIMPA(6)}))`, LIMPA(6)),
         [c('moradafaturacao')]: ouNulo(`not(empty(${LIMPA(7)}))`, LIMPA(7)),
-      }, 'Cliente', (o) => `Cliente @{${LIMPA(2)}} ${o}.`, `NIF @{${C_NIF}}`, { Nif_repetido: ['Succeeded'] }),
+      }, 'Cliente', (o) => `Cliente @{${LIMPA(2)}} ${o}.`, '', { Nif_repetido: ['Succeeded'] }),
     }),
-    ...erroTecnico('Não foi possível gravar o cliente. Confirma que ainda existe e tenta de novo dentro de momentos.'),
+    ...erroTecnico('Não foi possível gravar o cliente. Confirma que o NIF não está repetido e que o cliente ainda existe, e tenta de novo.'),
   },
 };
 

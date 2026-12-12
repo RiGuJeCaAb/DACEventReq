@@ -175,10 +175,11 @@ assert.ok(p4.some((p) => p.url === 'PublishXml'));
 const fluxos4 = p4.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
 assert.deepEqual(fluxos4.map((f) => f.corpo.name), ['EvReq_Recurso_Guardar', 'EvReq_Cliente_Guardar']);
 assert.equal(r4.log.filter((l) => l.startsWith('ativar')).length, 2);
-// 04 outra vez: os nomes já estão certos, não volta a mudar nem a publicar
+// 04 outra vez: os nomes já estão certos, não volta a mudar (publica sempre, por segurança)
 const antes4b = pedidos.length;
 const r4b = await correr('04_recursos_reservas.js');
-assert.equal(pedidos.slice(antes4b).filter((p) => p.metodo === 'PUT' || p.url === 'PublishXml').length, 0);
+assert.equal(pedidos.slice(antes4b).filter((p) => p.metodo === 'PUT').length, 0);
+assert.ok(pedidos.slice(antes4b).some((p) => p.url === 'PublishXml'), 'publica sempre');
 assert.ok(r4b.log.includes('nome já certo gev_recurso.gev_estado: Estado do recurso'), r4b.log.join('\n'));
 
 // Verificações de cada definição
