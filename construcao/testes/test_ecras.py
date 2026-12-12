@@ -248,5 +248,5 @@ def test_propriedades_da_galeria_nao_lidas_de_fora():
 def test_sem_tabulacao_negativa():
     """O Verificador marca «Tabulação em falta» em qualquer controlo com TabIndex negativo (aconteceu em btnPainelMosIcone).
     Um botão só decorativo fica em DisplayMode.View, sem TabIndex."""
-    erros = [nome for nome, corpo in todos() if corpo and str(corpo.get('Properties', {}).get('TabIndex', '')).startswith('=-')]
+    erros = [nome for nome, corpo in todos() if corpo and re.match(r'^=\s*-', str(corpo.get('Properties', {}).get('TabIndex', '')))]
     assert not erros, erros
