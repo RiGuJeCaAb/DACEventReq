@@ -89,6 +89,8 @@ Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de clo
 
 Se a linha `ativar …` de algum fluxo mostrar um erro de ligação, abre esse fluxo no portal: ele pede para confirmares as ligações, e depois ativas com **Ativar**. Abre também o `EvReq_Sessao_Entrar` em modo de edição e confirma que a ação **Verificar** e o gatilho mostram o cadeado das entradas e saídas seguras.
 
+Quando o script atualiza um fluxo que já existia e as entradas dele mudaram (por exemplo o `EvReq_Conta_Decidir`, que passou a ter sete), a app tem de ser atualizada logo a seguir: no Studio, painel **Power Automate**, nos três pontos do fluxo, **Atualizar**. Depois cola de novo os ecrãs que o chamam e publica. Até lá, a versão publicada da app chama o fluxo com as entradas antigas e falha.
+
 ## 5. Contas de teste
 
 As contas de teste são contas **da app**, criadas na própria app em **Pedir acesso** e aprovadas por um Gestor no ecrã Utilizadores (passo 8 e testes T02 e T04). Não se cria nenhuma conta no tenant nem se atribuem funções no centro de administração. Abres sempre a app com a tua identidade Microsoft e, lá dentro, entras com a conta da app do perfil que estás a testar. Para cada perfil precisas de um e-mail diferente onde recebas os avisos (por exemplo endereços com `+cliente` e `+funcionario` no teu e-mail pessoal, se o fornecedor os aceitar).
@@ -136,7 +138,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T10 | RF03 | Usar o mesmo código outra vez, ou um com mais de 15 minutos | «Código inválido ou expirado» |
 | T11 | RF19 | O Gestor bloqueia uma conta com sessão aberta | Na conta bloqueada, a ação seguinte responde «A sessão expirou ou não é válida» |
 | T12 | RNF15 | Mudar à mão a coluna Expira em de uma sessão para o passado e tentar decidir uma conta | O fluxo recusa e a app pede nova entrada |
-| T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app. No fim, **Sair** com essa conta para o testemunho deixar de valer |
+| T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão e um traço nos campos que não interessam) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app. No fim, **Sair** com essa conta para o testemunho deixar de valer |
 | T14 | RF19 | O Gestor tenta decidir a própria conta | Botões desativados na app e, forçando o fluxo, «Não podes decidir a tua própria conta» |
 
 ## 10. Fechar o incremento
@@ -148,6 +150,12 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 ## Decisões técnicas deste incremento
 
 **O testemunho da sessão fica numa coluna protegida, não como resumo.** O plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil de segurança de colunas para ninguém. Só os fluxos o leem, e uma identidade Microsoft não administradora que abra a app (por exemplo a do docente, com a função DACEventReq Abrir app) também não o vê pela API. O risco que fica é o de um administrador do sistema, que lê tudo, incluindo quem publica a app, e isso entra no relatório.
+
+Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na avaliação que o testemunho está protegido.
+
+**Dois Gestores não gravam um por cima do outro.** A app envia ao `EvReq_Conta_Decidir` o estado e o perfil que o Gestor tinha no ecrã (entrada EstadoVisto, por exemplo `Pendente|Cliente`). O fluxo lê a conta de novo e, se ela já não está assim, recusa com «Esta conta mudou entretanto» e a app relê a lista. Fica uma janela de milissegundos entre a leitura e a gravação, que o relatório refere. Como a comparação usa os rótulos das escolhas (Pendente, Ativa, Recusada, Bloqueada e Cliente, Funcionário, Gestor), esses rótulos não se mudam no Dataverse sem mudar também o fluxo.
+
+**Primeiro terminam as sessões, depois grava-se a palavra-passe.** No `EvReq_Recuperar_Definir` e no `EvReq_Conta_MudarPassword`, as sessões abertas terminam antes de a palavra-passe nova ser gravada, e um segundo varrimento logo a seguir à gravação termina qualquer sessão criada entretanto com a palavra-passe antiga (as criadas até esse instante). Só depois o fluxo responde «ok». Se alguma coisa falhar antes da gravação, a palavra-passe fica a antiga. Se falhar no segundo varrimento, já é a nova, e por isso a mensagem de erro diz que não foi possível confirmar a mudança e sugere entrar com a nova.
 
 **Os fluxos decidem, a app organiza.** Cada fluxo que altera dados lê o perfil de quem pede na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
 
