@@ -552,7 +552,7 @@ def ecra_painel():
             'Color': '=Color.Transparent', 'HoverColor': '=Color.Transparent', 'PressedColor': '=Color.Transparent'}),
         ctl('btnPainelMosIcone', 'Classic/Button@2.2.0', {
             'BorderThickness': '=0', 'DisplayMode': '=DisplayMode.View', 'Fill': f'=If({disponivel}, evVerdeFundo, evLinha)', 'Height': '=44',
-            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'TabIndex': '=-1', 'Text': '=""', 'Width': '=44', 'X': '=20', 'Y': '=20'}),
+            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=20', 'Y': '=20'}),
         ctl('icoPainelMosIcone', 'Classic/Icon@2.5.0', {'Color': f'=If({disponivel}, evVerde, evTextoSuave)', 'Height': '=24', 'Icon': '=ThisItem.icone', 'Width': '=24', 'X': '=30', 'Y': '=30'}),
         chip('btnPainelMosEstado', '=' + estado, f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)',
              f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)', '=130',

@@ -854,7 +854,6 @@ Screens:
                                     RadiusBottomRight: =12
                                     RadiusTopLeft: =12
                                     RadiusTopRight: =12
-                                    TabIndex: =-1
                                     Text: =""
                                     Width: =44
                                     X: =20
