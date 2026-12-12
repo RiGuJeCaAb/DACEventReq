@@ -44,9 +44,10 @@ const MATRIZ = {
     Utilizador: 'RT:O', Sessao: 'R:O', Atividade: 'CRA:O', Cliente: 'CRWDATSP:O', Recurso: 'CRWDATSP:O', Reserva: 'CRWDATSP:O', LinhaReserva: 'CRWDATSP:O',
   },
   // A que se dá a uma identidade Microsoft não administradora que abra a app (por exemplo a do docente): só lê o que os
-  // ecrãs leem diretamente (Utilizadores e Clientes). Tudo o que escreve passa pelos fluxos, com o perfil da sessão.
+  // ecrãs leem diretamente (Utilizadores, Clientes, Recursos, Reservas e Linhas de reserva). Tudo o que escreve passa pelos
+  // fluxos, com o perfil da sessão.
   'DACEventReq Abrir app': {
-    Utilizador: 'R:O', Cliente: 'R:O',
+    Utilizador: 'R:O', Cliente: 'R:O', Recurso: 'R:O', Reserva: 'R:O', LinhaReserva: 'R:O',
   },
 };
 const VERBO = { C: 'Create', R: 'Read', W: 'Write', D: 'Delete', A: 'Append', T: 'AppendTo', S: 'Assign', P: 'Share' };

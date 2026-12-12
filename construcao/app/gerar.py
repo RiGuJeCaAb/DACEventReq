@@ -1,4 +1,4 @@
-"""Gera os ecrãs do incremento 1 da app DACEventReq em YAML do Power Apps (.pa.yaml), para colar no Studio.
+"""Gera os ecrãs da app DACEventReq em YAML do Power Apps (.pa.yaml), para colar no Studio.
 
 Uso: python3 construcao/app/gerar.py   (escreve construcao/app/ecras/*.pa.yaml)
 
@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 SAIDA = os.path.join(AQUI, 'ecras')
 
 CABECALHO = """# ************************************************************************************************
-# DACEventReq · incremento 1 · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
+# DACEventReq · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
 # Não editar à mão: mudar o gerador e gerar outra vez.
 # ************************************************************************************************
 """
@@ -90,8 +90,8 @@ def etiqueta(nome, texto, **o):
     return ctl(nome, 'Label@2.5.1', dict(sorted(p.items())))
 
 
-def rotulo(nome, texto):
-    return etiqueta(nome, f'="{texto}"', cor='=evTexto', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamCorpo')
+def rotulo(nome, texto, **o):
+    return etiqueta(nome, f'="{texto}"', cor='=evTexto', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamCorpo', **o)
 
 
 def entrada(nome, rotulo_acessivel, dica='', senha=False, **o):
@@ -166,6 +166,8 @@ def mensagens(ecra: str, y: int = 76) -> list:
 ERRO = 'UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: %s})'
 OK = 'UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: %s})'
 FALHA_FLUXO = '{resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""}'
+# Os fluxos dos recursos, clientes e reservas respondem só resultado, mensagem e id
+FALHA_ID = '{resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""}'
 AO_ABRIR_PUBLICO = 'UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, "")'
 
 
@@ -399,47 +401,51 @@ def topo(s, nome_ecra, titulo):
     ], 'Horizontal')
 
 
-# Áreas da app (painel e barra lateral). No incremento 1 só Utilizadores (Gestor) e A minha conta estão ligadas.
+# Áreas da app (painel e barra lateral). «pronto» diz se a área já abre; as outras aparecem com «em breve».
 MOSAICOS = [
-    # id, título, texto, perfis, incremento em que chega (1 = já funciona), ícone
-    ('utilizadores', 'Utilizadores', 'Aprovar, recusar e bloquear contas e mudar perfis.', 'Gestor', 1, 'People'),
-    ('conta', 'A minha conta', 'Os teus dados e a mudança da palavra-passe.', 'Cliente,Funcionário,Gestor', 1, 'Person'),
-    ('pedidos', 'Os meus pedidos', 'Carregar a ficha de pedido e acompanhar o estado.', 'Cliente', 3, 'Folder'),
-    ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por data, hora, tipo e capacidade.', 'Funcionário,Gestor', 2, 'CalendarBlank'),
-    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock'),
-    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload'),
-    ('gestao', 'Recursos, clientes e alertas', 'Gerir o catálogo, os clientes e os alertas.', 'Gestor', 3, 'Settings'),
-    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search'),
+    # id, título, texto, perfis, incremento do plano, ícone, pronto
+    ('utilizadores', 'Utilizadores', 'Aprovar, recusar e bloquear contas e mudar perfis.', 'Gestor', 1, 'People', True),
+    ('conta', 'A minha conta', 'Os teus dados e a mudança da palavra-passe.', 'Cliente,Funcionário,Gestor', 1, 'Person', True),
+    ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por dia, hora, tipo e capacidade.', 'Funcionário,Gestor', 2, 'CalendarBlank', True),
+    ('recursos', 'Recursos', 'Salas, equipamentos e consumíveis, com o código da etiqueta.', 'Funcionário,Gestor', 2, 'DetailList', True),
+    ('clientes', 'Clientes', 'Clientes internos e externos e os contactos para os avisos.', 'Funcionário,Gestor', 2, 'AddUser', True),
+    ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', False),
+    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', False),
+    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', False),
+    ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', False),
+    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', False),
 ]
-ABRIR_AREA = 'Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None))'
+ECRA_DA_AREA = {'inicio': 'scrPainel', 'utilizadores': 'scrUtilizadores', 'conta': 'scrConta', 'disponibilidade': 'scrDisponibilidade',
+                'recursos': 'scrRecursos', 'clientes': 'scrClientes'}
+ABRIR_AREA = 'Switch(ThisItem.id, ' + ', '.join(f'"{i}", Navigate({e}, ScreenTransition.None)' for i, e in ECRA_DA_AREA.items()) + ')'
 
 
 def tabela_areas(com_inicio=False):
-    linhas = [('inicio', 'Início', 'Painel', 'Cliente,Funcionário,Gestor', 1, 'Home')] if com_inicio else []
+    linhas = [('inicio', 'Início', 'Painel', 'Cliente,Funcionário,Gestor', 1, 'Home', True)] if com_inicio else []
     linhas += MOSAICOS
     tabela = 'Table(\n' + ',\n'.join(
-        f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}, icone: Icon.{ic}}}' for i, t, x, p, n, ic in linhas) + '\n    )'
+        f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}, icone: Icon.{ic}, pronto: {"true" if pr else "false"}}}' for i, t, x, p, n, ic, pr in linhas) + '\n    )'
     return f'Filter(\n    {tabela},\n    IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value\n)'
 
 
 def navegacao(s, nome_ecra, ativo):
     """Barra lateral (ecrã médio e grande), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
     sim = f'ThisItem.id = "{ativo}"'
-    cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.incremento = 1, evNavTexto, evNavSuave))'
+    cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))'
     galeria = ctl(f'galNav{s}', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True),
-        'OnSelect': f'=If(ThisItem.incremento = 1, {ABRIR_AREA})', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=46',
+        'OnSelect': f'=If(ThisItem.pronto, {ABRIR_AREA})', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=46',
     }, [
         ctl(f'btnNav{s}Item', 'Classic/Button@2.2.0', {
             'Align': '=Align.Left', 'BorderThickness': '=0', 'Color': cor, 'DisabledColor': '=evNavSuave', 'DisabledFill': '=Color.Transparent',
-            'DisplayMode': '=If(ThisItem.incremento = 1, DisplayMode.Edit, DisplayMode.Disabled)', 'Fill': f'=If({sim}, evFundo, Color.Transparent)',
+            'DisplayMode': '=If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)', 'Fill': f'=If({sim}, evFundo, Color.Transparent)',
             'FontWeight': f'=If({sim}, FontWeight.Semibold, FontWeight.Normal)', 'Height': '=42', 'HoverColor': f'=If({sim}, evVerdeEscuro, Color.White)',
             'HoverFill': f'=If({sim}, evFundo, evVerdeHover)', 'OnSelect': '=Select(Parent)', 'PaddingLeft': '=44', 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
             'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10', 'Size': '=evTamCorpo', 'TabIndex': '=0',
             'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=2'}),
         ctl(f'icoNav{s}Item', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=20', 'Icon': '=ThisItem.icone', 'Width': '=20', 'X': '=14', 'Y': '=13'}),
         etiqueta(f'lblNav{s}Breve', '="em breve"', esticar=False, cor='=evNavSuave', Align='=Align.Right', FocusedBorderThickness='=0', Height='=42',
-                 Size='=11', Visible='=ThisItem.incremento > 1', Width='=70', X='=Parent.TemplateWidth - 80', Y='=2'),
+                 Size='=11', Visible='=!ThisItem.pronto', Width='=70', X='=Parent.TemplateWidth - 80', Y='=2'),
     ], 'Vertical')
     iniciais = 'Upper(Left(gblSessao.nome, 1) & If(CountRows(Split(Trim(gblSessao.nome), " ")) > 1, Left(Last(Split(Trim(gblSessao.nome), " ")).Value, 1), ""))'
     return caixa(f'conNav{s}', {
@@ -521,8 +527,8 @@ def ecra_painel():
          f'If({gestor}, "À espera da tua decisão", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
         ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))',
          f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
-        ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))',
-         f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nos próximos incrementos")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
+        ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))',
+         f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nas próximas versões")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
         ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois disso, entras de novo"', 'evTexto'),
     ]
     cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': '=180'}, [
@@ -531,16 +537,16 @@ def ecra_painel():
         etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size=f'=If({gestor} || "{n}" = "Sessao", 32, 24)', Wrap='=false'),
         etiqueta(f'lblPainelKpi{n}Leg', '=' + l, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
     ]) for n, r, v, l, c in kpis]
-    abrir = ('If(ThisItem.incremento = 1, ' + ABRIR_AREA + ', '
-             + OK % 'ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."' + ')')
-    disponivel = 'ThisItem.incremento = 1'
-    estado = f'If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", {disponivel}, "Disponível", "Incremento " & ThisItem.incremento)'
+    abrir = ('If(ThisItem.pronto, ' + ABRIR_AREA + ', '
+             + OK % 'ThisItem.titulo & " chega numa das próximas versões. Por agora estão ligadas as áreas marcadas como disponíveis."' + ')')
+    disponivel = 'ThisItem.pronto'
+    estado = f'If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", {disponivel}, "Disponível", "Em breve")'
     # WrapCount e TemplateHeight não se podem ler de fora da galeria (o Studio diz «nome não válido»)
     colunas = 'Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)'
     galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
         'Height': f'=RoundUp(galPainelMosaicos.AllItemsCount / {colunas}, 0) * (176 + 8) + 8',
-        'Items': '=Sort(' + tabela_areas() + ', incremento)', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
+        'Items': '=Sort(' + tabela_areas() + ', If(pronto, 0, incremento))', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
         'WrapCount': '=' + colunas,
     }, [
         ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
@@ -581,7 +587,7 @@ def ecra_painel():
                                 'LayoutGap': '=12'}, cartoes, 'Horizontal'),
         caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=52', 'LayoutGap': '=0'}, [
             etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
-            etiqueta('lblPainelAreasSub', '="As marcadas com o número de um incremento chegam nas próximas versões."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+            etiqueta('lblPainelAreasSub', '="As marcadas «Em breve» chegam nas próximas versões."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
         ]),
         galeria,
     ])
@@ -705,7 +711,8 @@ def ecra_utilizadores():
     ])
     conteudo = caixa('conUtilConteudo', {
         'FillPortions': '=1', 'LayoutDirection': '=If(scrUtilizadores.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
-        'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+        'LayoutGap': '=16', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
+        'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
     return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
@@ -792,6 +799,322 @@ def ecra_conta():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Peças comuns dos ecrãs de lista e detalhe (Recursos e Clientes)
+EQUIPA = 'gblSessao.perfil in ["Funcionário", "Gestor"]'
+SO_EQUIPA = f'!({EQUIPA}), Navigate(scrPainel, ScreenTransition.None)'
+
+
+def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
+    sim = sim or f'{var} = "{valor}"'
+    return ctl(nome, 'Classic/Button@2.2.0', {
+        'BorderColor': f'=If({sim}, evVerde, evLinha)', 'BorderThickness': '=1', 'Color': f'=If({sim}, Color.White, evTexto)',
+        'Fill': f'=If({sim}, evVerde, Color.White)', 'Height': '=40', 'HoverColor': f'=If({sim}, Color.White, evTexto)',
+        'HoverFill': f'=If({sim}, evVerdeEscuro, evSuperficie)', 'OnSelect': f'=UpdateContext({{{var}: "{valor}"{extra}}})' + (f'; {depois}' if depois else ''),
+        'PressedColor': '=Color.White', 'PressedFill': '=evVerdeEscuro', 'RadiusBottomLeft': '=20', 'RadiusBottomRight': '=20', 'RadiusTopLeft': '=20', 'RadiusTopRight': '=20',
+        'Size': '=evTamMeta', 'TabIndex': '=0', 'Text': f'="{texto}"', 'Width': f'={largura}'})
+
+
+def painel_branco(nome, props, filhos):
+    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=320',
+         'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
+    p.update(props)
+    return caixa(nome, p, filhos)
+
+
+def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
+    """Modelo de linha das listas: nome, uma linha de detalhe e o estado numa pílula à direita."""
+    return [
+        etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 160', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 160', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
+        chip(f'btn{p}GEstado', chip_texto, chip_fundo, chip_cor, '=120', X='=Parent.TemplateWidth - 136', Y='=22'),
+        ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ]
+
+
+def campo(p, n, rot, controlo, visivel=None):
+    """Rótulo e controlo, juntos numa caixa para aparecerem e desaparecerem juntos."""
+    o = {'FillPortions': '=0', 'Height': f'=24 + 4 + {"120" if n == "Morada" else "48"}', 'LayoutGap': '=4'}
+    if visivel:
+        o['Visible'] = '=' + visivel
+    return caixa(f'con{p}Campo{n}', o, [rotulo(f'lbl{p}{n}Rot', rot), controlo])
+
+
+def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave, colunas):
+    """Valida na app (o fluxo volta a validar), chama o fluxo e mostra o registo gravado."""
+    q = chr(34)
+    linhas = ''.join(f'    {cond}, {ERRO % (q + msg + q)},\n' for cond, msg in validacoes)
+    return (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'{linhas}'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError({fluxo}.Run(gblSessao.token, {", ".join(argumentos)}), {FALHA_ID})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        f'            IfError(Refresh({tabela}), false);\n'
+        f'            UpdateContext({{locNovo: false, {var}: First(ShowColumns(Filter({tabela}, {chave} = GUID(r.id)), {colunas}))}});\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+
+
+def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
+    return caixa(f'con{p}Conteudo', {
+        'FillPortions': '=1', 'LayoutDirection': f'=If({nome_ecra}.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
+        'LayoutGap': '=16', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
+        'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+    }, [lista_painel, detalhe])
+
+
+# scrRecursos: catálogo de salas, equipamentos e consumíveis. O Funcionário consulta, só o Gestor cria e altera.
+def ecra_recursos():
+    p = 'Recurso'
+    T = "'Tipo (Recursos)'"
+    E = "'Estado do recurso (Recursos)'"
+    procura = "StartsWith(Nome, txtRecursoPesquisa.Text) || StartsWith('Código', txtRecursoPesquisa.Text)"
+    filtro = lambda t: f'Filter(Recursos, Tipo = {T}.{t}, {procura})'
+    # Só lê a tabela com sessão da equipa (no editor gblSessao está vazio e a lista fica vazia, o resto do ecrã vê-se)
+    # ShowColumns: o detalhe lê colunas que a galeria não mostra, e a seleção explícita de colunas podia não as trazer
+    colunas = "Recurso, Nome, 'Código', Tipo, Capacidade, 'N.º de série', 'Estado do recurso', 'Preço por hora (€)', Stock, 'Stock mínimo'"
+    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
+             f'        "Salas", {filtro("Sala")},\n'
+             f'        "Equipamentos", {filtro("Equipamento")},\n'
+             f"        \"Consumíveis\", {filtro(chr(39) + 'Consumível' + chr(39))},\n"
+             f'        Filter(Recursos, {procura})\n    ),\n    Nome\n), {colunas}))')
+    baixo = f"(ThisItem.Tipo = {T}.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo')"
+    estado_txt = f"=If({baixo}, \"Stock baixo\", Text(ThisItem.'Estado do recurso'))"
+    estado_fundo = f"=If({baixo}, evTerraFundo, Switch(ThisItem.'Estado do recurso', {E}.'Disponível', evVerdeFundo, {E}.'Em manutenção', evTerraFundo, evSuperficie))"
+    estado_cor = f"=If({baixo}, evTerraTexto, Switch(ThisItem.'Estado do recurso', {E}.'Disponível', evVerdeEscuro, {E}.'Em manutenção', evTerraTexto, evMetalTexto))"
+    info = (f"=ThisItem.'Código' & \"  ·  \" & Text(ThisItem.Tipo) & Switch(ThisItem.Tipo, {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", "
+            f"{T}.'Consumível', \"  ·  stock \" & ThisItem.Stock, \"\")")
+    entradas = ['txtRecursoNome', 'txtRecursoCodigo', 'drpRecursoTipo', 'txtRecursoCapacidade', 'txtRecursoSerie', 'txtRecursoPreco', 'txtRecursoStock', 'txtRecursoStockMin', 'drpRecursoEstado']
+    limpar = '; '.join(f'Reset({n})' for n in entradas)
+    galeria = ctl('galRecursoLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': f'=UpdateContext({{locRec: ThisItem, locNovo: false, locMsg: ""}}); {limpar}',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, linha_galeria(p, '=ThisItem.Nome', info, estado_txt, estado_fundo, estado_cor), 'Vertical')
+    gestor = 'gblSessao.perfil = "Gestor"'
+    seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, 112, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t in
+            [('Todos', 'Todos'), ('Salas', 'Salas'), ('Equip', 'Equipamentos'), ('Consum', 'Consumíveis')]]
+    lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
+        caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+            etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
+        ], 'Horizontal'),
+        caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 500, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar pelo início do nome ou do código', DelayOutput='=true'),
+        galeria,
+        etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
+    ])
+    # O Gestor edita o recurso escolhido ou o novo. O Funcionário vê os mesmos campos só para leitura.
+    editar = f'{gestor} && (locNovo || !IsBlank(locRec))'
+    modo = f'=If({editar}, If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)'
+    tipo = 'drpRecursoTipo.Selected.Value'
+    validacoes = [
+        ('Len(Trim(txtRecursoNome.Text)) < 2', 'Escreve o nome do recurso (pelo menos 2 carateres).'),
+        ('!IsMatch(Trim(txtRecursoCodigo.Text), "\\S{1,20}")', 'Escreve o código da etiqueta, até 20 carateres e sem espaços (ex.: EQ-0003).'),
+        (f'{tipo} = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\\d{{1,5}}")', 'Indica a capacidade da sala em lugares (número inteiro).'),
+        (f'{tipo} <> "Consumível" && !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\\d{{1,7}}([.,]\\d{{1,2}})?")',
+         'O preço por hora é um número com até duas casas decimais (ex.: 25,50).'),
+        (f'{tipo} = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\\d{{1,6}}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\\d{{1,6}}"))',
+         'Indica o stock e o stock mínimo em unidades (números inteiros).'),
+    ]
+    argumentos = [
+        'If(locNovo, "", Text(locRec.Recurso))', 'Trim(txtRecursoNome.Text)', 'Upper(Trim(txtRecursoCodigo.Text))',
+        f'Switch({tipo}, "Sala", "sala", "Equipamento", "equipamento", "consumivel")', 'Trim(txtRecursoCapacidade.Text)', 'Trim(txtRecursoSerie.Text)',
+        'Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo")',
+        # o fluxo recebe o preço com ponto decimal, seja qual for a língua do browser
+        'Substitute(Trim(txtRecursoPreco.Text), ",", ".")', 'Trim(txtRecursoStock.Text)', 'Trim(txtRecursoStockMin.Text)',
+    ]
+    guardar = guardar_registo('EvReq_Recurso_Guardar', argumentos, validacoes, 'Recursos', 'locRec', 'Recurso', colunas)
+    detalhe = painel_branco('conRecursoDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblRecursoDetTitulo', '=If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblRecursoDetSub', f'=If({gestor}, "Preenche os campos e grava. O tipo escolhe-se só ao criar.", "Só o Gestor cria e altera recursos. Aqui consultas os dados.")',
+                 cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+        campo(p, 'Nome', 'Nome', entrada('txtRecursoNome', 'Nome do recurso', 'Ex.: Sala Atlântico', Default='=locRec.Nome', DisplayMode=modo, MaxLength='=160')),
+        campo(p, 'Codigo', 'Código da etiqueta', entrada('txtRecursoCodigo', 'Código da etiqueta', 'Ex.: SL-0001', Default="=locRec.'Código'", DisplayMode=modo, MaxLength='=20')),
+        campo(p, 'Tipo', 'Tipo', lista('drpRecursoTipo', 'Tipo de recurso', '=["Sala", "Equipamento", "Consumível"]', '=If(IsBlank(locRec), "Sala", Text(locRec.Tipo))',
+                                       DisplayMode=f'=If({gestor} && locNovo && !locAOcupado, DisplayMode.Edit, DisplayMode.View)')),
+        campo(p, 'Capacidade', 'Capacidade (lugares)', entrada('txtRecursoCapacidade', 'Capacidade em lugares', 'Ex.: 40', Default='=Text(locRec.Capacidade)', DisplayMode=modo), f'{tipo} = "Sala"'),
+        campo(p, 'Serie', 'N.º de série', entrada('txtRecursoSerie', 'Número de série', 'Opcional', Default="=locRec.'N.º de série'", DisplayMode=modo, MaxLength='=60'), f'{tipo} = "Equipamento"'),
+        campo(p, 'Preco', 'Preço por hora (€)', entrada('txtRecursoPreco', 'Preço por hora em euros', 'Ex.: 25,50', Default="=Text(locRec.'Preço por hora (€)')", DisplayMode=modo), f'{tipo} <> "Consumível"'),
+        campo(p, 'Stock', 'Stock (unidades)', entrada('txtRecursoStock', 'Stock em unidades', 'Ex.: 200', Default='=Text(locRec.Stock)', DisplayMode=modo), f'{tipo} = "Consumível"'),
+        campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Abaixo disto, o Gestor é avisado', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"'),
+        campo(p, 'Estado', 'Estado', lista('drpRecursoEstado', 'Estado do recurso', '=["Disponível", "Em manutenção", "Inativo"]',
+                                           "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo)),
+        caixa('conRecursoAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
+            botao('btnRecursoGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))', guardar,
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=190'),
+            botao('btnRecursoCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=120'),
+        ], 'Horizontal'),
+        etiqueta('lblRecursoNota', '="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."', cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrRecursos', lista_painel, detalhe)
+    return ecra_sessao('scrRecursos', 'Recursos', conteudo, 'locFiltro: "Todos", locRec: Blank(), locNovo: false', voltar='scrPainel',
+                       guarda_extra=SO_EQUIPA, ativo='recursos')
+
+
+# scrClientes: clientes internos e externos (Funcionário e Gestor criam e alteram)
+def ecra_clientes():
+    p = 'Cli'
+    T = "'Tipo (Clientes)'"
+    procura = 'StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)'
+    colunas = "Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'"
+    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
+             f'        "Internos", Filter(Clientes, Tipo = {T}.Interno, {procura}),\n'
+             f'        "Externos", Filter(Clientes, Tipo = {T}.Externo, {procura}),\n'
+             f'        Filter(Clientes, {procura})\n    ),\n    Nome\n), {colunas}))')
+    entradas = ['txtCliNome', 'txtCliNif', 'drpCliTipo', 'txtCliEmail', 'txtCliTelefone', 'txtCliMorada']
+    limpar = '; '.join(f'Reset({n})' for n in entradas)
+    info = "=\"NIF \" & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), \"\", \"  ·  \" & ThisItem.'E-mail')"
+    galeria = ctl('galCliLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Clientes"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': f'=UpdateContext({{locCli: ThisItem, locNovo: false, locMsg: ""}}); {limpar}',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, linha_galeria(p, '=ThisItem.Nome', info, '=Text(ThisItem.Tipo)', f'=If(ThisItem.Tipo = {T}.Interno, evSuperficie, evVerdeFundo)',
+                     f'=If(ThisItem.Tipo = {T}.Interno, evMetalTexto, evVerdeEscuro)'), 'Vertical')
+    seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false', depois=limpar) for t in ['Todos', 'Internos', 'Externos']]
+    lista_painel = painel_branco('conCliLista', {'LayoutGap': '=12'}, [
+        caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+            etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
+        ], 'Horizontal'),
+        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 330, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar pelo início do nome ou do NIF', DelayOutput='=true'),
+        galeria,
+        etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
+    ])
+    editar = 'locNovo || !IsBlank(locCli)'
+    modo = f'=If({editar}, If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)'
+    nif = 'Substitute(Trim(txtCliNif.Text), " ", "")'
+    validacoes = [
+        ('Len(Trim(txtCliNome.Text)) < 2', 'Escreve o nome do cliente (pelo menos 2 carateres).'),
+        (f'Len({nif}) < 5 || Len({nif}) > 20', 'O NIF tem entre 5 e 20 carateres.'),
+        ('!IsBlank(Trim(txtCliEmail.Text)) && !IsMatch(Trim(txtCliEmail.Text), Match.Email)', 'O e-mail não parece válido.'),
+    ]
+    argumentos = ['If(locNovo, "", Text(locCli.Cliente))', 'Trim(txtCliNome.Text)', f'Upper({nif})', 'Lower(drpCliTipo.Selected.Value)',
+                  'Lower(Trim(txtCliEmail.Text))', 'Trim(txtCliTelefone.Text)', 'Trim(txtCliMorada.Text)']
+    guardar = guardar_registo('EvReq_Cliente_Guardar', argumentos, validacoes, 'Clientes', 'locCli', 'Cliente', colunas)
+    detalhe = painel_branco('conCliDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblCliDetTitulo', '=If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblCliDetSub', '="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."',
+                 cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+        campo(p, 'Nome', 'Nome', entrada('txtCliNome', 'Nome do cliente', 'Nome da empresa ou da pessoa', Default='=locCli.Nome', DisplayMode=modo, MaxLength='=160')),
+        campo(p, 'Nif', 'NIF', entrada('txtCliNif', 'NIF do cliente', 'Ex.: 500000000', Default='=locCli.NIF', DisplayMode=modo, MaxLength='=20')),
+        campo(p, 'Tipo', 'Tipo', lista('drpCliTipo', 'Tipo de cliente', '=["Externo", "Interno"]', '=If(IsBlank(locCli), "Externo", Text(locCli.Tipo))', DisplayMode=modo)),
+        campo(p, 'Email', 'E-mail para os avisos', entrada('txtCliEmail', 'E-mail do cliente', 'Opcional', Default="=locCli.'E-mail'", DisplayMode=modo, MaxLength='=100')),
+        campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30')),
+        campo(p, 'Morada', 'Morada de faturação', entrada('txtCliMorada', 'Morada de faturação', 'Opcional', Default="=locCli.'Morada de faturação'", DisplayMode=modo,
+                                                         MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120')),
+        caixa('conCliAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
+            botao('btnCliGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))', guardar,
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=190'),
+            botao('btnCliCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=120'),
+        ], 'Horizontal'),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrClientes', lista_painel, detalhe)
+    return ecra_sessao('scrClientes', 'Clientes', conteudo, 'locFiltro: "Todos", locCli: Blank(), locNovo: false', voltar='scrPainel',
+                       guarda_extra=SO_EQUIPA, ativo='clientes')
+
+
+# scrDisponibilidade: salas e equipamentos livres num dia, entre duas horas (RF04). Só consulta, não reserva.
+def ecra_disponibilidade():
+    T = "'Tipo (Recursos)'"
+    E = "'Estado do recurso (Recursos)'"
+    R = "'Estado da reserva (Reservas)'"
+    minutos = lambda d: f'Value(Left({d}.Selected.Value, 2)) * 60 + Value(Right({d}.Selected.Value, 2))'
+    # Ocupam o recurso as reservas Por validar, Confirmadas e Em uso cujas linhas se cruzam com o período (início < fim pedido e fim > início pedido)
+    consultar = (
+        f'With(\n'
+        f'    {{i: {minutos("drpDispInicio")}, f: {minutos("drpDispFim")}}},\n'
+        '    If(\n'
+        f'        IsBlank(dpkDispData.SelectedDate), {ERRO % (chr(34) + "Escolhe o dia." + chr(34))},\n'
+        f'        f <= i, {ERRO % (chr(34) + "A hora de fim tem de ser depois da hora de início." + chr(34))},\n'
+        f'        !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\\d{{1,5}}"), {ERRO % (chr(34) + "A capacidade mínima é um número de lugares." + chr(34))},\n'
+        '        With(\n'
+        '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
+        "            ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, "
+        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'), Reserva, 'Número'));\n"
+        "            ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));\n"
+        '            ClearCollect(\n'
+        '                colDispOcupacoes,\n'
+        '                ForAll(\n'
+        '                    Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,\n'
+        "                    {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}\n"
+        '                )\n'
+        '            );\n'
+        '            UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locVer: true, locMsg: ""})\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    ativo = f"'Estado do recurso' <> {E}.Inativo"
+    itens = ('=If(' + EQUIPA + ', Sort(\n    Switch(\n        locTipo,\n'
+             f'        "Equipamentos", Filter(Recursos, Tipo = {T}.Equipamento, {ativo}),\n'
+             f'        If(locCapMin > 0, Filter(Recursos, Tipo = {T}.Sala, {ativo}, Capacidade >= locCapMin), Filter(Recursos, Tipo = {T}.Sala, {ativo}))\n'
+             '    ),\n    Nome\n))')
+    ocup = 'LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)'
+    manut = f"ThisItem.'Estado do recurso' = {E}.'Em manutenção'"
+    estado = f'=With({{o: {ocup}}}, If(!locVer, "—", {manut}, "Em manutenção", IsBlank(o), "Livre", "Ocupado"))'
+    fundo = f'=With({{o: {ocup}}}, If(!locVer, evSuperficie, {manut}, evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))'
+    cor = f'=With({{o: {ocup}}}, If(!locVer, evMetalTexto, {manut}, evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))'
+    info = (f"=With({{o: {ocup}, n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}}, "
+            "If(locVer && !IsBlank(o), \"Reserva \" & o.numero & \", \" & Text(o.inicio, \"dd/mm hh:mm\") & \"–\" & Text(o.fim, \"dd/mm hh:mm\") & If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\"), "
+            f"ThisItem.'Código' & If(ThisItem.Tipo = {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", \"\")))")
+    galeria = ctl('galDispLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=160',
+        'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, linha_galeria('Disp', '=ThisItem.Nome', info, estado, fundo, cor), 'Vertical')
+    horas = '=ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))'
+    filtro_campo = lambda n, rot, controlo, largura, visivel=None: caixa(f'conDispCampo{n}', {
+        'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'Width': f'={largura}', **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot), controlo])
+    pequeno = 'scrDisponibilidade.Size = ScreenSize.Small'
+    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 214))', 'LayoutGap': '=12'}, [
+        caixa('conDispSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, [
+            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim='locTipo <> "Equipamentos"'), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
+        caixa('conDispCampos', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))', 'LayoutAlignItems': f'=If({pequeno}, LayoutAlignItems.Start, LayoutAlignItems.End)',
+                                 'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12', 'LayoutWrap': f'=!({pequeno})'}, [
+            filtro_campo('Data', 'Dia', ctl('dpkDispData', 'Classic/DatePicker@2.6.0', {
+                'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
+                'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
+            filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"'), 120),
+            filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"'), 120),
+            filtro_campo('Capacidade', 'Lugares, pelo menos', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo <> "Equipamentos"'),
+            botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, Width='=190', Height='=48'),
+        ], 'Horizontal'),
+        etiqueta('lblDispPeriodo', '=If(locVer, "Período consultado: " & Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & ". Se mudares o dia ou as horas, carrega de novo em «Ver disponibilidade».", "Escolhe o dia e as horas e carrega em «Ver disponibilidade».")',
+                 cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    resumo = ('=With({n: galDispLista.AllItemsCount, oc: CountRows(Filter(galDispLista.AllItems As g, !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, '
+              'If(locTipo = "Salas", "Salas", "Equipamentos") & ": " & n & If(locVer, ", das quais " & oc & " ocupadas no período", ""))')
+    resultados = cartao('conDispResultados', {'FillPortions': '=0', 'Height': '=560', 'LayoutGap': '=8'}, [
+        etiqueta('lblDispResumo', resumo, FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblDispLegenda', '="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+        galeria,
+        etiqueta('lblDispVazio', '="Nenhum recurso deste tipo com estes critérios."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galDispLista.AllItems)'),
+    ])
+    conteudo = caixa('conDispConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1000)}, [
+        caixa('conDispTitulo', {'FillPortions': '=0', 'Height': '=72'}, [
+            etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+            etiqueta('lblDispSub', '="Salas e equipamentos livres num dia, entre duas horas. Para reservar, usa a área Reservas."', cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+        ]),
+        filtros, resultados,
+    ])
+    # A primeira consulta corre logo a seguir à guarda (hoje, das 09:00 às 18:00)
+    return ecra_sessao('scrDisponibilidade', 'Disponibilidade', conteudo, 'locTipo: "Salas", locVer: false, locIni: Blank(), locFim: Blank(), locCapMin: 0',
+                       voltar='scrPainel', guarda_extra=SO_EQUIPA, ativo='disponibilidade', depois=consultar)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # YAML com o aspeto do Studio
 SIMPLES = re.compile(r'^[^\n]*$')
 
@@ -838,6 +1161,9 @@ ECRAS = {
     'scrPainel.pa.yaml': ecra_painel,
     'scrUtilizadores.pa.yaml': ecra_utilizadores,
     'scrConta.pa.yaml': ecra_conta,
+    'scrRecursos.pa.yaml': ecra_recursos,
+    'scrClientes.pa.yaml': ecra_clientes,
+    'scrDisponibilidade.pa.yaml': ecra_disponibilidade,
 }
 
 def para_pt(formula: str) -> str:

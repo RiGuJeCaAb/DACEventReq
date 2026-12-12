@@ -1,5 +1,5 @@
 # ************************************************************************************************
-# DACEventReq · incremento 1 · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
+# DACEventReq · gerado por construcao/app/gerar.py. Colar no Power Apps Studio (guia, passo 6).
 # Não editar à mão: mudar o gerador e gerar outra vez.
 # ************************************************************************************************
 Screens:
@@ -111,19 +111,21 @@ Screens:
                         Items: |-
                           =Filter(
                               Table(
-                                  {id: "inicio", titulo: "Início", texto: "Painel", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Home},
-                                  {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1, icone: Icon.People},
-                                  {id: "conta", titulo: "A minha conta", texto: "Os teus dados e a mudança da palavra-passe.", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Person},
-                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Carregar a ficha de pedido e acompanhar o estado.", perfis: "Cliente", incremento: 3, icone: Icon.Folder},
-                                  {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por data, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank},
-                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock},
-                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload},
-                                  {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3, icone: Icon.Settings},
-                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search}
+                                  {id: "inicio", titulo: "Início", texto: "Painel", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Home, pronto: true},
+                                  {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1, icone: Icon.People, pronto: true},
+                                  {id: "conta", titulo: "A minha conta", texto: "Os teus dados e a mudança da palavra-passe.", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Person, pronto: true},
+                                  {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
+                                  {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
+                                  {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: false},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: false},
+                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: false},
+                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: false},
+                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: false}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
-                        OnSelect: =If(ThisItem.incremento = 1, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None)))
+                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None)))
                         ShowScrollbar: =false
                         TabIndex: =0
                         TemplatePadding: =0
@@ -134,10 +136,10 @@ Screens:
                             Properties:
                               Align: =Align.Left
                               BorderThickness: =0
-                              Color: =If(ThisItem.id = "inicio", evVerdeEscuro, If(ThisItem.incremento = 1, evNavTexto, evNavSuave))
+                              Color: =If(ThisItem.id = "inicio", evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))
                               DisabledColor: =evNavSuave
                               DisabledFill: =Color.Transparent
-                              DisplayMode: =If(ThisItem.incremento = 1, DisplayMode.Edit, DisplayMode.Disabled)
+                              DisplayMode: =If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)
                               Fill: =If(ThisItem.id = "inicio", evFundo, Color.Transparent)
                               FontWeight: =If(ThisItem.id = "inicio", FontWeight.Semibold, FontWeight.Normal)
                               Height: =42
@@ -160,7 +162,7 @@ Screens:
                         - icoNavPainelItem:
                             Control: Classic/Icon@2.5.0
                             Properties:
-                              Color: =If(ThisItem.id = "inicio", evVerdeEscuro, If(ThisItem.incremento = 1, evNavTexto, evNavSuave))
+                              Color: =If(ThisItem.id = "inicio", evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))
                               Height: =20
                               Icon: =ThisItem.icone
                               Width: =20
@@ -175,7 +177,7 @@ Screens:
                               Height: =42
                               Size: =11
                               Text: ="em breve"
-                              Visible: =ThisItem.incremento > 1
+                              Visible: =!ThisItem.pronto
                               Width: =70
                               X: =Parent.TemplateWidth - 80
                               Y: =2
@@ -696,7 +698,7 @@ Screens:
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
                                           Size: =If(gblSessao.perfil = "Gestor" || "Bloqueadas" = "Sessao", 32, 24)
-                                          Text: =If(gblSessao.perfil = "Gestor", Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))
+                                          Text: =If(gblSessao.perfil = "Gestor", Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))
                                           Wrap: =false
                                     - lblPainelKpiBloqueadasLeg:
                                         Control: Label@2.5.1
@@ -706,7 +708,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso até desbloquear", "As outras chegam nos próximos incrementos")
+                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso até desbloquear", "As outras chegam nas próximas versões")
                                           Wrap: =false
                               - conPainelKpiSessao:
                                   Control: GroupContainer@1.5.0
@@ -789,7 +791,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
-                                    Text: ="As marcadas com o número de um incremento chegam nas próximas versões."
+                                    Text: ="As marcadas «Em breve» chegam nas próximas versões."
                         - galPainelMosaicos:
                             Control: Gallery@2.15.0
                             Variant: Vertical
@@ -801,19 +803,21 @@ Screens:
                               Items: |-
                                 =Sort(Filter(
                                     Table(
-                                        {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1, icone: Icon.People},
-                                        {id: "conta", titulo: "A minha conta", texto: "Os teus dados e a mudança da palavra-passe.", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Person},
-                                        {id: "pedidos", titulo: "Os meus pedidos", texto: "Carregar a ficha de pedido e acompanhar o estado.", perfis: "Cliente", incremento: 3, icone: Icon.Folder},
-                                        {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por data, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank},
-                                        {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock},
-                                        {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload},
-                                        {id: "gestao", titulo: "Recursos, clientes e alertas", texto: "Gerir o catálogo, os clientes e os alertas.", perfis: "Gestor", incremento: 3, icone: Icon.Settings},
-                                        {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search}
+                                        {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1, icone: Icon.People, pronto: true},
+                                        {id: "conta", titulo: "A minha conta", texto: "Os teus dados e a mudança da palavra-passe.", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Person, pronto: true},
+                                        {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
+                                        {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
+                                        {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
+                                        {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: false},
+                                        {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: false},
+                                        {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: false},
+                                        {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: false},
+                                        {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: false}
                                     ),
                                     IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
-                                ), incremento)
+                                ), If(pronto, 0, incremento))
                               OnSelect: |-
-                                =If(ThisItem.incremento = 1, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None)), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."}))
+                                =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None)), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: ThisItem.titulo & " chega numa das próximas versões. Por agora estão ligadas as áreas marcadas como disponíveis."}))
                               ShowScrollbar: =false
                               TabIndex: =0
                               TemplatePadding: =8
@@ -823,14 +827,14 @@ Screens:
                               - btnPainelMosFundo:
                                   Control: Classic/Button@2.2.0
                                   Properties:
-                                    BorderColor: =If(ThisItem.incremento = 1, evLinha, evSuperficie)
+                                    BorderColor: =If(ThisItem.pronto, evLinha, evSuperficie)
                                     BorderThickness: =1
-                                    Fill: =If(ThisItem.incremento = 1, Color.White, evSuperficie)
+                                    Fill: =If(ThisItem.pronto, Color.White, evSuperficie)
                                     Height: =Parent.TemplateHeight - 16
-                                    HoverBorderColor: =If(ThisItem.incremento = 1, evVerde, evBorda)
-                                    HoverFill: =If(ThisItem.incremento = 1, evVerdeFundo, evSuperficie)
+                                    HoverBorderColor: =If(ThisItem.pronto, evVerde, evBorda)
+                                    HoverFill: =If(ThisItem.pronto, evVerdeFundo, evSuperficie)
                                     OnSelect: =Select(Parent)
-                                    PressedFill: =If(ThisItem.incremento = 1, evVerdeFundo, evSuperficie)
+                                    PressedFill: =If(ThisItem.pronto, evVerdeFundo, evSuperficie)
                                     RadiusBottomLeft: =14
                                     RadiusBottomRight: =14
                                     RadiusTopLeft: =14
@@ -848,7 +852,7 @@ Screens:
                                   Properties:
                                     BorderThickness: =0
                                     DisplayMode: =DisplayMode.View
-                                    Fill: =If(ThisItem.incremento = 1, evVerdeFundo, evLinha)
+                                    Fill: =If(ThisItem.pronto, evVerdeFundo, evLinha)
                                     Height: =44
                                     RadiusBottomLeft: =12
                                     RadiusBottomRight: =12
@@ -861,7 +865,7 @@ Screens:
                               - icoPainelMosIcone:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
-                                    Color: =If(ThisItem.incremento = 1, evVerde, evTextoSuave)
+                                    Color: =If(ThisItem.pronto, evVerde, evTextoSuave)
                                     Height: =24
                                     Icon: =ThisItem.icone
                                     Width: =24
@@ -871,11 +875,11 @@ Screens:
                                   Control: Classic/Button@2.2.0
                                   Properties:
                                     BorderThickness: =0
-                                    Color: =If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
-                                    DisabledColor: =If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
-                                    DisabledFill: =If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
+                                    Color: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
+                                    DisabledColor: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
+                                    DisabledFill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
                                     DisplayMode: =DisplayMode.View
-                                    Fill: =If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
+                                    Fill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
                                     RadiusBottomLeft: =14
@@ -883,14 +887,14 @@ Screens:
                                     RadiusTopLeft: =14
                                     RadiusTopRight: =14
                                     Size: =evTamMeta
-                                    Text: =If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", ThisItem.incremento = 1, "Disponível", "Incremento " & ThisItem.incremento)
+                                    Text: =If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", ThisItem.pronto, "Disponível", "Em breve")
                                     Width: =130
                                     X: =Parent.TemplateWidth - 16 - 20 - Self.Width
                                     Y: =28
                               - lblPainelMosTitulo:
                                   Control: Label@2.5.1
                                   Properties:
-                                    Color: =If(ThisItem.incremento = 1, evTexto, evMetalTexto)
+                                    Color: =If(ThisItem.pronto, evTexto, evMetalTexto)
                                     FocusedBorderThickness: =0
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
