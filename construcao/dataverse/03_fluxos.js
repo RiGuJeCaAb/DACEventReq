@@ -472,7 +472,7 @@ const recuperarDefinir = {
       Avisar_mudanca: enviarEmail('mudanca', `@{${R}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_definir: ['Succeeded', 'Failed'] }),
       }),
     }),
-    ...erroTecnico('A palavra-passe não mudou: o servidor ou o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('Não foi possível confirmar a mudança: o servidor ou o serviço de verificação não respondeu. Experimenta entrar com a palavra-passe nova e, se não der, tenta de novo dentro de momentos.'),
   },
 };
 
@@ -533,7 +533,7 @@ const mudarPassword = {
       Avisar_mudanca_propria: enviarEmail('mudanca_propria', `@{${QUEM}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi mudada em «A minha conta». Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_mudar: ['Succeeded', 'Failed'] }),
       }),
     }),
-    ...erroTecnico('A palavra-passe não mudou: o servidor ou o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('Não foi possível confirmar a mudança: o servidor ou o serviço de verificação não respondeu. Experimenta entrar com a palavra-passe nova e, se não der, tenta de novo dentro de momentos.'),
   },
 };
 
