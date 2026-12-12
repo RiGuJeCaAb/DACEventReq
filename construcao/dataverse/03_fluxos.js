@@ -143,8 +143,8 @@ const enviarEmail = (nome, para, assunto, corpo, runAfter, seguro) => ({
   inputs: { host: host('ol', 'SendEmailV2'), parameters: { 'emailMessage/To': para, 'emailMessage/Subject': assunto, 'emailMessage/Body': corpo, 'emailMessage/Importance': 'Normal' }, authentication: AUTH },
 });
 // Termina todas as sessões abertas de um utilizador (bloqueio, mudança de perfil, palavra-passe nova)
-const terminarSessoes = (sufixo, idUtilizador, runAfter) => ({
-  [`Ler_sessoes_${sufixo}`]: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${idUtilizador}} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}` }, runAfter),
+const terminarSessoes = (sufixo, idUtilizador, runAfter, filtroExtra = '') => ({
+  [`Ler_sessoes_${sufixo}`]: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${idUtilizador}} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}${filtroExtra}` }, runAfter),
   [`Terminar_sessoes_${sufixo}`]: {
     runAfter: { [`Ler_sessoes_${sufixo}`]: ['Succeeded'] }, type: 'Foreach', foreach: `@outputs('Ler_sessoes_${sufixo}')?['body/value']`,
     actions: { [`Terminar_sessao_${sufixo}`]: atualizar(SES, `@items('Terminar_sessoes_${sufixo}')?['${c('sessaoid')}']`, { [c('terminadaem')]: '@utcNow()' }) },
@@ -153,6 +153,8 @@ const terminarSessoes = (sufixo, idUtilizador, runAfter) => ({
 // Sessão de quem chama: testemunho válido, não terminado e não expirado, e conta Ativa. Deixa QUEM com a linha do utilizador.
 const SESSAO = "first(outputs('Ler_sessao')?['body/value'])";
 const QUEM = "outputs('Ler_quem')?['body']";
+// Todas menos a sessão de quem está a pedir (para o MudarPassword)
+const OUTRAS = ` and ${c('sessaoid')} ne @{${SESSAO}?['${c('sessaoid')}']}`;
 const validarSessao = (iToken) => ({
   Ler_sessao: dv('ListRecords', {
     entityName: SES, $top: 1, $select: `${c('sessaoid')},_${c('utilizador')}_value`,
@@ -321,6 +323,10 @@ const ACAO = `toLower(${LIMPA(2)})`;
 const NOVO_PERFIL = `toLower(${LIMPA(3)})`;
 const CLIENTE_ID = LIMPA(4);
 const MOTIVO = LIMPA(5);
+// O que o Gestor tinha no ecrã quando decidiu: «Estado|Perfil» com os rótulos, por exemplo «Pendente|Cliente»
+const VISTO = `toLower(${LIMPA(6)})`;
+const nomeEstado = (expr) => `if(equals(${expr},${CONTA.ativa}),'Ativa',if(equals(${expr},${CONTA.recusada}),'Recusada',if(equals(${expr},${CONTA.bloqueada}),'Bloqueada','Pendente')))`;
+const ATUAL = `toLower(concat(${nomeEstado(`${A}?['${c('estadoconta')}']`)},'|',${nomePerfil(`${A}?['${c('perfil')}']`)}))`;
 const PERFIL_FINAL = `if(empty(${NOVO_PERFIL}),${A}?['${c('perfil')}'],if(equals(${NOVO_PERFIL},'gestor'),${PERFIL.gestor},if(equals(${NOVO_PERFIL},'funcionario'),${PERFIL.funcionario},${PERFIL.cliente})))`;
 const bindCliente = `@if(and(equals(${PERFIL_FINAL},${PERFIL.cliente}),not(empty(${CLIENTE_ID}))),concat('/${CLI}(',${CLIENTE_ID},')'),null)`;
 const avisoConta = (sufixo, assunto, corpo, runAfter) => enviarEmail(sufixo, `@{${A}?['${c('email')}']}`, assunto, corpo, runAfter);
@@ -329,6 +335,7 @@ const decidir = {
     ['Token', 'Testemunho de sessão'], ['UtilizadorId', 'GUID da conta a decidir'],
     ['Acao', 'aprovar, recusar, bloquear, desbloquear ou perfil'], ['Perfil', 'cliente, funcionario, gestor ou vazio (mantém)'],
     ['ClienteId', 'GUID do cliente (perfil Cliente) ou vazio'], ['Motivo', 'Obrigatório para recusar e bloquear'],
+    ['EstadoVisto', 'Estado e perfil que o Gestor via, por exemplo Pendente|Cliente'],
   ]),
   acoes: {
     ...tentar({
@@ -337,13 +344,15 @@ const decidir = {
       Ler_alvo: dv('GetItem', { entityName: UT, recordId: `@{${LIMPA(1)}}`, $select: ['utilizadorid', 'nome', 'email', 'perfil', 'estadoconta'].map(c).join(',') }, { So_gestor: ['Succeeded'] }),
       Validar: {
         runAfter: { Ler_alvo: ['Succeeded'] }, type: 'Switch',
-        expression: `@if(equals(toLower(${A}?['${c('utilizadorid')}']),toLower(${QUEM}?['${c('utilizadorid')}'])),'proprio',if(not(contains(createArray('aprovar','recusar','bloquear','desbloquear','perfil'),${ACAO})),'acao',if(and(not(empty(${NOVO_PERFIL})),not(contains(createArray('cliente','funcionario','gestor'),${NOVO_PERFIL}))),'perfil_invalido',if(and(equals(${ACAO},'perfil'),empty(${NOVO_PERFIL})),'perfil_vazio',if(and(contains(createArray('recusar','bloquear'),${ACAO}),empty(${MOTIVO})),'motivo',if(and(equals(${ACAO},'aprovar'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.pendente}))),'nao_pendente',if(and(equals(${ACAO},'recusar'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.pendente}))),'nao_pendente',if(and(equals(${ACAO},'desbloquear'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.bloqueada}))),'nao_bloqueada',if(and(contains(createArray('aprovar','perfil'),${ACAO}),equals(${PERFIL_FINAL},${PERFIL.cliente}),empty(${CLIENTE_ID})),'sem_cliente','ok')))))))))`,
+        expression: `@if(equals(toLower(${A}?['${c('utilizadorid')}']),toLower(${QUEM}?['${c('utilizadorid')}'])),'proprio',if(not(contains(createArray('aprovar','recusar','bloquear','desbloquear','perfil'),${ACAO})),'acao',if(and(not(empty(${NOVO_PERFIL})),not(contains(createArray('cliente','funcionario','gestor'),${NOVO_PERFIL}))),'perfil_invalido',if(and(equals(${ACAO},'perfil'),empty(${NOVO_PERFIL})),'perfil_vazio',if(and(contains(createArray('recusar','bloquear'),${ACAO}),empty(${MOTIVO})),'motivo',if(not(equals(${VISTO},${ATUAL})),'mudou',if(and(equals(${ACAO},'aprovar'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.pendente}))),'nao_pendente',if(and(equals(${ACAO},'recusar'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.pendente}))),'nao_pendente',if(and(equals(${ACAO},'desbloquear'),not(equals(${A}?['${c('estadoconta')}'],${CONTA.bloqueada}))),'nao_bloqueada',if(and(contains(createArray('aprovar','perfil'),${ACAO}),equals(${PERFIL_FINAL},${PERFIL.cliente}),empty(${CLIENTE_ID})),'sem_cliente','ok'))))))))))`,
         cases: {
           proprio: { case: 'proprio', ...recusar('Não podes decidir a tua própria conta. Pede a outro Gestor.', 'proprio') },
           acao: { case: 'acao', ...recusar('Ação desconhecida.', 'acao') },
           perfil_invalido: { case: 'perfil_invalido', ...recusar('Perfil desconhecido.', 'perfil_invalido') },
           perfil_vazio: { case: 'perfil_vazio', ...recusar('Escolhe o perfil novo.', 'perfil_vazio') },
           motivo: { case: 'motivo', ...recusar('Para recusar ou bloquear é preciso escrever o motivo.', 'motivo') },
+          // Outro Gestor decidiu esta conta depois de a lista ter sido lida: recusa em vez de gravar por cima
+          mudou: { case: 'mudou', ...recusar('Esta conta mudou entretanto (outro Gestor decidiu-a). A lista foi atualizada: confirma o estado e decide de novo.', 'mudou') },
           nao_pendente: { case: 'nao_pendente', ...recusar('Só uma conta Pendente é aprovada ou recusada.', 'nao_pendente') },
           nao_bloqueada: { case: 'nao_bloqueada', ...recusar('Esta conta não está bloqueada.', 'nao_bloqueada') },
           sem_cliente: { case: 'sem_cliente', ...recusar('Uma conta com o perfil Cliente tem de ficar associada a um cliente.', 'sem_cliente') },
@@ -446,19 +455,24 @@ const recuperarDefinir = {
         runAfter: { Tamanho: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
         inputs: { host: host('hs', 'GerarHash'), parameters: { 'body/password': `@${ENTRADA(2)}` }, authentication: AUTH },
       },
+      // Primeiro terminam as sessões abertas e só depois se grava a palavra-passe nova: se algo falhar a meio, nenhuma
+      // sessão antiga fica viva com a palavra-passe já mudada
+      ...terminarSessoes('recuperar', `${R}?['${c('utilizadorid')}']`, { Gerar_resumo: ['Succeeded'] }),
       Gravar_resumo: atualizar(UT, `@${R}?['${c('utilizadorid')}']`, {
         [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']",
         [c('codigorecuperacao')]: null, [c('codigoexpira')]: null, [c('codigotentativas')]: 0, [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: null,
-      }, { Gerar_resumo: ['Succeeded'] }, SEGURO),
-      ...terminarSessoes('recuperar', `${R}?['${c('utilizadorid')}']`, { Gravar_resumo: ['Succeeded'] }),
-      Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe definida. Já podes entrar com ela.' }, { Terminar_sessoes_recuperar: ['Succeeded'] }),
+      }, { Terminar_sessoes_recuperar: ['Succeeded'] }, SEGURO),
+      // Segundo varrimento: uma entrada com a palavra-passe antiga feita durante os segundos entre o primeiro e a gravação
+      Gravada_em: { runAfter: { Gravar_resumo: ['Succeeded'] }, type: 'Compose', inputs: "@addSeconds(utcNow(),1,'yyyy-MM-ddTHH:mm:ssZ')" }, // arredonda para cima, em segundos inteiros para o filtro OData
+      ...terminarSessoes('recuperar_depois', `${R}?['${c('utilizadorid')}']`, { Gravada_em: ['Succeeded'] }, " and createdon le @{outputs('Gravada_em')}"),
+      Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe definida. Já podes entrar com ela.' }, { Terminar_sessoes_recuperar_depois: ['Succeeded'] }),
       ...depoisDaResposta('resposta', { Responder_ok: ['Succeeded'] }, {
       Atividade_definir: atividade('Palavra-passe redefinida com código', `@{${R}?['${c('utilizadorid')}']}`, '', `${R}?['${c('utilizadorid')}']`, {}),
       Avisar_mudanca: enviarEmail('mudanca', `@{${R}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_definir: ['Succeeded', 'Failed'] }),
       }),
     }),
-    ...erroTecnico('O serviço de verificação não respondeu e a palavra-passe não mudou. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('A palavra-passe não mudou: o servidor ou o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
   },
 };
 
@@ -503,24 +517,23 @@ const mudarPassword = {
         runAfter: { Atual_errada: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
         inputs: { host: host('hs', 'GerarHash'), parameters: { 'body/password': `@${ENTRADA(2)}` }, authentication: AUTH },
       },
+      // As outras sessões terminam antes de gravar a palavra-passe nova (a de quem mudou continua)
+      ...terminarSessoes('outras', `${QUEM}?['${c('utilizadorid')}']`, { Gerar_resumo: ['Succeeded'] }, OUTRAS),
       Gravar_resumo: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, {
         [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
         [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']",
         [c('tentativasfalhadas')]: 0, [c('codigorecuperacao')]: null, [c('codigoexpira')]: null, [c('codigotentativas')]: 0,
-      }, { Gerar_resumo: ['Succeeded'] }, SEGURO),
-      Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe mudada. As outras sessões abertas com esta conta foram terminadas.' }, { Gravar_resumo: ['Succeeded'] }),
-      // As outras sessões terminam; a de quem mudou continua
+      }, { Terminar_sessoes_outras: ['Succeeded'] }, SEGURO),
+      // Segundo varrimento, para uma entrada com a palavra-passe antiga feita entre o primeiro e a gravação
+      Gravada_em: { runAfter: { Gravar_resumo: ['Succeeded'] }, type: 'Compose', inputs: "@addSeconds(utcNow(),1,'yyyy-MM-ddTHH:mm:ssZ')" }, // arredonda para cima, em segundos inteiros para o filtro OData
+      ...terminarSessoes('outras_depois', `${QUEM}?['${c('utilizadorid')}']`, { Gravada_em: ['Succeeded'] }, `${OUTRAS} and createdon le @{outputs('Gravada_em')}`),
+      Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe mudada. As outras sessões abertas com esta conta foram terminadas.' }, { Terminar_sessoes_outras_depois: ['Succeeded'] }),
       ...depoisDaResposta('resposta', { Responder_ok: ['Succeeded'] }, {
-      Ler_outras_sessoes: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${QUEM}?['${c('utilizadorid')}']} and ${c('sessaoid')} ne @{${SESSAO}?['${c('sessaoid')}']} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}` }, {}),
-      Terminar_outras_sessoes: {
-        runAfter: { Ler_outras_sessoes: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_outras_sessoes')?['body/value']",
-        actions: { Terminar_outra_sessao: atualizar(SES, `@items('Terminar_outras_sessoes')?['${c('sessaoid')}']`, { [c('terminadaem')]: '@utcNow()' }) },
-      },
-      Atividade_mudar: atividade('Palavra-passe mudada pelo próprio', `@{${QUEM}?['${c('utilizadorid')}']}`, '', `${QUEM}?['${c('utilizadorid')}']`, { Terminar_outras_sessoes: ['Succeeded', 'Failed'] }),
+      Atividade_mudar: atividade('Palavra-passe mudada pelo próprio', `@{${QUEM}?['${c('utilizadorid')}']}`, '', `${QUEM}?['${c('utilizadorid')}']`, {}),
       Avisar_mudanca_propria: enviarEmail('mudanca_propria', `@{${QUEM}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi mudada em «A minha conta». Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_mudar: ['Succeeded', 'Failed'] }),
       }),
     }),
-    ...erroTecnico('A palavra-passe não mudou: o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('A palavra-passe não mudou: o servidor ou o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
   },
 };
 
