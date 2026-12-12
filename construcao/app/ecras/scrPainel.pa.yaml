@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locPendentes: 0, locAtivas: 0, locBloqueadas: 0}); UpdateContext({locGuarda: true})
+        =UpdateContext({locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locPendentes: 0, locAtivas: 0, locBloqueadas: 0}); UpdateContext({locGuarda: true})
     Children:
       - conPainelEcra:
           Control: GroupContainer@1.5.0
@@ -17,7 +17,7 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Horizontal
-            Visible: =locPodeVer
+            Visible: =!locEscondido
             Width: =Parent.Width
           Children:
             - conNavPainel:
@@ -643,7 +643,7 @@ Screens:
                                           FontWeight: =FontWeight.Bold
                                           Height: =46
                                           Size: =32
-                                          Text: =If(gblSessao.perfil = "Gestor", Text(locAtivas), Text(CountRows(galPainelMosaicos.AllItems)))
+                                          Text: =If(gblSessao.perfil = "Gestor", Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))
                                     - lblPainelKpiAtivasLeg:
                                         Control: Label@2.5.1
                                         Properties:
@@ -794,7 +794,7 @@ Screens:
                               AccessibleLabel: ="Áreas da app"
                               AlignInContainer: =AlignInContainer.Stretch
                               FillPortions: =0
-                              Height: =RoundUp(CountRows(galPainelMosaicos.AllItems) / galPainelMosaicos.WrapCount, 0) * galPainelMosaicos.TemplateHeight + 8
+                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3), 0) * 176 + 8
                               Items: |-
                                 =Sort(Filter(
                                     Table(
@@ -920,7 +920,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})); UpdateContext({locPodeVer: true}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})); UpdateContext({locEscondido: false}))
             Start: =locGuarda
             Visible: =false
       - conPainelMensagem:

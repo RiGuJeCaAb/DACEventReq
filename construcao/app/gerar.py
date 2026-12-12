@@ -478,8 +478,9 @@ def temporizador_sessao(s):
 
 def temporizador_guarda(s, guarda_extra='', depois=''):
     """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
-    # Só no fim, com a sessão (e o perfil) confirmados, é que locPodeVer mostra o conteúdo do ecrã
-    fim = (depois + '; ' if depois else '') + 'UpdateContext({locPodeVer: true})'
+    # Só no fim, com a sessão (e o perfil) confirmados, é que o conteúdo deixa de estar escondido. A variável diz «escondido» e não
+    # «pode ver» porque no editor do Studio o OnVisible não corre: com a variável vazia o ecrã tem de aparecer para se poder editar.
+    fim = (depois + '; ' if depois else '') + 'UpdateContext({locEscondido: false})'
     guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', ' + fim + ')'
     return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
 
@@ -487,9 +488,9 @@ def temporizador_guarda(s, guarda_extra='', depois=''):
 def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='', ativo='inicio', depois=''):
     s = nome.replace('scr', '')
     coluna = caixa(f'con{s}Coluna', {'FillPortions': '=1'}, [cabecalho(s, nome, titulo, voltar), topo(s, nome, titulo), linha_sep(f'con{s}TopoLinha'), conteudo])
-    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=!locEscondido', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
-    abrir = 'UpdateContext({' + ocupado + 'locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    abrir = 'UpdateContext({' + ocupado + 'locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s)}}}
 
 
@@ -518,7 +519,7 @@ def ecra_painel():
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
          f'If({gestor}, "À espera da tua decisão", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
-        ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(CountRows(galPainelMosaicos.AllItems)))',
+        ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))',
          f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
         ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))',
          f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nos próximos incrementos")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
@@ -533,11 +534,13 @@ def ecra_painel():
              + OK % 'ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."' + ')')
     disponivel = 'ThisItem.incremento = 1'
     estado = f'If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", {disponivel}, "Disponível", "Incremento " & ThisItem.incremento)'
+    # WrapCount e TemplateHeight não se podem ler de fora da galeria (o Studio diz «nome não válido»)
+    colunas = 'Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)'
     galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': '=RoundUp(CountRows(galPainelMosaicos.AllItems) / galPainelMosaicos.WrapCount, 0) * galPainelMosaicos.TemplateHeight + 8',
+        'Height': f'=RoundUp(galPainelMosaicos.AllItemsCount / {colunas}, 0) * 176 + 8',
         'Items': '=Sort(' + tabela_areas() + ', incremento)', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
-        'WrapCount': '=Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)',
+        'WrapCount': '=' + colunas,
     }, [
         ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
             'BorderColor': f'=If({disponivel}, evLinha, evSuperficie)', 'BorderThickness': '=1', 'Fill': f'=If({disponivel}, Color.White, evSuperficie)',
@@ -609,8 +612,8 @@ def decidir(acao, perfil_expr='""', cliente_expr='""', motivo_obrigatorio=False)
 def ecra_utilizadores():
     est = "'Estado da conta (Utilizadores)'"
     filtro = lambda e: f"Filter(Utilizadores, 'Estado da conta' = {est}.{e}, StartsWith(Nome, txtUtilPesquisa.Text))"
-    # Só lê a tabela depois de a guarda confirmar sessão de Gestor (locPodeVer)
-    itens = ('=If(locPodeVer, Sort(\n    Switch(\n        locFiltro,\n'
+    # Só lê a tabela depois de a guarda confirmar sessão de Gestor (locEscondido falso)
+    itens = ('=If(!locEscondido, Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Pendentes", {filtro("Pendente")},\n'
              f'        "Ativas", {filtro("Ativa")},\n'
              f'        "Bloqueadas", {filtro("Bloqueada")},\n'

@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEu: Blank()}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEu: Blank()}); UpdateContext({locGuarda: true})
     Children:
       - conContaEcra:
           Control: GroupContainer@1.5.0
@@ -17,7 +17,7 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Horizontal
-            Visible: =locPodeVer
+            Visible: =!locEscondido
             Width: =Parent.Width
           Children:
             - conNavConta:
@@ -952,7 +952,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))}); UpdateContext({locPodeVer: true}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))}); UpdateContext({locEscondido: false}))
             Start: =locGuarda
             Visible: =false
       - conContaMensagem:

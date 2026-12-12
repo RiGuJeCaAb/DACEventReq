@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Pendentes", locUtil: Blank()}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locEscondido: true, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Pendentes", locUtil: Blank()}); UpdateContext({locGuarda: true})
     Children:
       - conUtilizadoresEcra:
           Control: GroupContainer@1.5.0
@@ -17,7 +17,7 @@ Screens:
             Fill: =evFundo
             Height: =Parent.Height
             LayoutDirection: =LayoutDirection.Horizontal
-            Visible: =locPodeVer
+            Visible: =!locEscondido
             Width: =Parent.Width
           Children:
             - conNavUtilizadores:
@@ -619,7 +619,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
                                     Items: |-
-                                      =If(locPodeVer, Sort(
+                                      =If(!locEscondido, Sort(
                                           Switch(
                                               locFiltro,
                                               "Pendentes", Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente, StartsWith(Nome, txtUtilPesquisa.Text)),
@@ -1272,7 +1272,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None), UpdateContext({locPodeVer: true}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None), UpdateContext({locEscondido: false}))
             Start: =locGuarda
             Visible: =false
       - conUtilizadoresMensagem:
