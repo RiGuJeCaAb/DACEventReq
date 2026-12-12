@@ -1052,12 +1052,12 @@ Screens:
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "aprovar", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "aprovar", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
                                                     UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh(Utilizadores), false);
+                                                    UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                     If(
                                                         r.resultado = "ok",
-                                                        Refresh(Utilizadores);
-                                                        UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                         Reset(txtUtilMotivo);
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
@@ -1096,12 +1096,12 @@ Screens:
                                                 IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de recusar."}),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "recusar", "", "", Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "recusar", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
                                                     UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh(Utilizadores), false);
+                                                    UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                     If(
                                                         r.resultado = "ok",
-                                                        Refresh(Utilizadores);
-                                                        UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                         Reset(txtUtilMotivo);
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
@@ -1139,12 +1139,12 @@ Screens:
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "perfil", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "perfil", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
                                                     UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh(Utilizadores), false);
+                                                    UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                     If(
                                                         r.resultado = "ok",
-                                                        Refresh(Utilizadores);
-                                                        UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                         Reset(txtUtilMotivo);
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
@@ -1183,12 +1183,12 @@ Screens:
                                                 IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de bloquear."}),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "bloquear", "", "", Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "bloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
                                                     UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh(Utilizadores), false);
+                                                    UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                     If(
                                                         r.resultado = "ok",
-                                                        Refresh(Utilizadores);
-                                                        UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                         Reset(txtUtilMotivo);
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
@@ -1226,12 +1226,12 @@ Screens:
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "desbloquear", "", "", Trim(txtUtilMotivo.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                    {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "desbloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
                                                     UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh(Utilizadores), false);
+                                                    UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                     If(
                                                         r.resultado = "ok",
-                                                        Refresh(Utilizadores);
-                                                        UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
                                                         Reset(txtUtilMotivo);
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
