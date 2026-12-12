@@ -11,12 +11,13 @@
 //
 // Fluxos (gatilho Power Apps V2, todos respondem com o mesmo esquema: resultado, mensagem, token, nome, perfil,
 // utilizadorid, clienteid, expira):
-//   EvReq_Conta_Criar          criar conta (fica Pendente) e avisar os Gestores                         RF01, RNF01, RNF03
+//   EvReq_Conta_Criar          criar conta (fica Pendente), confirmar e avisar                       RF01, RNF01, RNF03
 //   EvReq_Sessao_Entrar        verificar a palavra-passe, bloquear à 5.ª falha, abrir sessão de 8 h      RF02, RNF02, RNF15
 //   EvReq_Sessao_Terminar      sair (a sessão deixa de valer)                                           RNF15
 //   EvReq_Conta_Decidir        o Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil          RF19
 //   EvReq_Recuperar_Pedir      enviar um código de uso único por e-mail (15 minutos)                    RF03
 //   EvReq_Recuperar_Definir    definir a palavra-passe nova com o código                                RF03
+//   EvReq_Conta_MudarPassword  quem tem sessão muda a palavra-passe com a atual (A minha conta)          RF03, RNF03
 // As entradas e saídas que levam palavras-passe, resumos, testemunhos ou códigos estão protegidas (secure inputs/outputs):
 // o histórico de execuções mostra-as ocultas (RNF03). O perfil de quem pede vem sempre da sessão no Dataverse, nunca da app.
 
@@ -197,8 +198,9 @@ const contaCriar = {
       Registar_atividade: atividade('Conta pedida (Pendente)', `@{outputs('Criar_utilizador')?['body/${c('utilizadorid')}']}`, `Perfil pedido: @{${PERFIL_PEDIDO}}`, `outputs('Criar_utilizador')?['body/${c('utilizadorid')}']`, { Criar_utilizador: ['Succeeded'] }),
       // Uma falha a registar a atividade não anula a conta que já foi criada
       Responder_ok: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, { Registar_atividade: ['Succeeded', 'Failed'] }),
-      // O aviso aos Gestores vem depois da resposta: a app não fica à espera do e-mail
-      Ler_gestores: dv('ListRecords', { entityName: UT, $select: c('email'), $filter: `${c('perfil')} eq ${PERFIL.gestor} and ${c('estadoconta')} eq ${CONTA.ativa}` }, { Responder_ok: ['Succeeded'] }),
+      // Os e-mails vêm depois da resposta: a app não fica à espera deles. Primeiro a confirmação a quem pediu.
+      Confirmar_pedido: enviarEmail('pedido', `@{${EMAIL(1)}}`, 'DACEventReq: recebemos o teu pedido de conta', `<p>Olá, @{${LIMPA(0)}}.</p><p>Recebemos o teu pedido de conta na app DACEventReq da GesEventos, com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>. A conta fica pendente até um Gestor a aprovar, e recebes outro e-mail nessa altura.</p><p>Se não foste tu a pedir, não precisas de fazer nada: a conta não fica ativa sem aprovação.</p>`, { Responder_ok: ['Succeeded'] }),
+      Ler_gestores: dv('ListRecords', { entityName: UT, $select: c('email'), $filter: `${c('perfil')} eq ${PERFIL.gestor} and ${c('estadoconta')} eq ${CONTA.ativa}` }, { Confirmar_pedido: ['Succeeded', 'Failed'] }),
       Emails_gestores: { runAfter: { Ler_gestores: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_gestores')?['body/value']", select: `@item()?['${c('email')}']` } },
       Ha_gestores: se({ greater: ["@length(body('Emails_gestores'))", 0] }, { Emails_gestores: ['Succeeded'] }, {
         actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${LIMPA(0)}}</b> (@{${EMAIL(1)}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
@@ -441,7 +443,65 @@ const recuperarDefinir = {
   },
 };
 
-// 10 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------
+// 10 · EvReq_Conta_MudarPassword (quem tem sessão muda a sua palavra-passe) --------------------------------------------
+const EU = "outputs('Ler_credenciais')?['body']";
+const mudarPassword = {
+  gatilho: gatilhoApp([['Token', 'Testemunho de sessão'], ['Atual', 'Palavra-passe atual (não fica guardada nem no histórico)'], ['Nova', 'Palavra-passe nova, 15 a 128 carateres']]),
+  acoes: {
+    ...tentar({
+      ...validarSessao(0),
+      Tamanho: se({ or: [
+        { less: [`@length(coalesce(${ENTRADA(2)},''))`, 15] }, { greater: [`@length(coalesce(${ENTRADA(2)},''))`, 128] },
+        { equals: [`@${ENTRADA(2)}`, `@${ENTRADA(1)}`] },
+      ] }, { Quem_inativo: ['Succeeded'] }, recusar('A palavra-passe nova tem de ter entre 15 e 128 carateres e ser diferente da atual.', 'tamanho')),
+      Ler_credenciais: dv('GetItem', { entityName: UT, recordId: `@${QUEM}?['${c('utilizadorid')}']`, $select: ['utilizadorid', 'resumopassword', 'salpassword', 'iteracoes', 'tentativasfalhadas'].map(c).join(',') }, { Tamanho: ['Succeeded'] }, SEGURO),
+      Verificar: {
+        runAfter: { Ler_credenciais: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
+        inputs: { host: host('hs', 'VerificarPassword'), parameters: { 'body/password': `@${ENTRADA(1)}`, 'body/salt': `@${EU}?['${c('salpassword')}']`, 'body/hash': `@${EU}?['${c('resumopassword')}']`, 'body/iteracoes': `@${EU}?['${c('iteracoes')}']` }, authentication: AUTH },
+      },
+      // Palavra-passe atual errada: conta como falha de entrada. À quinta, bloqueia 15 minutos e termina as sessões.
+      Atual_errada: se({ not: { equals: ["@body('Verificar')?['valido']", true] } }, { Verificar: ['Succeeded'] }, {
+        actions: {
+          Contar_falhas_mudar: { runAfter: {}, type: 'Compose', inputs: `@add(coalesce(${EU}?['${c('tentativasfalhadas')}'],0),1)` },
+          Quinta_falha_mudar: se({ greaterOrEquals: ["@outputs('Contar_falhas_mudar')", 5] }, { Contar_falhas_mudar: ['Succeeded'] }, {
+            actions: {
+              Bloquear_mudar: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: '@addMinutes(utcNow(),15)' }),
+              ...terminarSessoes('bloqueio', `${QUEM}?['${c('utilizadorid')}']`, { Bloquear_mudar: ['Succeeded'] }),
+              Responder_bloqueio_mudar: responder({ resultado: 'erro', mensagem: BLOQUEIO, token: 'sem_sessao' }, { Terminar_sessoes_bloqueio: ['Succeeded'] }),
+            },
+          }, {
+            actions: {
+              Registar_falha_mudar: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: "@outputs('Contar_falhas_mudar')" }),
+              Responder_atual_errada: responder({ resultado: 'erro', mensagem: 'A palavra-passe atual não está certa.' }, { Registar_falha_mudar: ['Succeeded'] }),
+            },
+          }),
+          Terminar_atual_errada: terminar({ Quinta_falha_mudar: ['Succeeded'] }),
+        },
+      }),
+      Gerar_resumo: {
+        runAfter: { Atual_errada: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
+        inputs: { host: host('hs', 'GerarHash'), parameters: { 'body/password': `@${ENTRADA(2)}` }, authentication: AUTH },
+      },
+      Gravar_resumo: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, {
+        [c('resumopassword')]: "@body('Gerar_resumo')?['hash']", [c('salpassword')]: "@body('Gerar_resumo')?['salt']",
+        [c('iteracoes')]: "@body('Gerar_resumo')?['iteracoes']", [c('algoritmo')]: "@body('Gerar_resumo')?['algoritmo']",
+        [c('tentativasfalhadas')]: 0, [c('codigorecuperacao')]: null, [c('codigoexpira')]: null, [c('codigotentativas')]: 0,
+      }, { Gerar_resumo: ['Succeeded'] }, SEGURO_ENTRADAS),
+      Responder_ok: responder({ resultado: 'ok', mensagem: 'Palavra-passe mudada. As outras sessões abertas com esta conta foram terminadas.' }, { Gravar_resumo: ['Succeeded'] }),
+      // As outras sessões terminam; a de quem mudou continua
+      Ler_outras_sessoes: dv('ListRecords', { entityName: SES, $select: c('sessaoid'), $filter: `_${c('utilizador')}_value eq @{${QUEM}?['${c('utilizadorid')}']} and ${c('sessaoid')} ne @{${SESSAO}?['${c('sessaoid')}']} and ${c('terminadaem')} eq null and ${c('expiraem')} gt @{utcNow()}` }, { Responder_ok: ['Succeeded'] }),
+      Terminar_outras_sessoes: {
+        runAfter: { Ler_outras_sessoes: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_outras_sessoes')?['body/value']",
+        actions: { Terminar_outra_sessao: atualizar(SES, `@items('Terminar_outras_sessoes')?['${c('sessaoid')}']`, { [c('terminadaem')]: '@utcNow()' }) },
+      },
+      Atividade_mudar: atividade('Palavra-passe mudada pelo próprio', `@{${QUEM}?['${c('utilizadorid')}']}`, '', `${QUEM}?['${c('utilizadorid')}']`, { Terminar_outras_sessoes: ['Succeeded', 'Failed'] }),
+      Avisar_mudanca_propria: enviarEmail('mudanca_propria', `@{${QUEM}?['${c('email')}']}`, 'DACEventReq: a tua palavra-passe mudou', '<p>A palavra-passe da tua conta na app DACEventReq foi mudada em «A minha conta». Se não foste tu, fala de imediato com a GesEventos.</p>', { Atividade_mudar: ['Succeeded', 'Failed'] }),
+    }),
+    ...erroTecnico('A palavra-passe não mudou: o serviço de verificação não respondeu. Tenta de novo dentro de momentos.'),
+  },
+};
+
+// 11 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Conta_Criar', desc: 'DACEventReq · RF01. Cria a conta Pendente com o resumo PBKDF2 do serviço de hash e avisa os Gestores.', refs: { ...ref('dv'), ...ref('hs'), ...ref('ol') }, def: def(contaCriar, true) },
   { nome: 'EvReq_Sessao_Entrar', desc: 'DACEventReq · RF02. Verifica a palavra-passe no serviço de hash, bloqueia 15 minutos à quinta falha e abre uma sessão de 8 horas.', refs: { ...ref('dv'), ...ref('hs') }, def: def(entrar) },
@@ -449,6 +509,7 @@ const FLUXOS = [
   { nome: 'EvReq_Conta_Decidir', desc: 'DACEventReq · RF19. O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil de uma conta. O perfil vem da sessão.', refs: { ...ref('dv'), ...ref('ol') }, def: def(decidir, true) },
   { nome: 'EvReq_Recuperar_Pedir', desc: 'DACEventReq · RF03. Envia um código de uso único, válido 15 minutos, para recuperar a palavra-passe.', refs: { ...ref('dv'), ...ref('ol') }, def: def(recuperarPedir) },
   { nome: 'EvReq_Recuperar_Definir', desc: 'DACEventReq · RF03. Define a palavra-passe nova com o código e termina as sessões abertas.', refs: { ...ref('dv'), ...ref('hs'), ...ref('ol') }, def: def(recuperarDefinir) },
+  { nome: 'EvReq_Conta_MudarPassword', desc: 'DACEventReq · RF03. Quem tem sessão muda a sua palavra-passe, com a atual. Termina as outras sessões.', refs: { ...ref('dv'), ...ref('hs'), ...ref('ol') }, def: def(mudarPassword) },
 ];
 const ids = {};
 for (const f of FLUXOS) {

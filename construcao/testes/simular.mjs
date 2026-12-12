@@ -139,10 +139,10 @@ const antes3 = pedidos.length;
 const r3 = await correr('03_fluxos.js');
 const p3 = pedidos.slice(antes3);
 const fluxos = p3.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
-assert.deepEqual(fluxos.map((f) => f.corpo.name), ['EvReq_Conta_Criar', 'EvReq_Sessao_Entrar', 'EvReq_Sessao_Terminar', 'EvReq_Conta_Decidir', 'EvReq_Recuperar_Pedir', 'EvReq_Recuperar_Definir']);
+assert.deepEqual(fluxos.map((f) => f.corpo.name), ['EvReq_Conta_Criar', 'EvReq_Sessao_Entrar', 'EvReq_Sessao_Terminar', 'EvReq_Conta_Decidir', 'EvReq_Recuperar_Pedir', 'EvReq_Recuperar_Definir', 'EvReq_Conta_MudarPassword']);
 assert.equal(p3.filter((p) => p.url === 'connectionreferences' && p.metodo === 'POST').length, 3);
 assert.ok(p3.some((p) => p.url === 'AddSolutionComponent' && p.corpo.ComponentType === 372));
-assert.equal(r3.log.filter((l) => l.startsWith('ativar')).length, 6);
+assert.equal(r3.log.filter((l) => l.startsWith('ativar')).length, 7);
 
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');

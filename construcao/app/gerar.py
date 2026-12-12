@@ -364,6 +364,7 @@ SAIR = ('IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSe
 
 
 def cabecalho(s, nome_ecra, titulo, voltar=None):
+    """Cabeçalho escuro só no telemóvel (no ecrã grande a barra lateral faz o mesmo papel)."""
     filhos = []
     if voltar:
         filhos.append(ctl(f'ico{s}Voltar', 'Classic/Icon@2.5.0', {'AccessibleLabel': '="Voltar ao painel"', 'Color': '=Color.White', 'Height': '=44', 'Icon': '=Icon.ArrowLeft',
@@ -373,80 +374,212 @@ def cabecalho(s, nome_ecra, titulo, voltar=None):
                                                  'FontWeight': '=FontWeight.Bold', 'Height': '=40', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
                                                  'Text': '="DE"', 'Width': '=40'}),
         etiqueta(f'lbl{s}Cab', f'="{titulo}"', esticar=False, cor='=Color.White', FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=44', Size='=evTamSeccao'),
-        etiqueta(f'lbl{s}Quem', '=gblSessao.nome', esticar=False, cor='=evNavTexto', Align='=Align.Right', Height='=44', Width=f'=If({nome_ecra}.Size = ScreenSize.Small, 0, 220)', Visible=f'={nome_ecra}.Size <> ScreenSize.Small'),
-        ctl(f'btn{s}Perfil', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evVerdeFundo',
-                                                   'FontWeight': '=FontWeight.Semibold', 'Height': '=32', 'RadiusBottomLeft': '=16', 'RadiusBottomRight': '=16', 'RadiusTopLeft': '=16', 'RadiusTopRight': '=16',
-                                                   'Size': '=evTamMeta', 'Text': '=gblSessao.perfil', 'Width': '=110'}),
-        botao(f'btn{s}Sair', '="Sair"', '=' + SAIR, 'secundario', Width='=88'),
+        botao(f'btn{s}Sair', '="Sair"', '=' + SAIR, 'secundario', Width='=80'),
     ]
-    return caixa(f'conCab{s}', {'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16'}, filhos, 'Horizontal')
+    return caixa(f'conCab{s}', {'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12',
+                                'PaddingLeft': '=12', 'PaddingRight': '=12', 'Visible': f'={nome_ecra}.Size = ScreenSize.Small'}, filhos, 'Horizontal')
+
+
+def chip(nome, texto, fundo, cor, largura, **o):
+    """Etiqueta em forma de pílula (botão só de leitura, porque o Rectangle clássico não tem cantos redondos)."""
+    p = {'BorderThickness': '=0', 'Color': cor, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo,
+         'FontWeight': '=FontWeight.Semibold', 'Height': '=28', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+         'Size': '=evTamMeta', 'Text': texto, 'Width': largura}
+    p.update(o)
+    return ctl(nome, 'Classic/Button@2.2.0', dict(sorted(p.items())))
+
+
+def topo(s, nome_ecra, titulo):
+    """Barra branca por cima do conteúdo (ecrã grande): título da página, perfil e fim da sessão."""
+    return caixa(f'conTopo{s}', {'Fill': '=Color.White', 'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12',
+                                 'PaddingLeft': '=32', 'PaddingRight': '=32', 'Visible': f'={nome_ecra}.Size <> ScreenSize.Small'}, [
+        etiqueta(f'lbl{s}Topo', f'="{titulo}"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Semibold', Height='=40', Size='=18'),
+        chip(f'btn{s}TopoPerfil', '=gblSessao.perfil', '=evVerdeFundo', '=evVerdeEscuro', '=110'),
+        chip(f'btn{s}TopoSessao', '="Sessão até " & Text(gblSessao.expira, "hh:mm")', '=evSuperficie', '=evMetalTexto', '=150'),
+    ], 'Horizontal')
+
+
+# Áreas da app (painel e barra lateral). No incremento 1 só Utilizadores (Gestor) e A minha conta estão ligadas.
+MOSAICOS = [
+    # id, título, texto, perfis, incremento em que chega (1 = já funciona), ícone
+    ('utilizadores', 'Utilizadores', 'Aprovar, recusar e bloquear contas e mudar perfis.', 'Gestor', 1, 'People'),
+    ('conta', 'A minha conta', 'Os teus dados e a mudança da palavra-passe.', 'Cliente,Funcionário,Gestor', 1, 'Person'),
+    ('pedidos', 'Os meus pedidos', 'Carregar a ficha de pedido e acompanhar o estado.', 'Cliente', 3, 'Folder'),
+    ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por data, hora, tipo e capacidade.', 'Funcionário,Gestor', 2, 'CalendarBlank'),
+    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock'),
+    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload'),
+    ('gestao', 'Recursos, clientes e alertas', 'Gerir o catálogo, os clientes e os alertas.', 'Gestor', 3, 'Settings'),
+    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search'),
+]
+ABRIR_AREA = 'Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None))'
+
+
+def tabela_areas(com_inicio=False):
+    linhas = [('inicio', 'Início', 'Painel', 'Cliente,Funcionário,Gestor', 1, 'Home')] if com_inicio else []
+    linhas += MOSAICOS
+    tabela = 'Table(\n' + ',\n'.join(
+        f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}, icone: Icon.{ic}}}' for i, t, x, p, n, ic in linhas) + '\n    )'
+    return f'Filter(\n    {tabela},\n    gblSessao.perfil in Split(perfis, ",").Value\n)'
+
+
+def navegacao(s, nome_ecra, ativo):
+    """Barra lateral (ecrã médio e grande), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
+    sim = f'ThisItem.id = "{ativo}"'
+    cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.incremento = 1, evNavTexto, evNavSuave))'
+    galeria = ctl(f'galNav{s}', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True),
+        'OnSelect': f'=If(ThisItem.incremento = 1, {ABRIR_AREA})', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=46',
+    }, [
+        ctl(f'btnNav{s}Item', 'Classic/Button@2.2.0', {
+            'Align': '=Align.Left', 'BorderThickness': '=0', 'Color': cor, 'DisabledColor': '=evNavSuave', 'DisabledFill': '=Color.Transparent',
+            'DisplayMode': '=If(ThisItem.incremento = 1, DisplayMode.Edit, DisplayMode.Disabled)', 'Fill': f'=If({sim}, evFundo, Color.Transparent)',
+            'FontWeight': f'=If({sim}, FontWeight.Semibold, FontWeight.Normal)', 'Height': '=42', 'HoverColor': f'=If({sim}, evVerdeEscuro, Color.White)',
+            'HoverFill': f'=If({sim}, evFundo, evVerdeHover)', 'OnSelect': '=Select(Parent)', 'PaddingLeft': '=44', 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
+            'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10', 'Size': '=evTamCorpo', 'TabIndex': '=0',
+            'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=2'}),
+        ctl(f'icoNav{s}Item', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=20', 'Icon': '=ThisItem.icone', 'Width': '=20', 'X': '=14', 'Y': '=13'}),
+        etiqueta(f'lblNav{s}Breve', '="em breve"', esticar=False, cor='=evNavSuave', Align='=Align.Right', FocusedBorderThickness='=0', Height='=42',
+                 Size='=11', Visible='=ThisItem.incremento > 1', Width='=70', X='=Parent.TemplateWidth - 80', Y='=2'),
+    ], 'Vertical')
+    iniciais = 'Upper(Left(gblSessao.nome, 1) & If(CountRows(Split(Trim(gblSessao.nome), " ")) > 1, Left(Last(Split(Trim(gblSessao.nome), " ")).Value, 1), ""))'
+    return caixa(f'conNav{s}', {
+        'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'LayoutGap': '=8', 'PaddingBottom': '=16', 'PaddingLeft': '=14', 'PaddingRight': '=14', 'PaddingTop': '=18',
+        'Visible': f'={nome_ecra}.Size <> ScreenSize.Small', 'Width': '=232',
+    }, [
+        caixa(f'conNav{s}Marca', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=10'}, [
+            ctl(f'btnNav{s}Logo', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
+                                                       'FontWeight': '=FontWeight.Bold', 'Height': '=40', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
+                                                       'Text': '="DE"', 'Width': '=40'}),
+            caixa(f'conNav{s}MarcaTexto', {'FillPortions': '=1', 'Height': '=44'}, [
+                etiqueta(f'lblNav{s}App', '="DACEventReq"', cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamSeccao'),
+                etiqueta(f'lblNav{s}Empresa', '="GesEventos S.A."', cor='=evNavSuave', Height='=20', Size='=evTamMeta'),
+            ]),
+        ], 'Horizontal'),
+        etiqueta(f'lblNav{s}Seccao', '=Upper(gblSessao.perfil)', cor='=evNavSuave', FontWeight='=FontWeight.Semibold', Height='=36', PaddingLeft='=14', Size='=11', VerticalAlign='=VerticalAlign.Bottom'),
+        galeria,
+        caixa(f'conNav{s}Sep', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evVerde', 'FillPortions': '=0', 'Height': '=1'}, None),
+        caixa(f'conNav{s}Pessoa', {'FillPortions': '=0', 'Height': '=52', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=10'}, [
+            ctl(f'btnNav{s}Avatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
+                                                         'FontWeight': '=FontWeight.Bold', 'Height': '=36', 'RadiusBottomLeft': '=18', 'RadiusBottomRight': '=18', 'RadiusTopLeft': '=18', 'RadiusTopRight': '=18',
+                                                         'Size': '=evTamMeta', 'Text': '=' + iniciais, 'Width': '=36'}),
+            caixa(f'conNav{s}PessoaTexto', {'FillPortions': '=1', 'Height': '=44'}, [
+                etiqueta(f'lblNav{s}Nome', '=gblSessao.nome', cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=24', Wrap='=false'),
+                etiqueta(f'lblNav{s}Perfil', '=gblSessao.perfil & " · até " & Text(gblSessao.expira, "hh:mm")', cor='=evNavSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
+            ]),
+        ], 'Horizontal'),
+        botao(f'btnNav{s}Sair', '="Sair"', '=' + SAIR, 'secundario', AlignInContainer='=AlignInContainer.Stretch', BorderColor='=evNavSuave', Color='=Color.White',
+              Fill='=Color.Transparent', HoverColor='=Color.White', HoverFill='=evVerdeHover', PressedColor='=Color.White', PressedFill='=evVerde', Height='=40'),
+    ])
 
 
 def temporizador_sessao(s):
     return ctl(f'tmr{s}Sessao', 'Timer@2.1.1', {'AutoStart': '=true', 'Duration': '=60000', 'OnTimerEnd': '=' + GUARDA, 'Repeat': '=true', 'Visible': '=false'})
 
 
-def temporizador_guarda(s, guarda_extra=''):
+def temporizador_guarda(s, guarda_extra='', depois=''):
     """O Studio não deixa usar Navigate no OnVisible. O OnVisible liga locGuarda e este temporizador faz a guarda logo a seguir."""
     # Só no fim, com a sessão (e o perfil) confirmados, é que locPodeVer mostra o conteúdo do ecrã
-    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', UpdateContext({locPodeVer: true}))'
+    fim = (depois + '; ' if depois else '') + 'UpdateContext({locPodeVer: true})'
+    guarda = GUARDA[:-1] + (', ' + guarda_extra if guarda_extra else '') + ', ' + fim + ')'
     return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
 
 
-def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra=''):
+def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='', ativo='inicio', depois=''):
     s = nome.replace('scr', '')
-    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [cabecalho(s, nome, titulo, voltar), conteudo])
+    coluna = caixa(f'con{s}Coluna', {'FillPortions': '=1'}, [cabecalho(s, nome, titulo, voltar), topo(s, nome, titulo), linha_sep(f'con{s}TopoLinha'), conteudo])
+    raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Visible': '=locPodeVer', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
     abrir = 'UpdateContext({' + ocupado + 'locPodeVer: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
-    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra)] + mensagens(s)}}}
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s)}}}
 
 
-# scrPainel: o painel de cada perfil. No incremento 1 só a área Utilizadores (Gestor) está ligada.
-MOSAICOS = [
-    # id, título, texto, perfis, incremento em que chega (1 = já funciona)
-    ('pedidos', 'Os meus pedidos', 'Carregar a ficha de pedido e acompanhar o estado.', 'Cliente', 3),
-    ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por data, hora, tipo e capacidade.', 'Funcionário,Gestor', 2),
-    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2),
-    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3),
-    ('gestao', 'Recursos, clientes e alertas', 'Gerir o catálogo, os clientes e os alertas.', 'Gestor', 3),
-    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3),
-    ('utilizadores', 'Utilizadores', 'Aprovar, recusar e bloquear contas e mudar perfis.', 'Gestor', 1),
-]
+def cartao(nome, props, filhos, direcao='Vertical'):
+    """Cartão branco dos mockups: contorno fino, cantos de 14 e 18 de margem interior."""
+    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'PaddingBottom': '=18', 'PaddingLeft': '=18', 'PaddingRight': '=18', 'PaddingTop': '=18',
+         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
+    p.update(props)
+    return caixa(nome, p, filhos, direcao)
 
 
+def margens_conteudo(maximo=1200):
+    lado = f'=Max(24, (Parent.Width - {maximo}) / 2)'
+    return {'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=32', 'PaddingLeft': lado, 'PaddingRight': lado, 'PaddingTop': '=24'}
+
+
+# scrPainel: saudação, números do dia e as áreas do perfil
 def ecra_painel():
-    tabela = 'Table(\n' + ',\n'.join(
-        f'        {{id: "{i}", titulo: "{t}", texto: "{x}", perfis: "{p}", incremento: {n}}}' for i, t, x, p, n in MOSAICOS) + '\n    )'
-    itens = f'=Filter(\n    {tabela},\n    gblSessao.perfil in Split(perfis, ",").Value\n)'
-    abrir = 'If(ThisItem.incremento = 1, Switch(ThisItem.id, "utilizadores", Navigate(scrUtilizadores, ScreenTransition.Cover)))'
-    pendentes = "CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente))"
+    gestor = 'gblSessao.perfil = "Gestor"'
+    est = "'Estado da conta (Utilizadores)'"
+    conta = lambda e: f"CountRows(Filter(Utilizadores, 'Estado da conta' = {est}.{e}))"
+    # As contagens leem-se uma vez, depois da guarda, e só para o Gestor (os outros perfis não precisam da tabela)
+    contar = f'If({gestor}, UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
+    pequeno = 'scrPainel.Size = ScreenSize.Small'
+    kpis = [
+        # nome, rótulo, valor, legenda, cor do valor
+        ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
+         f'If({gestor}, "À espera da tua decisão", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
+        ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(CountRows(galPainelMosaicos.AllItems)))',
+         f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
+        ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, incremento = 1))))',
+         f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nos próximos incrementos")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
+        ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois disso, entras de novo"', 'evTexto'),
+    ]
+    cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': '=180'}, [
+        etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13'),
+        etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size='=32'),
+        etiqueta(f'lblPainelKpi{n}Leg', '=' + l, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
+    ]) for n, r, v, l, c in kpis]
+    abrir = ('If(ThisItem.incremento = 1, ' + ABRIR_AREA + ', '
+             + OK % 'ThisItem.titulo & " chega no incremento " & ThisItem.incremento & ". Por agora estão ligadas as áreas marcadas como disponíveis."' + ')')
+    disponivel = 'ThisItem.incremento = 1'
+    estado = f'If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", {disponivel}, "Disponível", "Incremento " & ThisItem.incremento)'
     galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens,
-        'LayoutMinHeight': '=200', 'OnSelect': '=' + abrir, 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=150',
+        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': '=RoundUp(CountRows(galPainelMosaicos.AllItems) / galPainelMosaicos.WrapCount, 0) * galPainelMosaicos.TemplateHeight + 8',
+        'Items': '=Sort(' + tabela_areas() + ', incremento)', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
         'WrapCount': '=Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)',
     }, [
-        ctl('recPainelMosaico', 'Rectangle@2.3.0', {'BorderColor': '=If(ThisItem.incremento = 1, evVerde, evLinha)', 'BorderThickness': '=1', 'Fill': '=If(ThisItem.incremento = 1, Color.White, evSuperficie)',
-                                                    'Height': '=Parent.TemplateHeight - 16', 'OnSelect': '=Select(Parent)',  # o Rectangle clássico não tem Radius* (PA2108)
-                                                    'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0'}),
-        etiqueta('lblPainelMosTitulo', '=ThisItem.titulo', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Size='=evTamSeccao',
-                 Width='=Parent.TemplateWidth - 56', X='=20', Y='=16', FocusedBorderThickness='=0'),
-        etiqueta('lblPainelMosTexto', '=ThisItem.texto', esticar=False, cor='=evTextoSuave', Height='=48', OnSelect='=Select(Parent)', Size='=evTamCorpo',
-                 VerticalAlign='=VerticalAlign.Top', Width='=Parent.TemplateWidth - 56', X='=20', Y='=48', FocusedBorderThickness='=0'),
-        etiqueta('lblPainelMosEstado', f'=If(ThisItem.incremento = 1, If(ThisItem.id = "utilizadores", {pendentes} & " contas por aprovar", "Abrir"), "Chega no incremento " & ThisItem.incremento)', esticar=False,
-                 cor='=If(ThisItem.incremento = 1, evVerdeEscuro, evTextoSuave)', FontWeight='=If(ThisItem.incremento = 1, FontWeight.Semibold, FontWeight.Normal)', Height='=28',
-                 OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 56', X='=20', Y='=Parent.TemplateHeight - 56', FocusedBorderThickness='=0'),
+        ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
+            'BorderColor': f'=If({disponivel}, evLinha, evSuperficie)', 'BorderThickness': '=1', 'Fill': f'=If({disponivel}, Color.White, evSuperficie)',
+            'Height': '=Parent.TemplateHeight - 16', 'HoverBorderColor': f'=If({disponivel}, evVerde, evBorda)', 'HoverFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)',
+            'OnSelect': '=Select(Parent)', 'PressedFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14',
+            'RadiusTopLeft': '=14', 'RadiusTopRight': '=14', 'TabIndex': '=0', 'Text': '=""', 'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0'}),
+        ctl('btnPainelMosIcone', 'Classic/Button@2.2.0', {
+            'BorderThickness': '=0', 'DisplayMode': '=DisplayMode.View', 'Fill': f'=If({disponivel}, evVerdeFundo, evLinha)', 'Height': '=44',
+            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=20', 'Y': '=20'}),
+        ctl('icoPainelMosIcone', 'Classic/Icon@2.5.0', {'Color': f'=If({disponivel}, evVerde, evTextoSuave)', 'Height': '=24', 'Icon': '=ThisItem.icone', 'Width': '=24', 'X': '=30', 'Y': '=30'}),
+        chip('btnPainelMosEstado', '=' + estado, f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)',
+             f'=If({disponivel}, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)', '=130',
+             X='=Parent.TemplateWidth - 16 - 20 - Self.Width', Y='=28'),
+        etiqueta('lblPainelMosTitulo', '=ThisItem.titulo', esticar=False, cor=f'=If({disponivel}, evTexto, evMetalTexto)', FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold',
+                 Height='=28', OnSelect='=Select(Parent)', Size='=evTamSeccao', Width='=Parent.TemplateWidth - 56', X='=20', Y='=78'),
+        etiqueta('lblPainelMosTexto', '=ThisItem.texto', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=48', OnSelect='=Select(Parent)',
+                 Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top', Width='=Parent.TemplateWidth - 56', X='=20', Y='=106'),
     ], 'Vertical')
-    conteudo = caixa('conPainelConteudo', {
-        'FillPortions': '=1', 'LayoutGap': '=16', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
-        'PaddingBottom': '=24', 'PaddingLeft': '=Max(16, (Parent.Width - 1200) / 2)', 'PaddingRight': '=Max(16, (Parent.Width - 1200) / 2)', 'PaddingTop': '=24',
-    }, [
-        etiqueta('lblPainelTitulo', '="Painel"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
-        etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
-                 cor='=evTextoSuave', Height='=28', Size='=evTamCorpo'),
-        etiqueta('lblPainelSessao', '="Sessão válida até " & Text(gblSessao.expira, "hh:mm") & "."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+    saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
+    conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
+        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 172, 92)', 'LayoutAlignItems': f'=If({pequeno}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
+                               'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
+            caixa('conPainelOlaTexto', {'FillPortions': '=1', 'Height': '=92', 'LayoutMinWidth': '=260'}, [
+                etiqueta('lblPainelData', '=Text(Today(), "dddd, d", "pt-PT") & " de " & Text(Today(), "mmmm", "pt-PT")', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
+                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+                etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
+                         cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+            ]),
+            caixa('conPainelAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Width': f'=If({gestor}, 340, 170)'}, [
+                botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', Width='=160'),
+                botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, Width='=170'),
+            ], 'Horizontal'),
+        ], 'Horizontal'),
+        caixa('conPainelKpis', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 4 * 124 + 3 * 12, 124)', 'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
+                                'LayoutGap': '=12'}, cartoes, 'Horizontal'),
+        caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=52', 'LayoutGap': '=0'}, [
+            etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
+            etiqueta('lblPainelAreasSub', '="As marcadas com o número de um incremento chegam nas próximas versões."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+        ]),
         galeria,
     ])
-    return ecra_sessao('scrPainel', 'DACEventReq', conteudo)
+    return ecra_sessao('scrPainel', 'Painel', conteudo, 'locPendentes: 0, locAtivas: 0, locBloqueadas: 0', depois=contar)
 
 
 # scrUtilizadores (só Gestor): lista com filtros à esquerda, detalhe e decisões à direita
@@ -569,7 +702,86 @@ def ecra_utilizadores():
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
     return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
-                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)')
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='utilizadores')
+
+
+# scrConta («A minha conta»): dados da conta e mudança da palavra-passe (todos os perfis)
+def ecra_conta():
+    q = chr(34)
+    mudar = (
+        'If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    IsBlank(txtContaAtual.Text), {ERRO % (q + "Escreve a palavra-passe atual." + q)},\n'
+        f'    Len(txtContaNova.Text) < evMinPassword || Len(txtContaNova.Text) > evMaxPassword, {ERRO % (q + "A palavra-passe nova tem de ter entre " + q + " & evMinPassword & " + q + " e " + q + " & evMaxPassword & " + q + " carateres." + q)},\n'
+        f'    txtContaNova.Text = txtContaAtual.Text, {ERRO % (q + "A palavra-passe nova tem de ser diferente da atual." + q)},\n'
+        f'    txtContaNova.Text <> txtContaConfirmar.Text, {ERRO % (q + "As duas palavras-passe novas não são iguais." + q)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Conta_MudarPassword.Run(gblSessao.token, txtContaAtual.Text, txtContaNova.Text), {FALHA_FLUXO})}},\n'
+        '        Reset(txtContaAtual); Reset(txtContaNova); Reset(txtContaConfirmar);\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        f'            r.resultado = "ok", {OK % "r.mensagem"},\n'
+        '            r.token = "sem_sessao", Set(gblAviso, r.mensagem); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.Fade),\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    pequeno = 'scrConta.Size = ScreenSize.Small'
+
+    def par(n, rot, valor):
+        return caixa(f'conContaDet{n}', {'FillPortions': '=0', 'Height': '=40', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12'}, [
+            etiqueta(f'lblContaDet{n}Rot', f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold', Height='=40', Size='=evTamMeta', Width='=120'),
+            etiqueta(f'lblContaDet{n}', valor, esticar=False, FillPortions='=1', Height='=40', Wrap='=false'),
+        ], 'Horizontal')
+
+    est = "'Estado da conta (Utilizadores)'"
+    dados = cartao('conContaDados', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=440', 'LayoutGap': '=6', 'LayoutMinWidth': '=300'}, [
+        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14'}, [
+            ctl('btnContaAvatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
+                                                       'FontWeight': '=FontWeight.Bold', 'Height': '=52', 'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
+                                                       'Size': '=evTamSeccao', 'Text': '=Upper(Left(gblSessao.nome, 1))', 'Width': '=52'}),
+            caixa('conContaDadosNome', {'FillPortions': '=1', 'Height': '=52'}, [
+                etiqueta('lblContaNome', '=gblSessao.nome', FontWeight='=FontWeight.Bold', Height='=28', Size='=18', Wrap='=false'),
+                etiqueta('lblContaPerfilTexto', '=gblSessao.perfil', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
+            ]),
+            chip('btnContaEstado', "=If(IsBlank(locEu), \"—\", Text(locEu.'Estado da conta'))",
+                 f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeFundo, evTerraFundo)", f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeEscuro, evTerraTexto)", '=96'),
+        ], 'Horizontal'),
+        linha_sep('conContaSep1'),
+        etiqueta('lblContaDadosTitulo', '="Os teus dados"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        par('Email', 'E-mail', "=locEu.'E-mail'"),
+        par('Perfil', 'Perfil', '=Text(locEu.Perfil)'),
+        par('Cliente', 'Cliente', '=If(IsBlank(locEu.Cliente), "—", locEu.Cliente.Nome)'),
+        par('Acesso', 'Último acesso', "=If(IsBlank(locEu.'Último acesso'), \"—\", Text(locEu.'Último acesso', \"dd/mm/yyyy hh:mm\"))"),
+        par('Sessao', 'Sessão até', '=Text(gblSessao.expira, "dd/mm/yyyy hh:mm")'),
+        etiqueta('lblContaDadosNota', '="O nome, o e-mail e o perfil são mudados pelo Gestor. Se algum estiver errado, fala com ele."', cor='=evTextoSuave', Height='=44', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top'),
+    ])
+    senha = cartao('conContaSenha', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=520', 'LayoutGap': '=8', 'LayoutMinWidth': '=300'}, [
+        etiqueta('lblContaSenhaTitulo', '="Mudar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblContaSenhaSub', '="Precisas da atual. As outras sessões abertas com esta conta terminam e recebes um e-mail a confirmar."', cor='=evTextoSuave', Height='=44', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top'),
+        rotulo('lblContaAtualRot', 'Palavra-passe atual'),
+        entrada('txtContaAtual', 'Palavra-passe atual', 'A que usas para entrar', senha=True),
+        rotulo('lblContaNovaRot', 'Palavra-passe nova'),
+        entrada('txtContaNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', senha=True),
+        contador_password('lblContaContador', 'txtContaNova'),
+        rotulo('lblContaConfirmarRot', 'Repetir a palavra-passe nova'),
+        entrada('txtContaConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', senha=True),
+        botao('btnContaMudar', '=If(locAOcupado, "A gravar…", "Mudar a palavra-passe")', '=' + mudar, AlignInContainer='=AlignInContainer.Stretch',
+              DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
+    ])
+    conteudo = caixa('conContaConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1000)}, [
+        caixa('conContaTitulo', {'FillPortions': '=0', 'Height': '=72'}, [
+            etiqueta('lblContaTitulo', '="A minha conta"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+            etiqueta('lblContaSub', '="Os dados da tua conta da app e a palavra-passe com que entras."', cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+        ]),
+        caixa('conContaCartoes', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 440 + 16 + 520, 520)', 'LayoutAlignItems': '=LayoutAlignItems.Start',
+                                  'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=16'}, [dados, senha], 'Horizontal'),
+    ])
+    # locEu só se lê depois de a guarda confirmar a sessão
+    return ecra_sessao('scrConta', 'A minha conta', conteudo, 'locEu: Blank()', voltar='scrPainel', ativo='conta',
+                       depois='UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))})')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -618,6 +830,7 @@ ECRAS = {
     'scrRecuperar.pa.yaml': ecra_recuperar,
     'scrPainel.pa.yaml': ecra_painel,
     'scrUtilizadores.pa.yaml': ecra_utilizadores,
+    'scrConta.pa.yaml': ecra_conta,
 }
 
 def para_pt(formula: str) -> str:
