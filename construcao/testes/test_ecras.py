@@ -13,7 +13,7 @@ import yaml
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ECRAS = os.path.join(RAIZ, 'app', 'ecras')
 SAIDA_FLUXOS = os.path.join(RAIZ, 'testes', 'saida')
-INTERATIVOS = ('Classic/Button', 'Classic/TextInput', 'Classic/DropDown', 'Gallery', 'Classic/Icon')
+INTERATIVOS = ('Classic/Button', 'Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Gallery', 'Classic/Icon')
 
 
 def setup_module():
@@ -70,7 +70,7 @@ def test_nomes_unicos_e_acessibilidade():
         decorativo = p.get('DisplayMode') in ('=DisplayMode.View', '=DisplayMode.Disabled') or (tipo.startswith('Classic/Icon') and 'OnSelect' not in p)
         if tipo.startswith(INTERATIVOS) and not decorativo:
             assert p.get('TabIndex') == '=0', f'{nome} sem TabIndex 0'
-        if tipo.startswith(('Classic/TextInput', 'Classic/DropDown', 'Gallery')) or (tipo.startswith('Classic/Icon') and 'OnSelect' in p):
+        if tipo.startswith(('Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Gallery')) or (tipo.startswith('Classic/Icon') and 'OnSelect' in p):
             assert p.get('AccessibleLabel'), f'{nome} sem AccessibleLabel'
 
 
@@ -116,7 +116,7 @@ def test_password_nunca_guardada_na_app():
 
 # Propriedades e versões que o Studio recusou ao colar (PA2108, PA2105). Só os controlos destes tipos aceitam Radius*.
 COM_RAIO = ('Classic/Button', 'Classic/TextInput', 'GroupContainer', 'Image')
-VERSOES = {'Timer': '2.1.1'}
+VERSOES = {'Timer': '2.1.1', 'Classic/DatePicker': '2.6.0'}
 
 
 def test_propriedades_e_versoes_aceites_pelo_studio():
@@ -191,7 +191,7 @@ def test_variaveis_de_contexto_definidas_e_usadas():
 def test_ecras_com_sessao_visiveis_no_editor():
     """No editor do Studio não correm o OnVisible nem os temporizadores: nada pode esconder o ecrã à espera da guarda,
     e as listas por perfil mostram tudo com gblSessao vazio. Os dados de contas só se leem com sessão de Gestor."""
-    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml', 'scrConta.pa.yaml'):
+    for f in ('scrPainel.pa.yaml', 'scrUtilizadores.pa.yaml', 'scrConta.pa.yaml', 'scrRecursos.pa.yaml', 'scrClientes.pa.yaml', 'scrDisponibilidade.pa.yaml'):
         texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
         ecra = next(iter(yaml.safe_load(texto)['Screens'].values()))
         raiz = next(iter(ecra['Children'][0].values()))
@@ -276,3 +276,26 @@ def test_sessoes_terminam_antes_e_depois_de_gravar_a_palavra_passe():
     a = _acoes('EvReq_Conta_MudarPassword')
     for suf in ('outras', 'outras_depois'):
         assert 'sessaoid ne' in json.dumps(a[f'Ler_sessoes_{suf}']['inputs']), suf
+
+
+def test_listas_da_equipa_so_leem_com_sessao_da_equipa():
+    """Recursos, Clientes e Disponibilidade só leem as tabelas com sessão de Funcionário ou Gestor, e mandam o Cliente para o painel."""
+    for f in ('scrRecursos.pa.yaml', 'scrClientes.pa.yaml', 'scrDisponibilidade.pa.yaml'):
+        texto = open(os.path.join(ECRAS, f), encoding='utf-8').read()
+        assert '=If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(' in texto, f
+        assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in texto, f
+
+
+def test_todas_as_areas_prontas_tem_ecra():
+    """Cada área marcada como pronta abre um ecrã que existe (senão o Studio dá erro na barra lateral de todos os ecrãs)."""
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    prontas = {i for i, *_, pr in gerar.MOSAICOS if pr}
+    assert prontas <= set(gerar.ECRA_DA_AREA), prontas - set(gerar.ECRA_DA_AREA)
+    for ecra in gerar.ECRA_DA_AREA.values():
+        assert ecra + '.pa.yaml' in gerar.ECRAS, ecra
+
+
+def test_preco_vai_com_ponto_decimal():
+    texto = open(os.path.join(ECRAS, 'scrRecursos.pa.yaml'), encoding='utf-8').read()
+    assert 'Substitute(Trim(txtRecursoPreco.Text), ",", ".")' in texto
