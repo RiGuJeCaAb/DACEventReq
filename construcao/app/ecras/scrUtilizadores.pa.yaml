@@ -32,7 +32,7 @@ Screens:
                   PaddingLeft: =14
                   PaddingRight: =14
                   PaddingTop: =18
-                  Visible: =scrUtilizadores.Size <> ScreenSize.Small
+                  Visible: =scrUtilizadores.Size >= ScreenSize.Large
                   Width: =232
                 Children:
                   - conNavUtilizadoresMarca:
@@ -293,7 +293,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =12
                         PaddingRight: =12
-                        Visible: =scrUtilizadores.Size = ScreenSize.Small
+                        Visible: =scrUtilizadores.Size < ScreenSize.Large
                       Children:
                         - icoUtilizadoresVoltar:
                             Control: Classic/Icon@2.5.0
@@ -328,8 +328,9 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =evTamSeccao
+                              Size: =16
                               Text: ="Utilizadores"
+                              Wrap: =false
                         - btnUtilizadoresSair:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -368,7 +369,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =32
                         PaddingRight: =32
-                        Visible: =scrUtilizadores.Size <> ScreenSize.Small
+                        Visible: =scrUtilizadores.Size >= ScreenSize.Large
                       Children:
                         - lblUtilizadoresTopo:
                             Control: Label@2.5.1
@@ -432,7 +433,7 @@ Screens:
                       Properties:
                         DropShadow: =DropShadow.None
                         FillPortions: =1
-                        LayoutDirection: =If(scrUtilizadores.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                        LayoutDirection: =If(Self.Width < 2 * 320 + 16 + 32, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                         LayoutGap: =16
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll

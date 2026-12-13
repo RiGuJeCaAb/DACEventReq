@@ -32,7 +32,7 @@ Screens:
                   PaddingLeft: =14
                   PaddingRight: =14
                   PaddingTop: =18
-                  Visible: =scrRecursos.Size <> ScreenSize.Small
+                  Visible: =scrRecursos.Size >= ScreenSize.Large
                   Width: =232
                 Children:
                   - conNavRecursosMarca:
@@ -293,7 +293,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =12
                         PaddingRight: =12
-                        Visible: =scrRecursos.Size = ScreenSize.Small
+                        Visible: =scrRecursos.Size < ScreenSize.Large
                       Children:
                         - icoRecursosVoltar:
                             Control: Classic/Icon@2.5.0
@@ -328,8 +328,9 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =evTamSeccao
+                              Size: =16
                               Text: ="Recursos"
+                              Wrap: =false
                         - btnRecursosSair:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -368,7 +369,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =32
                         PaddingRight: =32
-                        Visible: =scrRecursos.Size <> ScreenSize.Small
+                        Visible: =scrRecursos.Size >= ScreenSize.Large
                       Children:
                         - lblRecursosTopo:
                             Control: Label@2.5.1
@@ -432,7 +433,7 @@ Screens:
                       Properties:
                         DropShadow: =DropShadow.None
                         FillPortions: =1
-                        LayoutDirection: =If(scrRecursos.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                        LayoutDirection: =If(Self.Width < 2 * 320 + 16 + 32, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                         LayoutGap: =16
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
@@ -1130,6 +1131,7 @@ Screens:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
                                     Height: =44
@@ -1181,7 +1183,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))
-                                          Width: =190
+                                          Width: =Min(190, Parent.Width - 8 - 120)
                                     - btnRecursoCancelar:
                                         Control: Classic/Button@2.2.0
                                         Properties:

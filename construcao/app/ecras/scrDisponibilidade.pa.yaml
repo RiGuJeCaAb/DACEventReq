@@ -32,7 +32,7 @@ Screens:
                   PaddingLeft: =14
                   PaddingRight: =14
                   PaddingTop: =18
-                  Visible: =scrDisponibilidade.Size <> ScreenSize.Small
+                  Visible: =scrDisponibilidade.Size >= ScreenSize.Large
                   Width: =232
                 Children:
                   - conNavDisponibilidadeMarca:
@@ -293,7 +293,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =12
                         PaddingRight: =12
-                        Visible: =scrDisponibilidade.Size = ScreenSize.Small
+                        Visible: =scrDisponibilidade.Size < ScreenSize.Large
                       Children:
                         - icoDisponibilidadeVoltar:
                             Control: Classic/Icon@2.5.0
@@ -328,8 +328,9 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =evTamSeccao
+                              Size: =16
                               Text: ="Disponibilidade"
+                              Wrap: =false
                         - btnDisponibilidadeSair:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -368,7 +369,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =32
                         PaddingRight: =32
-                        Visible: =scrDisponibilidade.Size <> ScreenSize.Small
+                        Visible: =scrDisponibilidade.Size >= ScreenSize.Large
                       Children:
                         - lblDisponibilidadeTopo:
                             Control: Label@2.5.1
@@ -843,10 +844,10 @@ Screens:
                                         Variant: AutoLayout
                                         Properties:
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =1
+                                          FillPortions: =If(conDispResCabeca.Width < 620, 0, 1)
                                           Height: =52
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutMinWidth: =220
+                                          LayoutMinWidth: =If(conDispResCabeca.Width < 620, 0, 220)
                                         Children:
                                           - lblDispResumo:
                                               Control: Label@2.5.1
