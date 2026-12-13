@@ -515,7 +515,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 330, 92, 44)
+                                    Height: =If(Self.Width < 336, 92, 44)
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
@@ -746,6 +746,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliNomeRot:
                                         Control: Label@2.5.1
@@ -787,6 +788,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliNifRot:
                                         Control: Label@2.5.1
@@ -829,6 +831,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliTipoRot:
                                         Control: Label@2.5.1
@@ -869,6 +872,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliEmailRot:
                                         Control: Label@2.5.1
@@ -910,6 +914,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliTelefoneRot:
                                         Control: Label@2.5.1
@@ -951,6 +956,7 @@ Screens:
                                     Height: =24 + 4 + 120
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locCli))
                                   Children:
                                     - lblCliMoradaRot:
                                         Control: Label@2.5.1
@@ -1023,7 +1029,7 @@ Screens:
                                                     If(
                                                         r.resultado = "ok",
                                                         IfError(Refresh(Clientes), false);
-                                                        UpdateContext({locNovo: false, locCli: LookUp(Clientes, Cliente = GUID(r.id))});
+                                                        UpdateContext({locNovo: false, locCli: With({g: GUID(r.id)}, LookUp(Clientes, Cliente = g))});
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )

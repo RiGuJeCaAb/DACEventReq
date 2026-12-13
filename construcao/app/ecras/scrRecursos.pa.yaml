@@ -498,7 +498,7 @@ Screens:
                                           HoverColor: =Color.White
                                           HoverFill: =evVerdeEscuro
                                           OnSelect: |-
-                                            =UpdateContext({locRec: Blank(), locNovo: true, locMsg: ""}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locRec: Blank(), locNovo: true, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =10
@@ -516,7 +516,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 500, 92, 44)
+                                    Height: =If(Self.Width < 452, 92, 44)
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
@@ -532,7 +532,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Todos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Todos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Todos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locFiltro: "Todos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -542,7 +542,7 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Todos"
-                                          Width: =112
+                                          Width: =84
                                     - btnRecursoSepSalas:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -554,7 +554,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Salas", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Salas", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Salas", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locFiltro: "Salas", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -564,7 +564,7 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Salas"
-                                          Width: =112
+                                          Width: =84
                                     - btnRecursoSepEquip:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -576,7 +576,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Equipamentos", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Equipamentos", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Equipamentos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locFiltro: "Equipamentos", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -586,7 +586,7 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Equipamentos"
-                                          Width: =112
+                                          Width: =136
                                     - btnRecursoSepConsum:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -598,7 +598,7 @@ Screens:
                                           HoverColor: =If(locFiltro = "Consumíveis", Color.White, evTexto)
                                           HoverFill: =If(locFiltro = "Consumíveis", evVerdeEscuro, evSuperficie)
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Consumíveis", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locFiltro: "Consumíveis", locRec: Blank(), locNovo: false}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
                                           RadiusBottomLeft: =20
@@ -608,7 +608,7 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Consumíveis"
-                                          Width: =112
+                                          Width: =124
                               - txtRecursoPesquisa:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
@@ -649,7 +649,7 @@ Screens:
                                       ))
                                     LayoutMinHeight: =120
                                     OnSelect: |-
-                                      =UpdateContext({locRec: ThisItem, locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                      =UpdateContext({locRec: ThisItem, locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                     TabIndex: =0
                                     TemplateFill: =If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
@@ -760,7 +760,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
-                                    Text: =If(gblSessao.perfil = "Gestor", "Preenche os campos e grava. O tipo escolhe-se só ao criar.", "Só o Gestor cria e altera recursos. Aqui consultas os dados.")
+                                    Text: =If(gblSessao.perfil = "Gestor", If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))
                               - conRecursoCampoNome:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -770,6 +770,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locRec))
                                   Children:
                                     - lblRecursoNomeRot:
                                         Control: Label@2.5.1
@@ -812,6 +813,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locRec))
                                   Children:
                                     - lblRecursoCodigoRot:
                                         Control: Label@2.5.1
@@ -823,28 +825,16 @@ Screens:
                                           Height: =24
                                           Size: =evTamCorpo
                                           Text: ="Código da etiqueta"
-                                    - txtRecursoCodigo:
-                                        Control: Classic/TextInput@2.3.2
+                                    - lblRecursoCodigo:
+                                        Control: Label@2.5.1
                                         Properties:
-                                          AccessibleLabel: ="Código da etiqueta"
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locRec.'Código'
-                                          DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
+                                          Color: =If(locNovo, evTextoSuave, evTexto)
                                           FocusedBorderThickness: =2
                                           Height: =48
-                                          HintText: |-
-                                            ="Ex.: SL-0001"
-                                          HoverBorderColor: =evVerde
-                                          MaxLength: =20
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
                                           Size: =evTamCorpo
-                                          TabIndex: =0
+                                          Text: |-
+                                            =If(locNovo, "Atribuído ao criar: SL-, EQ- ou CN- e o número seguinte", locRec.'Código')
                               - conRecursoCampoTipo:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -854,6 +844,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locRec))
                                   Children:
                                     - lblRecursoTipoRot:
                                         Control: Label@2.5.1
@@ -894,7 +885,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
-                                    Visible: =drpRecursoTipo.Selected.Value = "Sala"
+                                    Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Sala")
                                   Children:
                                     - lblRecursoCapacidadeRot:
                                         Control: Label@2.5.1
@@ -936,7 +927,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
-                                    Visible: =drpRecursoTipo.Selected.Value = "Equipamento"
+                                    Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Equipamento")
                                   Children:
                                     - lblRecursoSerieRot:
                                         Control: Label@2.5.1
@@ -978,7 +969,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
-                                    Visible: =drpRecursoTipo.Selected.Value <> "Consumível"
+                                    Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value <> "Consumível")
                                   Children:
                                     - lblRecursoPrecoRot:
                                         Control: Label@2.5.1
@@ -1020,7 +1011,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
-                                    Visible: =drpRecursoTipo.Selected.Value = "Consumível"
+                                    Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
                                   Children:
                                     - lblRecursoStockRot:
                                         Control: Label@2.5.1
@@ -1062,7 +1053,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
-                                    Visible: =drpRecursoTipo.Selected.Value = "Consumível"
+                                    Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
                                   Children:
                                     - lblRecursoStockMinRot:
                                         Control: Label@2.5.1
@@ -1103,6 +1094,7 @@ Screens:
                                     Height: =24 + 4 + 48
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
+                                    Visible: =(locNovo || !IsBlank(locRec))
                                   Children:
                                     - lblRecursoEstadoRot:
                                         Control: Label@2.5.1
@@ -1164,18 +1156,17 @@ Screens:
                                             =If(
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                 Len(Trim(txtRecursoNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do recurso (pelo menos 2 carateres)."}),
-                                                !IsMatch(Trim(txtRecursoCodigo.Text), "\S{1,20}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o código da etiqueta, até 20 carateres e sem espaços (ex.: EQ-0003)."}),
                                                 drpRecursoTipo.Selected.Value = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a capacidade da sala em lugares (número inteiro)."}),
                                                 drpRecursoTipo.Selected.Value <> "Consumível" && !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço por hora é um número com até duas casas decimais (ex.: 25,50)."}),
                                                 drpRecursoTipo.Selected.Value = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\d{1,6}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\d{1,6}")), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica o stock e o stock mínimo em unidades (números inteiros)."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Recurso_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locRec.Recurso)), Trim(txtRecursoNome.Text), Upper(Trim(txtRecursoCodigo.Text)), Switch(drpRecursoTipo.Selected.Value, "Sala", "sala", "Equipamento", "equipamento", "consumivel"), Trim(txtRecursoCapacidade.Text), Trim(txtRecursoSerie.Text), Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo"), Substitute(Trim(txtRecursoPreco.Text), ",", "."), Trim(txtRecursoStock.Text), Trim(txtRecursoStockMin.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    {r: IfError(EvReq_Recurso_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locRec.Recurso)), Trim(txtRecursoNome.Text), "", Switch(drpRecursoTipo.Selected.Value, "Sala", "sala", "Equipamento", "equipamento", "consumivel"), Trim(txtRecursoCapacidade.Text), Trim(txtRecursoSerie.Text), Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo"), Substitute(Trim(txtRecursoPreco.Text), ",", "."), Trim(txtRecursoStock.Text), Trim(txtRecursoStockMin.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                     UpdateContext({locAOcupado: false});
                                                     If(
                                                         r.resultado = "ok",
                                                         IfError(Refresh(Recursos), false);
-                                                        UpdateContext({locNovo: false, locRec: LookUp(Recursos, Recurso = GUID(r.id))});
+                                                        UpdateContext({locNovo: false, locRec: With({g: GUID(r.id)}, LookUp(Recursos, Recurso = g))});
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )
@@ -1207,7 +1198,7 @@ Screens:
                                           HoverColor: =evTexto
                                           HoverFill: =evSuperficie
                                           OnSelect: |-
-                                            =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(txtRecursoCodigo); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                            =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           PressedColor: =evTexto
                                           PressedFill: =evSuperficie
                                           RadiusBottomLeft: =10

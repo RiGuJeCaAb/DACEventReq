@@ -477,7 +477,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 214))
+                              Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 36 + 44 + 80 + 40 + 2 * 12))
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -691,7 +691,7 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
                                                 Size: =evTamCorpo
-                                                Text: ="Lugares, pelo menos"
+                                                Text: ="Lugares (mínimo)"
                                           - txtDispCapacidade:
                                               Control: Classic/TextInput@2.3.2
                                               Properties:
@@ -735,8 +735,9 @@ Screens:
                                                     !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                                                     With(
                                                         {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                                                        ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                                                        ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
+                                                        UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
+                                                        ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
+                                                        ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
                                                         ClearCollect(
                                                             colDispOcupacoes,
                                                             ForAll(
@@ -744,7 +745,7 @@ Screens:
                                                                 {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
                                                             )
                                                         );
-                                                        UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locVer: true, locMsg: ""})
+                                                        UpdateContext({locVer: true})
                                                     )
                                                 )
                                             )
@@ -921,8 +922,9 @@ Screens:
                       !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                       With(
                           {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                          ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                          ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
+                          UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
+                          ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
+                          ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
                           ClearCollect(
                               colDispOcupacoes,
                               ForAll(
@@ -930,7 +932,7 @@ Screens:
                                   {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
                               )
                           );
-                          UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locVer: true, locMsg: ""})
+                          UpdateContext({locVer: true})
                       )
                   )
               ))

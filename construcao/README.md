@@ -198,7 +198,9 @@ Precisa das referências de ligação do 03 e para logo no início, sem mudar na
 1. muda o nome a mostrar da coluna Estado do Recurso para **Estado do recurso** e da Reserva para **Estado da reserva**, porque
    «Estado» colidia com a coluna Estado do sistema (statecode) e o Studio mostrava duas colunas com o mesmo nome;
 2. publica essas duas tabelas;
-3. cria e ativa `EvReq_Recurso_Guardar` e `EvReq_Cliente_Guardar`.
+3. cria e ativa `EvReq_Recurso_Guardar` e `EvReq_Cliente_Guardar`. O código da etiqueta de cada recurso é gerado pelo
+   fluxo ao criar: SL- para salas, EQ- para equipamentos, CN- para consumíveis, e o número seguinte ao maior que já existe com
+   esse prefixo (SL-0001, SL-0002…). Depois de criado, o código não muda.
 
 Correr outra vez não muda nada que já esteja certo.
 
@@ -215,8 +217,8 @@ Correr outra vez não muda nada que já esteja certo.
 
 | Teste | Passos | Esperado |
 |---|---|---|
-| A-T01 | Gestor cria uma sala com capacidade 40 e preço 25,50 | Aparece em Salas, com «40 lugares» e o preço 25,5 |
-| A-T02 | Gestor cria outro recurso com o mesmo código | Erro «Já existe outro recurso com este código» |
+| A-T01 | Gestor cria uma sala com capacidade 40 e preço 25,50 | Aparece em Salas com um código SL- automático, «40 lugares» e o preço 25,5 |
+| A-T02 | Gestor cria outra sala e um equipamento | A sala recebe o número seguinte (SL-…) e o equipamento começa em EQ-0001 |
 | A-T03 | Funcionário abre Recursos | Vê a lista e os dados, sem botões de criar nem guardar |
 | A-T04 | Funcionário cria um cliente externo com e-mail | Aparece em Externos |
 | A-T05 | Cliente com o NIF de outro cliente | Erro «Já existe outro cliente com este NIF» |
