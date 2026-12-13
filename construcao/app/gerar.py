@@ -1045,7 +1045,7 @@ def ecra_disponibilidade():
         '        With(\n'
         '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
         # o período vai primeiro para variáveis: o Studio só envia ao Dataverse comparações com valores já calculados
-        '            UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});\n'
+        '            UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});\n'
         "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, "
         f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'));\n"
         "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));\n"

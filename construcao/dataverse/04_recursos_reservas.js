@@ -141,13 +141,14 @@ const validarSessao = (iToken) => ({
 const QUEM_ID = `${QUEM}?['${c('utilizadorid')}']`;
 // Gravar uma linha nova ou alterar a que a app indicou. Cada ramo responde com o id e regista a atividade depois da resposta.
 // antesCriar: ações que correm antes de criar (por exemplo gerar o código); soCriar: campos que só se escrevem ao criar.
-const gravar = (conj, chave, idEntrada, campos, nomeTabela, textoOk, detalhe, runAfter, antesCriar = {}, soCriar = {}) => se({ equals: [`@empty(${idEntrada})`, true] }, runAfter, {
+// textoOk e detalhe podem ser texto ou função do ramo ('criado' ou 'alterado').
+const gravar = (conj, chave, idEntrada, campos, nomeTabela, textoOk, detalhe, runAfter, antesCriar = {}, soCriar = {}) => { const det = (o) => (typeof detalhe === 'function' ? detalhe(o) : detalhe); return se({ equals: [`@empty(${idEntrada})`, true] }, runAfter, {
   actions: {
     ...antesCriar,
     Criar: criar(conj, { ...campos, ...soCriar }, Object.keys(antesCriar).length ? { [Object.keys(antesCriar).pop()]: ['Succeeded'] } : {}),
     Responder_criado: responder({ resultado: 'ok', mensagem: textoOk('criado'), id: `@{outputs('Criar')?['body/${c(chave)}']}` }, { Criar: ['Succeeded'] }),
     ...depoisDaResposta('criado', { Responder_criado: ['Succeeded'] }, {
-      Atividade_criado: atividade(`${nomeTabela} criado`, nomeTabela, `@{outputs('Criar')?['body/${c(chave)}']}`, detalhe, QUEM_ID, {}),
+      Atividade_criado: atividade(`${nomeTabela} criado`, nomeTabela, `@{outputs('Criar')?['body/${c(chave)}']}`, det('criado'), QUEM_ID, {}),
     }),
   },
 }, {
@@ -155,10 +156,10 @@ const gravar = (conj, chave, idEntrada, campos, nomeTabela, textoOk, detalhe, ru
     Alterar: atualizar(conj, `@${idEntrada}`, campos),
     Responder_alterado: responder({ resultado: 'ok', mensagem: textoOk('alterado'), id: `@{${idEntrada}}` }, { Alterar: ['Succeeded'] }),
     ...depoisDaResposta('alterado', { Responder_alterado: ['Succeeded'] }, {
-      Atividade_alterado: atividade(`${nomeTabela} alterado`, nomeTabela, `@{${idEntrada}}`, detalhe, QUEM_ID, {}),
+      Atividade_alterado: atividade(`${nomeTabela} alterado`, nomeTabela, `@{${idEntrada}}`, det('alterado'), QUEM_ID, {}),
     }),
   },
-});
+}); };
 // Outra linha (que não a que se está a alterar) já tem este valor numa coluna única
 const repetido = (procurar, chave, idEntrada) => ({ and: [
   { greater: [`@length(outputs('${procurar}')?['body/value'])`, 0] },
@@ -209,15 +210,17 @@ const recursoGuardar = {
       },
       Gravar: gravar(REC, 'recursoid', LIMPA(1), {
         [c('nome')]: `@{${LIMPA(2)}}`,
-        [c('tipo')]: `@${valorDe(TIPO_RECURSO, R_TIPO)}`, [c('estado')]: `@${valorDe(ESTADO_RECURSO, R_ESTADO)}`,
+        [c('estado')]: `@${valorDe(ESTADO_RECURSO, R_ESTADO)}`,
         // Só se grava o que faz sentido para o tipo: o resto fica vazio
         [c('capacidade')]: ouNulo(`and(equals(${R_TIPO},'sala'),not(empty(${LIMPA(5)})))`, INTEIRO(5)),
         [c('numeroserie')]: ouNulo(`and(equals(${R_TIPO},'equipamento'),not(empty(${LIMPA(6)})))`, LIMPA(6)),
         [c('precohora')]: ouNulo(`and(not(equals(${R_TIPO},'consumivel')),not(empty(${LIMPA(8)})))`, DECIMAL(8)),
         [c('stock')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(9)})))`, INTEIRO(9)),
         [c('stockminimo')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(10)})))`, INTEIRO(10)),
-      }, 'Recurso', (o) => (o === 'criado' ? `Recurso criado com o código @{outputs('Criar')?['body/${c('codigo')}']}.` : `Recurso @{${LIMPA(2)}} alterado.`), `@{${LIMPA(2)}}`,
-        { Validar: ['Succeeded'] }, gerarCodigo, { [c('codigo')]: NOVO_CODIGO }),
+      }, 'Recurso', (o) => (o === 'criado' ? `Recurso criado com o código ${NOVO_CODIGO}.` : `Recurso @{${LIMPA(2)}} alterado.`),
+        (o) => (o === 'criado' ? `${NOVO_CODIGO} · @{${LIMPA(2)}}` : `@{${LIMPA(2)}}`),
+        // O tipo e o código só se gravam ao criar: o prefixo do código tem de corresponder sempre ao tipo
+        { Validar: ['Succeeded'] }, gerarCodigo, { [c('codigo')]: NOVO_CODIGO, [c('tipo')]: `@${valorDe(TIPO_RECURSO, R_TIPO)}` }),
     }),
     ...erroTecnico('Não foi possível gravar o recurso. Confirma que ainda existe e tenta de novo. Se estavas a criar, outra pessoa pode ter criado um recurso do mesmo tipo ao mesmo tempo: tenta outra vez.'),
   },

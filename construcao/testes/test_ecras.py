@@ -307,6 +307,13 @@ def test_codigo_do_recurso_gerado_so_ao_criar():
     criar = a['actions']
     assert list(criar)[:3] == ['Listar_codigos', 'Numeros', 'Criar']
     assert "formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000')" in criar['Criar']['inputs']['parameters']['item/gev_codigo']
+    assert criar['Criar']['runAfter'] == {'Numeros': ['Succeeded']}
+    assert criar['Numeros']['runAfter'] == {'Listar_codigos': ['Succeeded']}
     assert 'gev_codigo' not in json.dumps(a['else'])
+    # o tipo também só se grava ao criar, para o prefixo do código corresponder sempre ao tipo
+    assert 'item/gev_tipo' in criar['Criar']['inputs']['parameters']
+    assert 'gev_tipo' not in json.dumps(a['else']['actions']['Alterar'])
+    # a mensagem e a atividade levam o código calculado (a resposta de Criar não é usada para isso)
+    assert "body('Numeros')" in json.dumps(criar['Responder_criado'])
     texto = open(os.path.join(ECRAS, 'scrRecursos.pa.yaml'), encoding='utf-8').read()
     assert 'txtRecursoCodigo' not in texto
