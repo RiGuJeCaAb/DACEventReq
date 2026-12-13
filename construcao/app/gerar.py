@@ -671,7 +671,7 @@ def ecra_utilizadores():
         ctl('recUtilGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     lista_painel = caixa('conUtilLista', {
-        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=12',
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', **altura_empilhado(600), 'LayoutGap': '=12',
         'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
@@ -697,7 +697,7 @@ def ecra_utilizadores():
         ], 'Horizontal')
 
     detalhe = caixa('conUtilDetalhe', {
-        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', **altura_empilhado(760), 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
         'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=20', 'PaddingRight': '=20', 'PaddingTop': '=16',
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
@@ -833,11 +833,19 @@ def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
 
 
 def painel_branco(nome, props, filhos):
-    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
+    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
          'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
          'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
     p.update(props)
+    p.update(altura_empilhado(p.pop('altura', 560)))
     return caixa(nome, p, filhos)
+
+
+def altura_empilhado(altura):
+    """Lista e detalhe lado a lado repartem a largura. Empilhados (ecrã estreito), as duas porções repartiam a altura do ecrã
+    e a lista ficava sem espaço para linhas: passam a ter altura própria e o contentor de fora faz scroll."""
+    estreito = 'Parent.Width < 2 * 320 + 16 + 32'
+    return {'FillPortions': f'=If({estreito}, 0, 1)', 'Height': f'=If({estreito}, {altura}, Parent.Height - 32)'}
 
 
 def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
@@ -954,7 +962,7 @@ def ecra_recursos():
         'Substitute(Trim(txtRecursoPreco.Text), ",", ".")', 'Trim(txtRecursoStock.Text)', 'Trim(txtRecursoStockMin.Text)',
     ]
     guardar = guardar_registo('EvReq_Recurso_Guardar', argumentos, validacoes, 'Recursos', 'locRec', 'Recurso', colunas)
-    detalhe = painel_branco('conRecursoDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    detalhe = painel_branco('conRecursoDetalhe', {'altura': 900, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblRecursoDetTitulo', '=If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblRecursoDetSub', f'=If({gestor}, If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
@@ -1026,7 +1034,7 @@ def ecra_clientes():
     argumentos = ['If(locNovo, "", Text(locCli.Cliente))', 'Trim(txtCliNome.Text)', f'Upper({nif})', 'Lower(drpCliTipo.Selected.Value)',
                   'Lower(Trim(txtCliEmail.Text))', 'Trim(txtCliTelefone.Text)', 'Trim(txtCliMorada.Text)']
     guardar = guardar_registo('EvReq_Cliente_Guardar', argumentos, validacoes, 'Clientes', 'locCli', 'Cliente', colunas)
-    detalhe = painel_branco('conCliDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    detalhe = painel_branco('conCliDetalhe', {'altura': 820, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblCliDetTitulo', '=If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblCliDetSub', '="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),

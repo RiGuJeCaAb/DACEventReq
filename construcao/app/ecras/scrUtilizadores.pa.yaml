@@ -450,7 +450,8 @@ Screens:
                               BorderThickness: =1
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
-                              FillPortions: =1
+                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
+                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 600, Parent.Height - 32)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
@@ -713,7 +714,8 @@ Screens:
                               BorderThickness: =1
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
-                              FillPortions: =1
+                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
+                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 760, Parent.Height - 32)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
                               LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
