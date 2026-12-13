@@ -735,8 +735,8 @@ Screens:
                                                     !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                                                     With(
                                                         {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                                                        ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'), Reserva, 'Número'));
-                                                        ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));
+                                                        ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
+                                                        ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
                                                         ClearCollect(
                                                             colDispOcupacoes,
                                                             ForAll(
@@ -921,8 +921,8 @@ Screens:
                       !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                       With(
                           {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                          ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'), Reserva, 'Número'));
-                          ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));
+                          ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
+                          ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));
                           ClearCollect(
                               colDispOcupacoes,
                               ForAll(

@@ -227,4 +227,4 @@ Correr outra vez não muda nada que já esteja certo.
 
 A disponibilidade com reservas só se testa a sério na entrega B, quando houver reservas.
 
-Limite conhecido: as listas de Recursos e Clientes mostram no máximo 500 registos (o limite de linhas não delegáveis do Power Apps), porque passam por `ShowColumns` para garantir que o detalhe recebe todas as colunas. Chega para o trabalho.
+No teste A-T01, escolhe depois um equipamento com preço e confirma que o detalhe mostra o preço e o n.º de série. Se aparecerem vazios, avisa antes de gravar.

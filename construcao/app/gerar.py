@@ -855,7 +855,7 @@ def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave, colunas):
         '        If(\n'
         '            r.resultado = "ok",\n'
         f'            IfError(Refresh({tabela}), false);\n'
-        f'            UpdateContext({{locNovo: false, {var}: First(ShowColumns(Filter({tabela}, {chave} = GUID(r.id)), {colunas}))}});\n'
+        f'            UpdateContext({{locNovo: false, {var}: LookUp({tabela}, {chave} = GUID(r.id))}});\n'
         f'            {OK % "r.mensagem"},\n'
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
@@ -880,13 +880,13 @@ def ecra_recursos():
     procura = "StartsWith(Nome, txtRecursoPesquisa.Text) || StartsWith('Código', txtRecursoPesquisa.Text)"
     filtro = lambda t: f'Filter(Recursos, Tipo = {T}.{t}, {procura})'
     # Só lê a tabela com sessão da equipa (no editor gblSessao está vazio e a lista fica vazia, o resto do ecrã vê-se)
-    # ShowColumns: o detalhe lê colunas que a galeria não mostra, e a seleção explícita de colunas podia não as trazer
+    # Sem ShowColumns: no Studio, ThisItem deixava de reconhecer as colunas (Recurso, Nome…). O ecrã Utilizadores usa o mesmo padrão sem ele.
     colunas = "Recurso, Nome, 'Código', Tipo, Capacidade, 'N.º de série', 'Estado do recurso', 'Preço por hora (€)', Stock, 'Stock mínimo'"
-    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
+    itens = (f'=If({EQUIPA}, Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Salas", {filtro("Sala")},\n'
              f'        "Equipamentos", {filtro("Equipamento")},\n'
              f"        \"Consumíveis\", {filtro(chr(39) + 'Consumível' + chr(39))},\n"
-             f'        Filter(Recursos, {procura})\n    ),\n    Nome\n), {colunas}))')
+             f'        Filter(Recursos, {procura})\n    ),\n    Nome\n))')
     baixo = f"(ThisItem.Tipo = {T}.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo')"
     estado_txt = f"=If({baixo}, \"Stock baixo\", Text(ThisItem.'Estado do recurso'))"
     estado_fundo = f"=If({baixo}, evTerraFundo, Switch(ThisItem.'Estado do recurso', {E}.'Disponível', evVerdeFundo, {E}.'Em manutenção', evTerraFundo, evSuperficie))"
@@ -968,10 +968,10 @@ def ecra_clientes():
     T = "'Tipo (Clientes)'"
     procura = 'StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)'
     colunas = "Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'"
-    itens = (f'=If({EQUIPA}, ShowColumns(Sort(\n    Switch(\n        locFiltro,\n'
+    itens = (f'=If({EQUIPA}, Sort(\n    Switch(\n        locFiltro,\n'
              f'        "Internos", Filter(Clientes, Tipo = {T}.Interno, {procura}),\n'
              f'        "Externos", Filter(Clientes, Tipo = {T}.Externo, {procura}),\n'
-             f'        Filter(Clientes, {procura})\n    ),\n    Nome\n), {colunas}))')
+             f'        Filter(Clientes, {procura})\n    ),\n    Nome\n))')
     entradas = ['txtCliNome', 'txtCliNif', 'drpCliTipo', 'txtCliEmail', 'txtCliTelefone', 'txtCliMorada']
     limpar = '; '.join(f'Reset({n})' for n in entradas)
     info = "=\"NIF \" & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), \"\", \"  ·  \" & ThisItem.'E-mail')"
@@ -1042,9 +1042,9 @@ def ecra_disponibilidade():
         f'        !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\\d{{1,5}}"), {ERRO % (chr(34) + "A capacidade mínima é um número de lugares." + chr(34))},\n'
         '        With(\n'
         '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
-        "            ClearCollect(colDispReservas, ShowColumns(Filter(Reservas, 'Início' < pFim, Fim > pIni, "
-        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'), Reserva, 'Número'));\n"
-        "            ClearCollect(colDispLinhas, ShowColumns(Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni), Reserva, Recurso, 'Início', Fim));\n"
+        "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, "
+        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'));\n"
+        "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));\n"
         '            ClearCollect(\n'
         '                colDispOcupacoes,\n'
         '                ForAll(\n'
