@@ -614,7 +614,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
                                     Items: |-
-                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], ShowColumns(Sort(
+                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
                                           Switch(
                                               locFiltro,
                                               "Internos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Interno, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
@@ -622,7 +622,7 @@ Screens:
                                               Filter(Clientes, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text))
                                           ),
                                           Nome
-                                      ), Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'))
+                                      ))
                                     LayoutMinHeight: =120
                                     OnSelect: |-
                                       =UpdateContext({locCli: ThisItem, locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
@@ -1023,7 +1023,7 @@ Screens:
                                                     If(
                                                         r.resultado = "ok",
                                                         IfError(Refresh(Clientes), false);
-                                                        UpdateContext({locNovo: false, locCli: First(ShowColumns(Filter(Clientes, Cliente = GUID(r.id)), Cliente, Nome, NIF, Tipo, 'E-mail', Telefone, 'Morada de faturação'))});
+                                                        UpdateContext({locNovo: false, locCli: LookUp(Clientes, Cliente = GUID(r.id))});
                                                         UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                         UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )
