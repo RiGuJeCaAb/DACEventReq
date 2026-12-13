@@ -10,6 +10,8 @@
 // Fluxos (gatilho Power Apps V2; respondem todos com resultado, mensagem e id):
 //   EvReq_Recurso_Guardar   o Gestor cria ou altera um recurso (sala, equipamento ou consumível)          RF15
 //   EvReq_Cliente_Guardar   o Funcionário ou o Gestor cria ou altera um cliente                            RF15
+//   EvReq_Reserva_Criar     o Funcionário ou o Gestor regista uma reserva Por validar, com conflitos       RF05 RF06
+//   EvReq_Reserva_Decidir   o Gestor valida ou rejeita, o Funcionário ou o Gestor cancela, e-mail ao cliente RF07 RF11
 // O perfil de quem grava vem sempre da sessão no Dataverse, nunca da app. Os números chegam como texto no formato invariante
 // (ponto decimal) e o fluxo volta a validá-los.
 
@@ -39,15 +41,21 @@ const SES = await conjunto('Sessao');
 const ATI = await conjunto('Atividade');
 const CLI = await conjunto('Cliente');
 const REC = await conjunto('Recurso');
+const RES = await conjunto('Reserva');
+const LIN = await conjunto('LinhaReserva');
 const PERFIL = { cliente: OPC, funcionario: OPC + 1, gestor: OPC + 2 };
 const CONTA = { ativa: OPC + 1 };
 // Escolhas das tabelas Recurso e Cliente, pela ordem do 01_modelo.js
 const TIPO_RECURSO = { sala: OPC, equipamento: OPC + 1, consumivel: OPC + 2 };
 const ESTADO_RECURSO = { disponivel: OPC, manutencao: OPC + 1, inativo: OPC + 2 };
 const TIPO_CLIENTE = { interno: OPC, externo: OPC + 1 };
+// Escolhas da tabela Reserva, pela ordem do 01_modelo.js. A app nunca escolhe a origem «Área do cliente» (chega com os ficheiros).
+const TIPO_PEDIDO = { sala: OPC, equipamento: OPC + 1 };
+const ORIGEM = { email: OPC, telefone: OPC + 1, presencial: OPC + 2 };
+const ESTADO_RESERVA = { porvalidar: OPC, confirmada: OPC + 1, emuso: OPC + 2, concluida: OPC + 3, faturada: OPC + 4, rejeitada: OPC + 5, cancelada: OPC + 6 };
 
 // 1 · Referências de ligação (criadas pelo 03). Confirma-se antes de mudar qualquer coisa -------------------------------
-const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' } };
+const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, ol: { nome: c('DACEventReqOutlook'), api: 'shared_office365' } };
 for (const r of Object.values(REFS)) {
   const ex = (await get(`connectionreferences?$select=connectionreferenceid&$filter=connectionreferencelogicalname eq '${r.nome}'`)).value[0];
   if (!ex) throw new Error(`Falta a referência de ligação ${r.nome}: corre primeiro o 03_fluxos.js.`);
@@ -267,10 +275,258 @@ const clienteGuardar = {
   },
 };
 
-// 6 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------------
+// 6 · Peças comuns das reservas ----------------------------------------------------------------------------------------------
+// Ocupam o recurso as reservas Por validar, Confirmadas e Em uso (decisão de 12/12). A verificação repete-se ao validar.
+const RES_ATIVAS = `(${c('estado')} eq ${ESTADO_RESERVA.porvalidar} or ${c('estado')} eq ${ESTADO_RESERVA.confirmada} or ${c('estado')} eq ${ESTADO_RESERVA.emuso})`;
+const nomeEstadoReserva = (e) => [
+  ['porvalidar', 'Por validar'], ['confirmada', 'Confirmada'], ['emuso', 'Em uso'], ['concluida', 'Concluída'], ['faturada', 'Faturada'], ['rejeitada', 'Rejeitada'],
+].reduceRight((resto, [k, rot]) => `if(equals(${e},${ESTADO_RESERVA[k]}),'${rot}',${resto})`, "'Cancelada'");
+// Texto para e-mails em HTML: sem <, > nem & por escapar
+const html = (e) => `replace(replace(replace(string(${e}),'&','&amp;'),'<','&lt;'),'>','&gt;')`;
+const horaPT = (e) => `convertFromUtc(${e},'GMT Standard Time','dd/MM/yyyy HH:mm')`;
+const enviarEmail = (nome, para, assunto, corpo, runAfter) => ({
+  runAfter, type: 'OpenApiConnection',
+  inputs: { host: host('ol', 'SendEmailV2'), parameters: { 'emailMessage/To': para, 'emailMessage/Subject': assunto, 'emailMessage/Body': corpo, 'emailMessage/Importance': 'Normal' }, authentication: AUTH },
+});
+const variavel = (nome, tipo, valor, runAfter) => ({ runAfter, type: 'InitializeVariable', inputs: { variables: [{ name: nome, type: tipo, value: valor }] } });
+const juntar = (nome, valor, runAfter = {}) => ({ runAfter, type: 'AppendToArrayVariable', inputs: { name: nome, value: valor } });
+const filtrar = (de, onde, runAfter) => ({ runAfter, type: 'Query', inputs: { from: de, where: onde } });
+const escolher = (de, sel, runAfter) => ({ runAfter, type: 'Select', inputs: { from: de, select: sel } });
+// As variáveis só se iniciam no nível de topo do fluxo: o Tentar corre depois delas
+const comVariaveis = (vars, actions) => {
+  const nomes = Object.keys(vars);
+  const iniciar = Object.fromEntries(nomes.map((n, i) => [n, { ...vars[n], runAfter: i ? { [nomes[i - 1]]: ['Succeeded'] } : {} }]));
+  return { ...iniciar, Tentar: { runAfter: { [nomes[nomes.length - 1]]: ['Succeeded'] }, type: 'Scope', actions } };
+};
+// Um recurso numa linha: o problema que impede a reserva, ou texto vazio. Serve ao criar e ao validar.
+//   r: a linha do recurso lida no Dataverse; q: quantidade já em inteiro; conflito: Query das linhas de reservas ativas que se
+//   cruzam; numero: Query da reserva em conflito (para dizer qual é).
+const problemaLinha = (r, q, conflito, numero, comQuantidade) => {
+  const nomeR = `${r}?['${c('nome')}']`;
+  const consumivel = `equals(${r}?['${c('tipo')}'],${TIPO_RECURSO.consumivel})`;
+  const stock = `coalesce(${r}?['${c('stock')}'],0)`;
+  return `@if(not(equals(${r}?['${c('estado')}'],${ESTADO_RECURSO.disponivel})),concat(${nomeR},' não está disponível (em manutenção ou inativo)'),`
+    + (comQuantidade ? `if(less(${q},1),concat(${nomeR},': a quantidade é um número inteiro, 1 ou mais'),if(and(not(${consumivel}),not(equals(${q},1))),concat(${nomeR},': salas e equipamentos reservam-se à unidade'),` : '')
+    + `if(and(${consumivel},greater(${q},${stock})),concat(${nomeR},': só há ',string(${stock}),' em stock'),`
+    + `if(and(not(${consumivel}),greater(length(body('${conflito}')),0)),concat(${nomeR},' já está reservado nesse período (',coalesce(first(body('${numero}'))?['${c('numero')}'],'outra reserva'),')'),''))`
+    + (comQuantidade ? '))' : '') + ')';
+};
+
+// 7 · EvReq_Reserva_Criar (Funcionário e Gestor) ----------------------------------------------------------------------------
+// Entradas: 0 Token, 1 ClienteId, 2 Origem, 3 Inicio, 4 Fim, 5 Linhas, 6 Observacoes
+// Linhas: JSON [{"recurso":"GUID","quantidade":1}], até 20. Todas as linhas ficam com o intervalo da reserva, por isso a
+// Disponibilidade (que lê o intervalo das linhas) e o filtro das reservas (que lê o da reserva) dizem sempre o mesmo.
+// O tipo de pedido sai dos recursos: com pelo menos uma sala é «Reserva de sala», senão «Requisição de equipamento».
+const ORIG = `replace(toLower(${LIMPA(2)}),'-','')`;
+const ISO = (i) => `formatDateTime(${LIMPA(i)},'yyyy-MM-ddTHH:mm:ssZ')`;
+const HORAS = `div(float(sub(ticks(${LIMPA(4)}),ticks(${LIMPA(3)}))),36000000000)`;
+const LR = "items('Validar_linhas')";
+const RR = "outputs('Ler_recurso')?['body']";
+const Q_TXT = `string(coalesce(${LR}?['quantidade'],''))`;
+const Q = `int(if(isInt(${Q_TXT}),${Q_TXT},'0'))`;
+const CONSUMIVEL_R = `equals(${RR}?['${c('tipo')}'],${TIPO_RECURSO.consumivel})`;
+const CLIENTE_R = "outputs('Ler_cliente')?['body']";
+const NUMERO_NOVO = `outputs('Criar_reserva')?['body/${c('numero')}']`;
+const reservaCriar = {
+  gatilho: gatilhoApp([
+    ['Token', 'Testemunho de sessão'], ['ClienteId', 'GUID do cliente'], ['Origem', 'email, telefone ou presencial'],
+    ['Inicio', 'Início em UTC, ISO 8601'], ['Fim', 'Fim em UTC, ISO 8601'],
+    ['Linhas', 'JSON: lista de {recurso: GUID, quantidade: inteiro}, de 1 a 20'], ['Observacoes', 'Até 4000 carateres, ou vazio'],
+  ]),
+  acoes: {
+    ...comVariaveis({
+      Iniciar_erros: variavel('erros', 'array', []),
+      Iniciar_linhas: variavel('linhas', 'array', []),
+      Iniciar_tipos: variavel('tipos', 'array', []),
+      Iniciar_valor: variavel('valor', 'float', 0),
+    }, {
+      ...validarSessao(0),
+      So_equipa: se({ not: { contains: [`@createArray(${PERFIL.funcionario},${PERFIL.gestor})`, `@${QUEM}?['${c('perfil')}']`] } }, { Quem_inativo: ['Succeeded'] }, recusar('Só o Funcionário e o Gestor registam reservas.', 'so_equipa')),
+      // Datas ou JSON inválidos fazem falhar estes dois passos e o fluxo responde com o erro técnico
+      Ler_periodo: { runAfter: { So_equipa: ['Succeeded'] }, type: 'Compose', inputs: `@createArray(ticks(${LIMPA(3)}),ticks(${LIMPA(4)}))` },
+      Ler_linhas_pedidas: { runAfter: { Ler_periodo: ['Succeeded'] }, type: 'Compose', inputs: `@json(if(empty(${LIMPA(5)}),'[]',${LIMPA(5)}))` },
+      Ids_pedidos: escolher("@outputs('Ler_linhas_pedidas')", "@toLower(string(item()?['recurso']))", { Ler_linhas_pedidas: ['Succeeded'] }),
+      Validar: {
+        runAfter: { Ids_pedidos: ['Succeeded'] }, type: 'Switch',
+        expression: `@if(empty(${LIMPA(1)}),'cliente',if(not(contains(createArray('email','telefone','presencial'),${ORIG})),'origem',if(or(less(length(body('Ids_pedidos')),1),greater(length(body('Ids_pedidos')),20)),'linhas',if(lessOrEquals(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),'periodo',if(less(ticks(${LIMPA(3)}),ticks(addMinutes(utcNow(),-5))),'passado',if(greater(sub(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),mul(31,864000000000)),'longo',if(less(length(union(body('Ids_pedidos'),body('Ids_pedidos'))),length(body('Ids_pedidos'))),'repetido',if(greater(length(${LIMPA(6)}),4000),'obs','ok'))))))))`,
+        cases: {
+          cliente: { case: 'cliente', ...recusar('Escolhe o cliente.', 'cliente') },
+          origem: { case: 'origem', ...recusar('Escolhe a origem do pedido: e-mail, telefone ou presencial.', 'origem') },
+          linhas: { case: 'linhas', ...recusar('Junta entre 1 e 20 recursos à reserva.', 'linhas') },
+          periodo: { case: 'periodo', ...recusar('O fim tem de ser depois do início.', 'periodo') },
+          passado: { case: 'passado', ...recusar('O início já passou: escolhe outra hora ou outro dia.', 'passado') },
+          longo: { case: 'longo', ...recusar('Uma reserva dura no máximo 31 dias.', 'longo') },
+          repetido: { case: 'repetido', ...recusar('O mesmo recurso aparece duas vezes na reserva.', 'repetido') },
+          obs: { case: 'obs', ...recusar('As observações têm no máximo 4000 carateres.', 'obs') },
+        },
+        default: { actions: {} },
+      },
+      Ler_cliente: dv('GetItem', { entityName: CLI, recordId: `@{${LIMPA(1)}}`, $select: `${c('clienteid')},${c('nome')}` }, { Validar: ['Succeeded'] }),
+      Listar_ativas: dv('ListRecords', { entityName: RES, $select: `${c('reservaid')},${c('numero')}`, $filter: `${RES_ATIVAS} and ${c('inicio')} lt @{${ISO(4)}} and ${c('fim')} gt @{${ISO(3)}}` }, { Ler_cliente: ['Succeeded'] }),
+      Ids_ativas: escolher("@outputs('Listar_ativas')?['body/value']", `@item()?['${c('reservaid')}']`, { Listar_ativas: ['Succeeded'] }),
+      // Um recurso de cada vez (as variáveis não aguentam passagens em paralelo)
+      Validar_linhas: {
+        runAfter: { Ids_ativas: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_linhas_pedidas')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+        actions: {
+          Ler_recurso: dv('GetItem', { entityName: REC, recordId: `@{${LR}?['recurso']}`, $select: ['recursoid', 'nome', 'tipo', 'estado', 'stock', 'precohora'].map(c).join(',') }),
+          Listar_sobrepostas: dv('ListRecords', { entityName: LIN, $select: `_${c('reserva')}_value`, $filter: `_${c('recurso')}_value eq @{${RR}?['${c('recursoid')}']} and ${c('inicio')} lt @{${ISO(4)}} and ${c('fim')} gt @{${ISO(3)}}` }, { Ler_recurso: ['Succeeded'] }),
+          Em_conflito: filtrar("@outputs('Listar_sobrepostas')?['body/value']", `@contains(body('Ids_ativas'),item()?['_${c('reserva')}_value'])`, { Listar_sobrepostas: ['Succeeded'] }),
+          Reserva_em_conflito: filtrar("@outputs('Listar_ativas')?['body/value']", `@equals(item()?['${c('reservaid')}'],first(body('Em_conflito'))?['_${c('reserva')}_value'])`, { Em_conflito: ['Succeeded'] }),
+          Problema_linha: { runAfter: { Reserva_em_conflito: ['Succeeded'] }, type: 'Compose', inputs: problemaLinha(RR, Q, 'Em_conflito', 'Reserva_em_conflito', true) },
+          Linha_com_problema: se({ not: { equals: ["@empty(outputs('Problema_linha'))", true] } }, { Problema_linha: ['Succeeded'] },
+            { actions: { Juntar_erro: juntar('erros', "@{outputs('Problema_linha')}") } },
+            { actions: {
+              Juntar_linha: juntar('linhas', { recurso: `@{${RR}?['${c('recursoid')}']}`, nome: `@{${RR}?['${c('nome')}']}`, quantidade: `@${Q}`, consumivel: `@${CONSUMIVEL_R}` }),
+              Juntar_tipo: juntar('tipos', `@${RR}?['${c('tipo')}']`, { Juntar_linha: ['Succeeded'] }),
+              // Valor estimado: horas × preço por hora das salas e dos equipamentos; os consumíveis não têm preço
+              Somar_valor: { runAfter: { Juntar_tipo: ['Succeeded'] }, type: 'IncrementVariable', inputs: { name: 'valor', value: `@if(${CONSUMIVEL_R},0,mul(float(coalesce(${RR}?['${c('precohora')}'],0)),${HORAS}))` } },
+            } }),
+        },
+      },
+      Ha_erros: se({ greater: ["@length(variables('erros'))", 0] }, { Validar_linhas: ['Succeeded'] }, recusar("Não foi possível registar a reserva. @{join(variables('erros'),'; ')}.", 'erros')),
+      Criar_reserva: criar(RES, {
+        [`${PFX}_Cliente@odata.bind`]: `/${CLI}(@{${CLIENTE_R}?['${c('clienteid')}']})`,
+        [`${PFX}_RegistadaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})`,
+        [c('tipopedido')]: `@if(contains(variables('tipos'),${TIPO_RECURSO.sala}),${TIPO_PEDIDO.sala},${TIPO_PEDIDO.equipamento})`,
+        [c('origem')]: `@${valorDe(ORIGEM, ORIG)}`,
+        [c('inicio')]: `@{${ISO(3)}}`, [c('fim')]: `@{${ISO(4)}}`,
+        [c('estado')]: ESTADO_RESERVA.porvalidar,
+        [c('valorestimado')]: "@float(formatNumber(variables('valor'),'0.00','en-US'))",
+        [c('observacoes')]: ouNulo(`not(empty(${LIMPA(6)}))`, LIMPA(6)),
+      }, { Ha_erros: ['Succeeded'] }),
+      Criar_linhas: {
+        runAfter: { Criar_reserva: ['Succeeded'] }, type: 'Foreach', foreach: "@variables('linhas')",
+        actions: {
+          Criar_linha: criar(LIN, {
+            [c('nome')]: "@{if(items('Criar_linhas')?['consumivel'],concat(items('Criar_linhas')?['nome'],' (',string(items('Criar_linhas')?['quantidade']),')'),items('Criar_linhas')?['nome'])}",
+            [c('inicio')]: `@{${ISO(3)}}`, [c('fim')]: `@{${ISO(4)}}`,
+            [c('quantidade')]: "@items('Criar_linhas')?['quantidade']",
+            [`${PFX}_Reserva@odata.bind`]: `/${RES}(@{outputs('Criar_reserva')?['body/${c('reservaid')}']})`,
+            [`${PFX}_Recurso@odata.bind`]: `/${REC}(@{items('Criar_linhas')?['recurso']})`,
+          }),
+        },
+      },
+      // Se uma linha falha, a reserva sem linhas não fica: apaga-se (as linhas já criadas vão com ela, em cascata)
+      Apagar_reserva: dv('DeleteRecord', { entityName: RES, recordId: `@outputs('Criar_reserva')?['body/${c('reservaid')}']` }, { Criar_linhas: ['Failed', 'TimedOut'] }),
+      Responder_falha_linhas: responder({ resultado: 'erro', mensagem: 'Não foi possível gravar os recursos da reserva, por isso a reserva não ficou registada. Tenta de novo.' }, { Apagar_reserva: ['Succeeded', 'Failed', 'TimedOut'] }),
+      Terminar_falha_linhas: terminar({ Responder_falha_linhas: ['Succeeded'] }),
+      Responder_criada: responder({
+        resultado: 'ok', id: `@{outputs('Criar_reserva')?['body/${c('reservaid')}']}`,
+        mensagem: `Reserva @{${NUMERO_NOVO}} registada. Fica Por validar até o Gestor a confirmar. Valor estimado: @{formatNumber(variables('valor'),'N2','pt-PT')} €.`,
+      }, { Criar_linhas: ['Succeeded'] }),
+      ...depoisDaResposta('criada', { Responder_criada: ['Succeeded'] }, {
+        Atividade_criada: atividade('Reserva criada', 'Reserva', `@{${NUMERO_NOVO}}`,
+          `Cliente @{${CLIENTE_R}?['${c('nome')}']}. @{length(variables('linhas'))} recurso(s). De @{${ISO(3)}} a @{${ISO(4)}} (UTC).`, QUEM_ID, {}),
+      }),
+    }),
+    ...erroTecnico('Não foi possível registar a reserva. Confirma o dia, as horas e os recursos (um deles pode ter sido apagado) e tenta de novo.'),
+  },
+};
+
+// 8 · EvReq_Reserva_Decidir -------------------------------------------------------------------------------------------------
+// Entradas: 0 Token, 1 ReservaId, 2 Acao (validar, rejeitar, cancelar), 3 Motivo, 4 EstadoVisto
+// Validar e rejeitar: só o Gestor, e só Por validar (rejeitar pede motivo). Cancelar: o Gestor cancela Por validar ou
+// Confirmada; o Funcionário só a Por validar que ele próprio registou. EstadoVisto é o estado que a app mostrava (rótulo,
+// por exemplo «Por validar»): se a reserva mudou entretanto, recusa em vez de gravar por cima, como no EvReq_Conta_Decidir.
+// Ao validar, a verificação de conflitos repete-se com o estado de agora (outra reserva pode ter sido registada entretanto).
+const RV = "outputs('Ler_reserva')?['body']";
+const RV_ID = `${RV}?['${c('reservaid')}']`;
+const RV_NUM = `${RV}?['${c('numero')}']`;
+const RV_ESTADO = `${RV}?['${c('estado')}']`;
+const D_ACAO = `toLower(${LIMPA(2)})`;
+const D_MOTIVO = LIMPA(3);
+const D_VISTO = `toLower(${LIMPA(4)})`;
+const PERFIL_Q = `${QUEM}?['${c('perfil')}']`;
+const LD = "items('Rever_linhas')";
+const RD = "outputs('Ler_recurso_d')?['body']";
+const CLIENTE_D = "outputs('Ler_cliente_d')?['body']";
+const EMAIL_D = `coalesce(${CLIENTE_D}?['${c('email')}'],'')`;
+const reservaDecidir = {
+  gatilho: gatilhoApp([
+    ['Token', 'Testemunho de sessão'], ['ReservaId', 'GUID da reserva'], ['Acao', 'validar, rejeitar ou cancelar'],
+    ['Motivo', 'Obrigatório para rejeitar (3 a 2000 carateres)'], ['EstadoVisto', 'Estado que a app mostrava, por exemplo Por validar'],
+  ]),
+  acoes: {
+    ...comVariaveis({ Iniciar_erros_d: variavel('erros', 'array', []) }, {
+      ...validarSessao(0),
+      So_equipa: se({ not: { contains: [`@createArray(${PERFIL.funcionario},${PERFIL.gestor})`, `@${PERFIL_Q}`] } }, { Quem_inativo: ['Succeeded'] }, recusar('Só o Funcionário e o Gestor decidem reservas.', 'so_equipa')),
+      Ler_reserva: dv('GetItem', { entityName: RES, recordId: `@{${LIMPA(1)}}`, $select: [c('reservaid'), c('numero'), c('estado'), c('inicio'), c('fim'), `_${c('cliente')}_value`, `_${c('registadapor')}_value`].join(',') }, { So_equipa: ['Succeeded'] }),
+      Ler_linhas_reserva: dv('ListRecords', { entityName: LIN, $select: [c('nome'), c('quantidade'), c('inicio'), c('fim'), `_${c('recurso')}_value`].join(','), $filter: `_${c('reserva')}_value eq @{${RV_ID}}` }, { Ler_reserva: ['Succeeded'] }),
+      Validar: {
+        runAfter: { Ler_linhas_reserva: ['Succeeded'] }, type: 'Switch',
+        expression: `@if(not(contains(createArray('validar','rejeitar','cancelar'),${D_ACAO})),'acao',if(not(equals(${D_VISTO},toLower(${nomeEstadoReserva(RV_ESTADO)}))),'mudou',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${PERFIL_Q},${PERFIL.gestor}))),'so_gestor',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar}))),'nao_pendente',if(and(equals(${D_ACAO},'rejeitar'),less(length(${D_MOTIVO}),3)),'motivo',if(greater(length(${D_MOTIVO}),2000),'motivo_longo',if(and(equals(${D_ACAO},'cancelar'),not(contains(createArray(${ESTADO_RESERVA.porvalidar},${ESTADO_RESERVA.confirmada}),${RV_ESTADO}))),'nao_cancela',if(and(equals(${D_ACAO},'cancelar'),not(equals(${PERFIL_Q},${PERFIL.gestor})),or(not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar})),not(equals(toLower(coalesce(${RV}?['_${c('registadapor')}_value'],'')),toLower(${QUEM_ID}))))),'func_cancela',if(and(equals(${D_ACAO},'validar'),less(ticks(${RV}?['${c('inicio')}']),ticks(utcNow()))),'passou','ok')))))))))`,
+        cases: {
+          acao: { case: 'acao', ...recusar('Ação desconhecida.', 'acao') },
+          mudou: { case: 'mudou', ...recusar('Esta reserva mudou entretanto (outra pessoa decidiu-a). A lista foi atualizada: confirma o estado e decide de novo.', 'mudou') },
+          so_gestor: { case: 'so_gestor', ...recusar('Só o Gestor valida e rejeita reservas.', 'so_gestor') },
+          nao_pendente: { case: 'nao_pendente', ...recusar('Só uma reserva Por validar se valida ou rejeita.', 'nao_pendente') },
+          motivo: { case: 'motivo', ...recusar('Para rejeitar é preciso escrever o motivo (o cliente recebe-o por e-mail).', 'motivo') },
+          motivo_longo: { case: 'motivo_longo', ...recusar('O motivo tem no máximo 2000 carateres.', 'motivo_longo') },
+          nao_cancela: { case: 'nao_cancela', ...recusar('Só se cancela uma reserva Por validar ou Confirmada.', 'nao_cancela') },
+          func_cancela: { case: 'func_cancela', ...recusar('O Funcionário só cancela reservas Por validar que ele próprio registou. Pede ao Gestor.', 'func_cancela') },
+          passou: { case: 'passou', ...recusar('O início desta reserva já passou: rejeita-a ou cancela-a.', 'passou') },
+        },
+        default: { actions: {} },
+      },
+      Rever: se({ equals: [`@${D_ACAO}`, 'validar'] }, { Validar: ['Succeeded'] }, {
+        actions: {
+          Listar_ativas_d: dv('ListRecords', { entityName: RES, $select: `${c('reservaid')},${c('numero')}`, $filter: `${RES_ATIVAS} and ${c('reservaid')} ne @{${RV_ID}} and ${c('inicio')} lt @{${RV}?['${c('fim')}']} and ${c('fim')} gt @{${RV}?['${c('inicio')}']}` }),
+          Ids_ativas_d: escolher("@outputs('Listar_ativas_d')?['body/value']", `@item()?['${c('reservaid')}']`, { Listar_ativas_d: ['Succeeded'] }),
+          Rever_linhas: {
+            runAfter: { Ids_ativas_d: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_linhas_reserva')?['body/value']", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+            actions: {
+              Ler_recurso_d: dv('GetItem', { entityName: REC, recordId: `@{${LD}?['_${c('recurso')}_value']}`, $select: ['recursoid', 'nome', 'tipo', 'estado', 'stock'].map(c).join(',') }),
+              Listar_sobrepostas_d: dv('ListRecords', { entityName: LIN, $select: `_${c('reserva')}_value`, $filter: `_${c('recurso')}_value eq @{${RD}?['${c('recursoid')}']} and _${c('reserva')}_value ne @{${RV_ID}} and ${c('inicio')} lt @{${LD}?['${c('fim')}']} and ${c('fim')} gt @{${LD}?['${c('inicio')}']}` }, { Ler_recurso_d: ['Succeeded'] }),
+              Em_conflito_d: filtrar("@outputs('Listar_sobrepostas_d')?['body/value']", `@contains(body('Ids_ativas_d'),item()?['_${c('reserva')}_value'])`, { Listar_sobrepostas_d: ['Succeeded'] }),
+              Reserva_em_conflito_d: filtrar("@outputs('Listar_ativas_d')?['body/value']", `@equals(item()?['${c('reservaid')}'],first(body('Em_conflito_d'))?['_${c('reserva')}_value'])`, { Em_conflito_d: ['Succeeded'] }),
+              Problema_d: { runAfter: { Reserva_em_conflito_d: ['Succeeded'] }, type: 'Compose', inputs: problemaLinha(RD, `int(coalesce(${LD}?['${c('quantidade')}'],1))`, 'Em_conflito_d', 'Reserva_em_conflito_d', false) },
+              Linha_com_problema_d: se({ not: { equals: ["@empty(outputs('Problema_d'))", true] } }, { Problema_d: ['Succeeded'] }, { actions: { Juntar_erro_d: juntar('erros', "@{outputs('Problema_d')}") } }),
+            },
+          },
+          Ha_erros_d: se({ greater: ["@length(variables('erros'))", 0] }, { Rever_linhas: ['Succeeded'] }, recusar("Não é possível confirmar a reserva. @{join(variables('erros'),'; ')}.", 'erros_d')),
+        },
+      }),
+      Ler_cliente_d: dv('GetItem', { entityName: CLI, recordId: `@${RV}?['_${c('cliente')}_value']`, $select: `${c('clienteid')},${c('nome')},${c('email')}` }, { Rever: ['Succeeded'] }),
+      Aplicar: {
+        runAfter: { Ler_cliente_d: ['Succeeded'] }, type: 'Switch', expression: `@${D_ACAO}`,
+        cases: {
+          Validar_reserva: { case: 'validar', actions: { Gravar_validar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.confirmada, [`${PFX}_ValidadaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }) } },
+          Rejeitar_reserva: { case: 'rejeitar', actions: { Gravar_rejeitar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.rejeitada, [c('motivorejeicao')]: `@{${D_MOTIVO}}`, [`${PFX}_ValidadaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }) } },
+          Cancelar_reserva: { case: 'cancelar', actions: { Gravar_cancelar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.cancelada }) } },
+        },
+        default: { actions: {} },
+      },
+      Responder_ok: responder({
+        resultado: 'ok', id: `@{${RV_ID}}`,
+        mensagem: `Reserva @{${RV_NUM}} @{if(equals(${D_ACAO},'validar'),'confirmada',if(equals(${D_ACAO},'rejeitar'),'rejeitada','cancelada'))}.@{if(equals(${D_ACAO},'cancelar'),'',if(empty(${EMAIL_D}),' O cliente não tem e-mail: avisa-o por telefone.',' Segue um e-mail para o cliente.'))}`,
+      }, { Aplicar: ['Succeeded'] }),
+      ...depoisDaResposta('decidida', { Responder_ok: ['Succeeded'] }, {
+        Atividade_decidida: atividade(`Reserva: @{${D_ACAO}}`, 'Reserva', `@{${RV_NUM}}`, `Cliente @{${CLIENTE_D}?['${c('nome')}']}. Motivo: @{${D_MOTIVO}}`, QUEM_ID, {}),
+        Nomes_recursos: escolher("@outputs('Ler_linhas_reserva')?['body/value']", `@item()?['${c('nome')}']`, {}),
+        // RF11: e-mail ao cliente na confirmação e na rejeição, se o cliente tiver e-mail
+        Avisar_cliente: se({ and: [{ not: { equals: [`@${D_ACAO}`, 'cancelar'] } }, { not: { equals: [`@empty(${EMAIL_D})`, true] } }] }, { Nomes_recursos: ['Succeeded'] }, {
+          actions: {
+            Email_cliente: enviarEmail('cliente', `@{${EMAIL_D}}`, `DACEventReq: reserva @{${RV_NUM}} @{if(equals(${D_ACAO},'validar'),'confirmada','rejeitada')}`,
+              `<p>Olá, @{${html(`${CLIENTE_D}?['${c('nome')}']`)}}.</p>`
+              + `<p>A reserva <b>@{${RV_NUM}}</b> foi <b>@{if(equals(${D_ACAO},'validar'),'confirmada','rejeitada')}</b> pela GesEventos.</p>`
+              + `<p>Período: de @{${horaPT(`${RV}?['${c('inicio')}']`)}} a @{${horaPT(`${RV}?['${c('fim')}']`)}}</p>`
+              + `<p>Recursos: @{${html("join(body('Nomes_recursos'),', ')")}}</p>`
+              + `@{if(equals(${D_ACAO},'rejeitar'),concat('<p>Motivo: ',${html(D_MOTIVO)},'</p>'),'')}`
+              + '<p>Para qualquer dúvida, responde a este e-mail ou contacta a GesEventos.</p>', {}),
+          },
+        }),
+      }),
+    }),
+    ...erroTecnico('Não foi possível decidir a reserva. Confirma que ainda existe e tenta de novo.'),
+  },
+};
+
+// 9 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Recurso_Guardar', desc: 'DACEventReq · RF15. O Gestor cria ou altera um recurso. O perfil vem da sessão.', refs: { ...ref('dv') }, def: def(recursoGuardar) },
   { nome: 'EvReq_Cliente_Guardar', desc: 'DACEventReq · RF15. O Funcionário ou o Gestor cria ou altera um cliente. O perfil vem da sessão.', refs: { ...ref('dv') }, def: def(clienteGuardar) },
+  { nome: 'EvReq_Reserva_Criar', desc: 'DACEventReq · RF05 e RF06. O Funcionário ou o Gestor regista uma reserva Por validar, com verificação de conflitos e valor estimado.', refs: { ...ref('dv') }, def: def(reservaCriar) },
+  { nome: 'EvReq_Reserva_Decidir', desc: 'DACEventReq · RF07 e RF11. O Gestor valida ou rejeita (com e-mail ao cliente); o Funcionário ou o Gestor cancela.', refs: { ...ref('dv'), ...ref('ol') }, def: def(reservaDecidir) },
 ];
 const ids = {};
 for (const f of FLUXOS) {

@@ -357,3 +357,58 @@ def test_dicas_dos_campos_cabem_num_telemovel():
             continue
         dica = re.findall(r'"([^"]*)"', str(p.get('HintText', '')))
         assert all(len(d) <= 26 for d in dica), f'{nome}: dica longa demais ({dica})'
+
+
+def test_reserva_criar_valida_tudo_antes_de_gravar():
+    """As variáveis ficam fora do Tentar (o Power Automate só aceita InitializeVariable no topo), os laços com variáveis
+    correm um de cada vez, e se uma linha falhar a reserva é apagada antes de responder."""
+    d = json.load(open(os.path.join(SAIDA_FLUXOS, 'EvReq_Reserva_Criar.json'), encoding='utf-8'))['properties']['definition']['actions']
+    assert all(d[k]['type'] == 'InitializeVariable' for k in d if k.startswith('Iniciar_'))
+    assert d['Tentar']['runAfter'] == {'Iniciar_valor': ['Succeeded']}
+    a = d['Tentar']['actions']
+    assert a['Validar_linhas']['runtimeConfiguration']['concurrency']['repetitions'] == 1
+    for caso in ('cliente', 'origem', 'linhas', 'periodo', 'passado', 'longo', 'repetido'):
+        assert caso in a['Validar']['cases'], caso
+    assert a['Criar_reserva']['runAfter'] == {'Ha_erros': ['Succeeded']}
+    assert a['Apagar_reserva']['runAfter'] == {'Criar_linhas': ['Failed', 'TimedOut']}
+    assert a['Terminar_falha_linhas']['inputs']['runStatus'] == 'Succeeded'
+    assert a['Responder_criada']['runAfter'] == {'Criar_linhas': ['Succeeded']}
+
+
+def test_reserva_decidir_regras_acordadas():
+    """Só o Gestor valida ou rejeita, o Funcionário só cancela as suas Por validar, a rejeição pede motivo, a decisão
+    recusa uma reserva que mudou entretanto, e a validação volta a procurar conflitos."""
+    a = _acoes('EvReq_Reserva_Decidir')
+    for caso in ('acao', 'mudou', 'so_gestor', 'nao_pendente', 'motivo', 'nao_cancela', 'func_cancela', 'passou'):
+        assert caso in a['Validar']['cases'], caso
+    assert "triggerBody()?['text_4']" in a['Validar']['expression']
+    assert a['Rever']['runAfter'] == {'Validar': ['Succeeded']}
+    assert 'Rever_linhas' in json.dumps(a['Rever'])
+    filtro = a['Rever']['actions']['Listar_ativas_d']['inputs']['parameters']['$filter']
+    assert "reservaid ne @{outputs('Ler_reserva')" in filtro  # a própria reserva fica de fora
+
+
+def test_reservas_so_para_a_equipa_e_pedidos_so_do_cliente():
+    res = open(os.path.join(ECRAS, 'scrReservas.pa.yaml'), encoding='utf-8').read()
+    assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in res
+    assert 'EvReq_Reserva_Criar.Run(' in res and 'EvReq_Reserva_Decidir.Run(' in res
+    ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
+    assert 'GUID(gblSessao.clienteid)' in ped
+    assert 'EvReq_Reserva_' not in ped
+
+
+def test_fluxos_so_usam_funcoes_que_existem():
+    """O simulador não avalia expressões. Uma função que não existe (como round) só falharia ao ativar o fluxo."""
+    wdl = set('''add addDays addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
+        convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
+        float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
+        join json last length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
+        string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables xml'''.split())
+    erros = set()
+    for f in os.listdir(SAIDA_FLUXOS):
+        texto = open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8').read()
+        for expr in re.findall(r'@\{[^}]*\}|"@[^"]*"', texto):
+            for nome in re.findall(r'(?<![\w/.$])([a-zA-Z]+)\(', expr):
+                if nome not in wdl:
+                    erros.add(f'{f}: {nome}')
+    assert not erros, sorted(erros)
