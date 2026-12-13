@@ -144,7 +144,8 @@ def lista(nome, rotulo_acessivel, itens, padrao, **o):
 
 
 def mensagens(ecra: str, y: int = 76) -> list:
-    """Faixa de mensagem (erro ou sucesso), temporizador de 6 s para o sucesso e etiqueta anunciadora sempre visível."""
+    """Faixa de mensagem (erro ou sucesso), temporizador de 6 s para o sucesso e etiqueta anunciadora sempre visível.
+    Nos ecrãs com sessão fica em y=4, por cima da barra do topo ou do cabeçalho escuro, para não tapar o título nem os botões."""
     s = ecra
     return [
         caixa(f'con{s}Mensagem', {
@@ -512,7 +513,7 @@ def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
     abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
-    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s)}}}
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s, 4)}}}
 
 
 def cartao(nome, props, filhos, direcao='Vertical'):
@@ -536,8 +537,8 @@ def ecra_painel():
     # As contagens leem-se uma vez, depois da guarda, e só para o Gestor (os outros perfis não precisam da tabela)
     # Refresh: uma conta pedida noutro ecrã ou dispositivo só aparece depois de reler a tabela
     contar = f'If({gestor}, If(IsError(Refresh(Utilizadores)), UpdateContext({{locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. Os números podem estar desatualizados: volta a abrir o ecrã."}})); UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
-    pequeno = 'conPainelKpis.Width < 4 * 180 + 3 * 12'  # os quatro cartões não cabem lado a lado
-    ola_estreito = 'Self.Width < 260 + 12 + 340'
+    pequeno = 'conPainelKpis.Width < 4 * 180 + 3 * 12 + 2'  # os quatro cartões não cabem lado a lado
+    ola_estreito = 'Self.Width < 260 + 12 + 342'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
@@ -596,13 +597,13 @@ def ecra_painel():
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
                          auto=True, cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
             ]),
-            caixa('conPainelAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Width': f'=If({gestor}, 340, 170)'}, [
+            caixa('conPainelAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Width': f'=If({gestor}, 342, 172)'}, [
                 botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=1'),
                 botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
             ], 'Horizontal'),
         ], 'Horizontal'),
         caixa('conPainelKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({pequeno.replace("conPainelKpis.", "Self.")}, 4 * 124 + 3 * 12, 124)', 'LayoutDirection': f'=If({pequeno.replace("conPainelKpis.", "Self.")}, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
-                                'LayoutGap': '=12'}, cartoes, 'Horizontal'),
+                                'LayoutGap': '=12', 'PaddingRight': '=2'}, cartoes, 'Horizontal'),
         caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=28 + lblPainelAreasSub.Height', 'LayoutGap': '=0'}, [
             etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
             etiqueta('lblPainelAreasSub', '="As marcadas «Em breve» chegam nas próximas versões."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
@@ -761,7 +762,7 @@ def ecra_conta():
         '    )\n'
         ')'
     )
-    pequeno = 'conContaCartoes.Width < 2 * 300 + 16'  # os dois cartões não cabem lado a lado
+    pequeno = 'conContaCartoes.Width < 2 * 300 + 16 + 2'  # os dois cartões não cabem lado a lado
 
     def par(n, rot, valor):
         return caixa(f'conContaDet{n}', {'FillPortions': '=0', 'Height': '=40', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12'}, [
@@ -811,7 +812,7 @@ def ecra_conta():
         ]),
         caixa('conContaCartoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height))',
                                   'LayoutAlignItems': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, LayoutAlignItems.Stretch, LayoutAlignItems.Start)',
-                                  'LayoutDirection': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=16'}, [dados, senha], 'Horizontal'),
+                                  'LayoutDirection': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=16', 'PaddingRight': '=2'}, [dados, senha], 'Horizontal'),
     ])
     # locEu só se lê depois de a guarda confirmar a sessão
     return ecra_sessao('scrConta', 'A minha conta', conteudo, 'locEu: Blank()', voltar='scrPainel', ativo='conta',
@@ -853,9 +854,9 @@ def altura_empilhado(altura):
 def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
     """Modelo de linha das listas: nome, uma linha de detalhe e o estado numa pílula à direita."""
     return [
-        etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 160', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 160', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
-        chip(f'btn{p}GEstado', chip_texto, chip_fundo, chip_cor, '=120', X='=Parent.TemplateWidth - 136', Y='=22'),
+        etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 190', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 190', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
+        chip(f'btn{p}GEstado', chip_texto, chip_fundo, chip_cor, '=150', X='=Parent.TemplateWidth - 166', Y='=22'),
         ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ]
 
@@ -1122,7 +1123,7 @@ def ecra_disponibilidade():
                "& If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\")))")
     # Grelha de cartões, como os mosaicos do painel: colunas pelo tamanho do ecrã (WrapCount não se lê de fora da galeria)
     colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0)))'
-    largo = 'Parent.TemplateWidth >= 300'
+    largo = 'Parent.TemplateWidth >= 360'
     galeria = ctl('galDispLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
         'Height': f'=If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / {colunas}, 0) * 132)', 'Items': itens, 'ShowScrollbar': '=false',
@@ -1138,11 +1139,11 @@ def ecra_disponibilidade():
             'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=24', 'Y': '=24'}),
         ctl('icoDispGIcone', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=22', 'Icon': icone, 'Width': '=22', 'X': '=35', 'Y': '=35'}),
         etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Tooltip='=ThisItem.Nome',
-                 Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=20'),
+                 Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 156, 16)', Wrap='=false', X='=80', Y='=20'),
         etiqueta('lblDispGDados', dados, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
-                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=46'),
+                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 156, 16)', Wrap='=false', X='=80', Y='=46'),
         # em cartões estreitos a pílula sai: o ícone, a cor e a linha de baixo já dizem o estado
-        chip('btnDispGEstado', estado, fundo, cor, '=100', Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
+        chip('btnDispGEstado', estado, fundo, cor, '=140', Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
         ctl('recDispGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth - 16 - 32', 'X': '=24', 'Y': '=80'}),
         etiqueta('lblDispGDetalhe', detalhe, esticar=False, cor=cor, FocusedBorderThickness='=0', Height='=28', Size='=evTamMeta',
                  Width='=Parent.TemplateWidth - 16 - 32', Wrap='=false', X='=24', Y='=88'),

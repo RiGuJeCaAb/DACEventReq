@@ -666,7 +666,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 160
+                                          Width: =Parent.TemplateWidth - 190
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -679,7 +679,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =ThisItem.'Código' & "  ·  " & Text(ThisItem.Tipo) & Switch(ThisItem.Tipo, 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", 'Tipo (Recursos)'.'Consumível', "  ·  stock " & ThisItem.Stock, "")
-                                          Width: =Parent.TemplateWidth - 160
+                                          Width: =Parent.TemplateWidth - 190
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -700,8 +700,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), "Stock baixo", Text(ThisItem.'Estado do recurso'))
-                                          Width: =120
-                                          X: =Parent.TemplateWidth - 136
+                                          Width: =150
+                                          X: =Parent.TemplateWidth - 166
                                           Y: =22
                                     - recRecursoGLinha:
                                         Control: Rectangle@2.3.0
@@ -1269,7 +1269,7 @@ Screens:
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
-            Y: =76
+            Y: =4
           Children:
             - icoRecursosMsgIcone:
                 Control: Classic/Icon@2.5.0

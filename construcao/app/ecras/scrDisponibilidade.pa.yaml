@@ -1029,7 +1029,7 @@ Screens:
                                           Size: =evTamSeccao
                                           Text: =ThisItem.Nome
                                           Tooltip: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 300, 116, 16)
+                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 360, 156, 16)
                                           Wrap: =false
                                           X: =80
                                           Y: =20
@@ -1041,7 +1041,7 @@ Screens:
                                           Height: =22
                                           Size: =evTamMeta
                                           Text: =ThisItem.'Código' & If(ThisItem.Tipo = 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", "")
-                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 300, 116, 16)
+                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 360, 156, 16)
                                           Wrap: =false
                                           X: =80
                                           Y: =46
@@ -1067,8 +1067,8 @@ Screens:
                                           Size: =evTamMeta
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, "—", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção", IsBlank(o), "Livre", "Ocupado"))
-                                          Visible: =Parent.TemplateWidth >= 300
-                                          Width: =100
+                                          Visible: =Parent.TemplateWidth >= 360
+                                          Width: =140
                                           X: =Parent.TemplateWidth - 8 - 16 - Self.Width
                                           Y: =24
                                     - recDispGLinha:
@@ -1235,7 +1235,7 @@ Screens:
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
-            Y: =76
+            Y: =4
           Children:
             - icoDisponibilidadeMsgIcone:
                 Control: Classic/Icon@2.5.0

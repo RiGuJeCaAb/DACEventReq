@@ -655,7 +655,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 160
+                                          Width: =Parent.TemplateWidth - 190
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -668,7 +668,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: ="NIF " & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), "", "  ·  " & ThisItem.'E-mail')
-                                          Width: =Parent.TemplateWidth - 160
+                                          Width: =Parent.TemplateWidth - 190
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -689,8 +689,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.Tipo)
-                                          Width: =120
-                                          X: =Parent.TemplateWidth - 136
+                                          Width: =150
+                                          X: =Parent.TemplateWidth - 166
                                           Y: =22
                                     - recCliGLinha:
                                         Control: Rectangle@2.3.0
@@ -1132,7 +1132,7 @@ Screens:
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
-            Y: =76
+            Y: =4
           Children:
             - icoClientesMsgIcone:
                 Control: Classic/Icon@2.5.0
