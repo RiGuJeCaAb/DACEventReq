@@ -317,3 +317,15 @@ def test_codigo_do_recurso_gerado_so_ao_criar():
     assert "body('Numeros')" in json.dumps(criar['Responder_criado'])
     texto = open(os.path.join(ECRAS, 'scrRecursos.pa.yaml'), encoding='utf-8').read()
     assert 'txtRecursoCodigo' not in texto
+
+
+def test_todas_as_propriedades_comecam_por_igual():
+    """Na gramática YAML do Power Fx, cada fórmula começa por «=». Sem ele, o Studio dá erro ao colar (quase aconteceu nas pílulas da Disponibilidade)."""
+    erros = []
+    for nome, corpo in todos():
+        if corpo is None:
+            continue
+        for k, v in corpo.get('Properties', {}).items():
+            if not str(v).startswith('='):
+                erros.append(f'{nome}.{k}')
+    assert not erros, erros
