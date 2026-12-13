@@ -962,7 +962,7 @@ Screens:
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
-            Y: =4
+            Y: =If(scrPainel.Size >= ScreenSize.Large, 4, 64 + 8)
           Children:
             - icoPainelMsgIcone:
                 Control: Classic/Icon@2.5.0

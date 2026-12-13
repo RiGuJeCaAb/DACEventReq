@@ -143,9 +143,10 @@ def lista(nome, rotulo_acessivel, itens, padrao, **o):
     return ctl(nome, 'Classic/DropDown@2.3.1', dict(sorted(p.items())))
 
 
-def mensagens(ecra: str, y: int = 76) -> list:
+def mensagens(ecra: str, y='76') -> list:
     """Faixa de mensagem (erro ou sucesso), temporizador de 6 s para o sucesso e etiqueta anunciadora sempre visível.
-    Nos ecrãs com sessão fica em y=4, por cima da barra do topo ou do cabeçalho escuro, para não tapar o título nem os botões."""
+    Nos ecrãs com sessão, em ecrã grande fica em y=4, por cima da barra do topo (só título e pílulas, nada para carregar), para não tapar
+    o título da lista nem os botões. No telemóvel fica logo abaixo do cabeçalho escuro, que tem «Sair» e «Voltar»."""
     s = ecra
     return [
         caixa(f'con{s}Mensagem', {
@@ -513,7 +514,7 @@ def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
     abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
-    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s, 4)}}}
+    return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz, temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s, f'If({nome}.Size >= ScreenSize.Large, 4, 64 + 8)')}}}
 
 
 def cartao(nome, props, filhos, direcao='Vertical'):

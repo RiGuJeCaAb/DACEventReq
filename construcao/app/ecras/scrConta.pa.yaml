@@ -986,7 +986,7 @@ Screens:
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
-            Y: =4
+            Y: =If(scrConta.Size >= ScreenSize.Large, 4, 64 + 8)
           Children:
             - icoContaMsgIcone:
                 Control: Classic/Icon@2.5.0
