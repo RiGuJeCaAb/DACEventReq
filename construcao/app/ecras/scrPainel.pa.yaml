@@ -606,7 +606,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", "À espera da tua decisão", "Definido pelo Gestor")
+                                          Text: =If(gblSessao.perfil = "Gestor", "À tua espera", "Definido pelo Gestor")
                                           Wrap: =false
                               - conPainelKpiAtivas:
                                   Control: GroupContainer@1.5.0
@@ -712,7 +712,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso até desbloquear", "As outras chegam nas próximas versões")
+                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Outras em breve")
                                           Wrap: =false
                               - conPainelKpiSessao:
                                   Control: GroupContainer@1.5.0
@@ -765,7 +765,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: ="Depois disso, entras de novo"
+                                          Text: ="Depois, entra de novo"
                                           Wrap: =false
                         - conPainelAreasTitulo:
                             Control: GroupContainer@1.5.0
