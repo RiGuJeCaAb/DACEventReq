@@ -622,7 +622,7 @@ Screens:
                                     FocusedBorderColor: =evVerde
                                     FocusedBorderThickness: =2
                                     Height: =48
-                                    HintText: ="Pesquisar pelo início do nome ou do código"
+                                    HintText: ="Pesquisar nome ou código"
                                     HoverBorderColor: =evVerde
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
@@ -757,11 +757,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
                                     Text: =If(gblSessao.perfil = "Gestor", If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))
+                                    VerticalAlign: =VerticalAlign.Top
                               - conRecursoCampoNome:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -811,7 +813,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =24 + 4 + 48
+                                    Height: =24 + 4 + Max(48, lblRecursoCodigo.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =4
                                     Visible: =(locNovo || !IsBlank(locRec))
@@ -830,12 +832,14 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =If(locNovo, evTextoSuave, evTexto)
                                           FocusedBorderThickness: =2
                                           Height: =48
                                           Size: =evTamCorpo
                                           Text: |-
                                             =If(locNovo, "Atribuído ao criar: SL-, EQ- ou CN- e o número seguinte", locRec.'Código')
+                                          VerticalAlign: =VerticalAlign.Middle
                               - conRecursoCampoTipo:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -1078,7 +1082,7 @@ Screens:
                                           FocusedBorderColor: =evVerde
                                           FocusedBorderThickness: =2
                                           Height: =48
-                                          HintText: ="Abaixo disto, o Gestor é avisado"
+                                          HintText: ="Avisa abaixo disto"
                                           HoverBorderColor: =evVerde
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -1219,11 +1223,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =40
                                     Size: =evTamMeta
                                     Text: ="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."
+                                    VerticalAlign: =VerticalAlign.Top
       - tmrRecursosSessao:
           Control: Timer@2.1.1
           Properties:

@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)
+                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -160,6 +160,7 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTextoSuave
                               FocusedBorderThickness: =2
                               Height: =44

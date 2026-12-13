@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12
+                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -160,6 +160,7 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTextoSuave
                               FocusedBorderThickness: =2
                               Height: =44
@@ -298,11 +299,13 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =If(Len(txtRecNova.Text) >= evMinPassword && Len(txtRecNova.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)
                               FocusedBorderThickness: =2
                               Height: =40
                               Size: =evTamMeta
                               Text: =If(Len(txtRecNova.Text) < evMinPassword, If(evMinPassword - Len(txtRecNova.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len(txtRecNova.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len(txtRecNova.Text) > evMaxPassword, "Passa " & (Len(txtRecNova.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))
+                              VerticalAlign: =VerticalAlign.Top
                               Visible: =locPasso = 2
                         - lblRecConfirmarRot:
                             Control: Label@2.5.1

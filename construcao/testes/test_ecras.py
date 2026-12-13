@@ -329,3 +329,31 @@ def test_todas_as_propriedades_comecam_por_igual():
             if not str(v).startswith('='):
                 erros.append(f'{nome}.{k}')
     assert not erros, erros
+
+
+def test_textos_automaticos_em_contentores_com_altura_calculada():
+    """Um rótulo com AutoHeight cresce num ecrã estreito: o contentor que o tem não pode ter altura fixa (cortava-o)."""
+    for nome, corpo in todos():
+        if corpo is None or not str(corpo.get('Control', '')).startswith('GroupContainer'):
+            continue
+        altura = str((corpo.get('Properties') or {}).get('Height', ''))
+        if not re.fullmatch(r'=\s*[\d\s+*()-]+', altura):
+            continue
+        # contentores com scroll crescem por dentro, não cortam
+        if 'Scroll' in str((corpo.get('Properties') or {}).get('LayoutOverflowY', '')):
+            continue
+        for filho, c in controlos(corpo.get('Children')):
+            if (c.get('Properties') or {}).get('AutoHeight') == '=true':
+                assert False, f'{nome} tem altura fixa ({altura}) e contém o texto automático {filho}'
+
+
+def test_dicas_dos_campos_cabem_num_telemovel():
+    """A dica de um campo de uma linha não quebra: num telemóvel (cerca de 280 px úteis) corta-se a partir de uns 26 carateres."""
+    for nome, corpo in todos():
+        if corpo is None or not str(corpo.get('Control', '')).startswith('Classic/TextInput'):
+            continue
+        p = corpo.get('Properties') or {}
+        if 'MultiLine' in str(p.get('Mode', '')):
+            continue
+        dica = re.findall(r'"([^"]*)"', str(p.get('HintText', '')))
+        assert all(len(d) <= 26 for d in dica), f'{nome}: dica longa demais ({dica})'

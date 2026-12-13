@@ -599,7 +599,7 @@ Screens:
                                     FocusedBorderColor: =evVerde
                                     FocusedBorderThickness: =2
                                     Height: =48
-                                    HintText: ="Pesquisar pelo início do nome ou do NIF"
+                                    HintText: ="Pesquisar nome ou NIF"
                                     HoverBorderColor: =evVerde
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
@@ -733,11 +733,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =40
                                     Size: =evTamMeta
                                     Text: ="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."
+                                    VerticalAlign: =VerticalAlign.Top
                               - conCliCampoNome:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -771,7 +773,7 @@ Screens:
                                           FocusedBorderColor: =evVerde
                                           FocusedBorderThickness: =2
                                           Height: =48
-                                          HintText: ="Nome da empresa ou da pessoa"
+                                          HintText: ="Empresa ou pessoa"
                                           HoverBorderColor: =evVerde
                                           MaxLength: =160
                                           RadiusBottomLeft: =10

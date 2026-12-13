@@ -464,9 +464,10 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
-                                    Height: =If(Self.Width < 460, 44, 26)
+                                    Height: =26
                                     Size: =evTamCorpo
                                     Text: ="Os dados da tua conta da app e a palavra-passe com que entras."
                                     VerticalAlign: =VerticalAlign.Top
@@ -477,7 +478,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 2 * 300 + 16, 440 + 16 + 520, 520)
+                              Height: =If(Self.Width < 2 * 300 + 16, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height))
                               LayoutAlignItems: =If(Self.Width < 2 * 300 + 16, LayoutAlignItems.Stretch, LayoutAlignItems.Start)
                               LayoutDirection: =If(Self.Width < 2 * 300 + 16, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =16
@@ -491,7 +492,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 1)
-                                    Height: =440
+                                    Height: =440 + lblContaDadosNota.Height - 44
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
                                     LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 300)
@@ -752,6 +753,7 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
                                           Height: =44
@@ -767,7 +769,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 1)
-                                    Height: =520
+                                    Height: =520 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
                                     LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 300)
@@ -794,6 +796,7 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
                                           Height: =44
@@ -864,11 +867,13 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =If(Len(txtContaNova.Text) >= evMinPassword && Len(txtContaNova.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)
                                           FocusedBorderThickness: =2
                                           Height: =40
                                           Size: =evTamMeta
                                           Text: =If(Len(txtContaNova.Text) < evMinPassword, If(evMinPassword - Len(txtContaNova.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len(txtContaNova.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len(txtContaNova.Text) > evMaxPassword, "Passa " & (Len(txtContaNova.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblContaConfirmarRot:
                                         Control: Label@2.5.1
                                         Properties:

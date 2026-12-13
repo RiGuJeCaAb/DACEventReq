@@ -448,7 +448,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =72
+                              Height: =40 + lblDispSub.Height + 6
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblDispTitulo:
@@ -465,11 +465,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =26
                                     Size: =evTamCorpo
                                     Text: ="Salas e equipamentos livres num dia, entre duas horas."
+                                    VerticalAlign: =VerticalAlign.Top
                         - conDispFiltros:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -480,7 +482,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 20 + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
+                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), lblDispAjuda.Height + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -646,12 +648,14 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FillPortions: =0
                                     FocusedBorderThickness: =2
                                     Height: =20
                                     Size: =evTamMeta
                                     Text: ="Dia, hora de início, hora de fim e lugares mínimos (só salas)."
+                                    VerticalAlign: =VerticalAlign.Top
                                     Visible: =(scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12))
                               - conDispCampos:
                                   Control: GroupContainer@1.5.0
@@ -815,7 +819,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(conDispVazio.Visible, 176 + 12, 0) + 12 + lblDispLegenda.Height
+                              Height: =36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(conDispVazio.Visible, conDispVazio.Height + 12, 0) + 12 + lblDispLegenda.Height
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -1097,7 +1101,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =evFundo
                                     FillPortions: =0
-                                    Height: =176
+                                    Height: =176 - 40 + lblDispVazioTexto.Height
                                     LayoutAlignItems: =LayoutAlignItems.Center
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
@@ -1152,22 +1156,26 @@ Screens:
                                         Properties:
                                           Align: =Align.Center
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTextoSuave
                                           FillPortions: =0
                                           FocusedBorderThickness: =2
-                                          Height: =If(Self.Width < 500, 64, 40)
+                                          Height: =40
                                           Size: =evTamCorpo
                                           Text: =If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")
+                                          VerticalAlign: =VerticalAlign.Top
                               - lblDispLegenda:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FillPortions: =0
                                     FocusedBorderThickness: =2
-                                    Height: =If(Self.Width < 600, 72, 36)
+                                    Height: =36
                                     Size: =evTamMeta
                                     Text: ="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem. Para reservar, usa a área Reservas."
+                                    VerticalAlign: =VerticalAlign.Top
       - tmrDisponibilidadeSessao:
           Control: Timer@2.1.1
           Properties:

@@ -475,9 +475,10 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
-                                          Height: =If(Self.Width < 580, 44, 26)
+                                          Height: =26
                                           Size: =evTamCorpo
                                           Text: =Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")
                                           VerticalAlign: =VerticalAlign.Top
@@ -772,7 +773,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =52
+                              Height: =28 + lblPainelAreasSub.Height
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =0
                             Children:
@@ -790,11 +791,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
                                     Text: ="As marcadas «Em breve» chegam nas próximas versões."
+                                    VerticalAlign: =VerticalAlign.Top
                         - galPainelMosaicos:
                             Control: Gallery@2.15.0
                             Variant: Vertical
