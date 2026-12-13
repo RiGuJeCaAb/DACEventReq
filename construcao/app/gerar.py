@@ -1122,10 +1122,10 @@ def ecra_disponibilidade():
     sem_equip = 'locTipo <> "Equipamentos"'
     colunas_f = [  # nome, rótulo, proporção, largura mínima, visível
         ('Data', 'Dia', 3, 120, None), ('Inicio', 'Das', 2, 76, None), ('Fim', 'Às', 2, 76, None),
-        ('Capacidade', 'Lugares (mínimo)', 2, 100, sem_equip), ('Acao', '', 3, 160, None)]
+        ('Capacidade', 'Lugares (mínimo)', 2, 130, sem_equip), ('Acao', '', 3, 160, None)]
     # Empilha no telemóvel e sempre que a linha não cabe (senão o botão ficava de fora). Empilhados, as proporções passam a 0:
     # num contentor vertical valeriam para a altura.
-    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 100 + 160 + 4 * 12)'
+    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
     medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
@@ -1163,7 +1163,7 @@ def ecra_disponibilidade():
     periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
                ', "Ainda sem consulta")')
     # Se o texto e as contagens não cabem lado a lado, empilham e as pílulas repartem a largura
-    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 620, 52 + 8 + 28, 52)', 'LayoutAlignItems': '=If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
+    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 620 && locVer, 52 + 8 + 28, 52)', 'LayoutAlignItems': '=If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
                                         'LayoutDirection': '=If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=8'}, [
         caixa('conDispResTexto', {'FillPortions': '=1', 'Height': '=52', 'LayoutMinWidth': '=220'}, [
             etiqueta('lblDispResumo', '=If(locTipo = "Equipamentos", "Equipamentos", "Salas")', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao', **fixo),
