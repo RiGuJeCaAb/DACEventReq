@@ -249,7 +249,7 @@ def ecra_entrar():
         # no telemóvel a frase e a ligação ficam uma por cima da outra
         caixa('conEntrarConta', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 220 + 4 + 120, 2 * 44, 44)', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                  'LayoutDirection': '=If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
-            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44', Width='=220'),
+            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44', Width='=Min(220, conEntrarConta.Width)'),
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
         ], 'Horizontal'),
     ]
@@ -368,7 +368,7 @@ SAIR = ('IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSe
 
 
 def cabecalho(s, nome_ecra, titulo, voltar=None):
-    """Cabeçalho escuro só no telemóvel (no ecrã grande a barra lateral faz o mesmo papel)."""
+    """Cabeçalho escuro abaixo de 900 px (ScreenSize.Large): telemóvel e tablet. Daí para cima a barra lateral faz o mesmo papel."""
     filhos = []
     if voltar:
         filhos.append(ctl(f'ico{s}Voltar', 'Classic/Icon@2.5.0', {'AccessibleLabel': '="Voltar ao painel"', 'Color': '=Color.White', 'Height': '=44', 'Icon': '=Icon.ArrowLeft',
@@ -431,7 +431,7 @@ def tabela_areas(com_inicio=False):
 
 
 def navegacao(s, nome_ecra, ativo):
-    """Barra lateral (ecrã médio e grande), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
+    """Barra lateral (a partir de 900 px, ScreenSize.Large), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
     sim = f'ThisItem.id = "{ativo}"'
     cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))'
     galeria = ctl(f'galNav{s}', 'Gallery@2.15.0', {
@@ -659,7 +659,7 @@ def ecra_utilizadores():
     ], 'Vertical')
     lista_painel = caixa('conUtilLista', {
         'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=12',
-        'LayoutMinWidth': '=320', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+        'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
@@ -684,7 +684,7 @@ def ecra_utilizadores():
         ], 'Horizontal')
 
     detalhe = caixa('conUtilDetalhe', {
-        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=320',
+        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
         'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=20', 'PaddingRight': '=20', 'PaddingTop': '=16',
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
@@ -755,7 +755,7 @@ def ecra_conta():
         ], 'Horizontal')
 
     est = "'Estado da conta (Utilizadores)'"
-    dados = cartao('conContaDados', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=440', 'LayoutGap': '=6', 'LayoutMinWidth': '=300'}, [
+    dados = cartao('conContaDados', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=440', 'LayoutGap': '=6', 'LayoutMinWidth': f'=If({pequeno}, 0, 300)'}, [
         caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14'}, [
             ctl('btnContaAvatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                        'FontWeight': '=FontWeight.Bold', 'Height': '=52', 'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
@@ -776,7 +776,7 @@ def ecra_conta():
         par('Sessao', 'Sessão até', '=Text(gblSessao.expira, "dd/mm/yyyy hh:mm")'),
         etiqueta('lblContaDadosNota', '="O nome, o e-mail e o perfil são mudados pelo Gestor. Se algum estiver errado, fala com ele."', cor='=evTextoSuave', Height='=44', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top'),
     ])
-    senha = cartao('conContaSenha', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=520', 'LayoutGap': '=8', 'LayoutMinWidth': '=300'}, [
+    senha = cartao('conContaSenha', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=520', 'LayoutGap': '=8', 'LayoutMinWidth': f'=If({pequeno}, 0, 300)'}, [
         etiqueta('lblContaSenhaTitulo', '="Mudar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblContaSenhaSub', '="Precisas da atual. As outras sessões abertas com esta conta terminam e recebes um e-mail a confirmar."', cor='=evTextoSuave', Height='=44', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top'),
         rotulo('lblContaAtualRot', 'Palavra-passe atual'),
@@ -820,7 +820,7 @@ def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
 
 
 def painel_branco(nome, props, filhos):
-    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=320',
+    p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=1', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
          'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
          'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
     p.update(props)
@@ -956,11 +956,12 @@ def ecra_recursos():
         campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Abaixo disto, o Gestor é avisado', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"', base='locNovo || !IsBlank(locRec)'),
         campo(p, 'Estado', 'Estado', lista('drpRecursoEstado', 'Estado do recurso', '=["Disponível", "Em manutenção", "Inativo"]',
                                            "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo), base='locNovo || !IsBlank(locRec)'),
-        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
+        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+                                 'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnRecursoGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))', guardar,
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=Min(190, Parent.Width - 8 - 120)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
             botao('btnRecursoCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=120'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)'),
         ], 'Horizontal'),
         etiqueta('lblRecursoNota', '="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."', cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
@@ -1021,11 +1022,12 @@ def ecra_clientes():
         campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30'), base='locNovo || !IsBlank(locCli)'),
         campo(p, 'Morada', 'Morada de faturação', entrada('txtCliMorada', 'Morada de faturação', 'Opcional', Default="=locCli.'Morada de faturação'", DisplayMode=modo,
                                                          MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120'), base='locNovo || !IsBlank(locCli)'),
-        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
+        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+                                 'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnCliGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))', guardar,
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=Min(190, Parent.Width - 8 - 120)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
             botao('btnCliCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=120'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)'),
         ], 'Horizontal'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrClientes', lista_painel, detalhe)

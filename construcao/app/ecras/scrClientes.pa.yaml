@@ -453,7 +453,7 @@ Screens:
                               FillPortions: =1
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
-                              LayoutMinWidth: =320
+                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
                               PaddingBottom: =16
                               PaddingLeft: =16
                               PaddingRight: =16
@@ -708,7 +708,7 @@ Screens:
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
                               LayoutJustifyContent: =LayoutJustifyContent.Start
-                              LayoutMinWidth: =320
+                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
                               LayoutOverflowY: =LayoutOverflow.Scroll
                               PaddingBottom: =16
                               PaddingLeft: =20
@@ -998,8 +998,8 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =44
-                                    LayoutDirection: =LayoutDirection.Horizontal
+                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)
+                                    LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =8
                                     Visible: =locNovo || !IsBlank(locCli)
                                   Children:
@@ -1014,10 +1014,12 @@ Screens:
                                           DisabledFill: =evSuperficie
                                           DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                           Fill: =evVerde
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =Color.White
                                           HoverFill: =evVerdeEscuro
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =If(
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
@@ -1046,7 +1048,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))
-                                          Width: =Min(190, Parent.Width - 8 - 120)
+                                          Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)
                                     - btnCliCancelar:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -1058,10 +1060,12 @@ Screens:
                                           DisabledFill: =evSuperficie
                                           DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                           Fill: =Color.White
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =evTexto
                                           HoverFill: =evSuperficie
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
                                           PressedColor: =evTexto
@@ -1073,7 +1077,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: ="Cancelar"
-                                          Width: =120
+                                          Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)
       - tmrClientesSessao:
           Control: Timer@2.1.1
           Properties:

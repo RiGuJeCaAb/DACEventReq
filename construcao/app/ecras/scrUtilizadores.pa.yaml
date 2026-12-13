@@ -453,7 +453,7 @@ Screens:
                               FillPortions: =1
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
-                              LayoutMinWidth: =320
+                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
                               PaddingBottom: =16
                               PaddingLeft: =16
                               PaddingRight: =16
@@ -716,7 +716,7 @@ Screens:
                               FillPortions: =1
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
-                              LayoutMinWidth: =320
+                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
                               LayoutOverflowY: =LayoutOverflow.Scroll
                               PaddingBottom: =16
                               PaddingLeft: =20

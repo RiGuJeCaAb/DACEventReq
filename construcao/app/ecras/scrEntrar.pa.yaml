@@ -326,7 +326,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =44
                                     Text: ="Ainda não tens conta?"
-                                    Width: =220
+                                    Width: =Min(220, conEntrarConta.Width)
                               - btnEntrarPedir:
                                   Control: Classic/Button@2.2.0
                                   Properties:

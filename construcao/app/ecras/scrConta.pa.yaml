@@ -493,7 +493,7 @@ Screens:
                                     Height: =440
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
-                                    LayoutMinWidth: =300
+                                    LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 300)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -769,7 +769,7 @@ Screens:
                                     Height: =520
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
-                                    LayoutMinWidth: =300
+                                    LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16, 0, 300)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
