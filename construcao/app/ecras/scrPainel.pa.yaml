@@ -32,7 +32,7 @@ Screens:
                   PaddingLeft: =14
                   PaddingRight: =14
                   PaddingTop: =18
-                  Visible: =scrPainel.Size <> ScreenSize.Small
+                  Visible: =scrPainel.Size >= ScreenSize.Large
                   Width: =232
                 Children:
                   - conNavPainelMarca:
@@ -293,7 +293,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =12
                         PaddingRight: =12
-                        Visible: =scrPainel.Size = ScreenSize.Small
+                        Visible: =scrPainel.Size < ScreenSize.Large
                       Children:
                         - btnPainelLogo:
                             Control: Classic/Button@2.2.0
@@ -318,8 +318,9 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =evTamSeccao
+                              Size: =16
                               Text: ="Painel"
+                              Wrap: =false
                         - btnPainelSair:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -358,7 +359,7 @@ Screens:
                         LayoutGap: =12
                         PaddingLeft: =32
                         PaddingRight: =32
-                        Visible: =scrPainel.Size <> ScreenSize.Small
+                        Visible: =scrPainel.Size >= ScreenSize.Large
                       Children:
                         - lblPainelTopo:
                             Control: Label@2.5.1
@@ -436,9 +437,9 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(scrPainel.Size = ScreenSize.Small, 172, 92)
-                              LayoutAlignItems: =If(scrPainel.Size = ScreenSize.Small, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
-                              LayoutDirection: =If(scrPainel.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                              Height: =If(Self.Width < 260 + 12 + 340, 92 + 12 + 44, 92)
+                              LayoutAlignItems: =If(Self.Width < 260 + 12 + 340, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
+                              LayoutDirection: =If(Self.Width < 260 + 12 + 340, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =12
                             Children:
                               - conPainelOlaTexto:
@@ -446,10 +447,10 @@ Screens:
                                   Variant: AutoLayout
                                   Properties:
                                     DropShadow: =DropShadow.None
-                                    FillPortions: =1
+                                    FillPortions: =If(conPainelOla.Width < 260 + 12 + 340, 0, 1)
                                     Height: =92
                                     LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutMinWidth: =260
+                                    LayoutMinWidth: =If(conPainelOla.Width < 260 + 12 + 340, 0, 260)
                                   Children:
                                     - lblPainelData:
                                         Control: Label@2.5.1
@@ -500,6 +501,7 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =Color.White
+                                          FillPortions: =1
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =evTexto
@@ -514,7 +516,6 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: ="A minha conta"
-                                          Width: =160
                                     - btnPainelAprovar:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -525,6 +526,7 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =evVerde
+                                          FillPortions: =1
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =Color.White
@@ -540,15 +542,15 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Aprovar contas"
                                           Visible: =gblSessao.perfil = "Gestor"
-                                          Width: =170
                         - conPainelKpis:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(scrPainel.Size = ScreenSize.Small, 4 * 124 + 3 * 12, 124)
-                              LayoutDirection: =If(scrPainel.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                              Height: =If(Self.Width < 4 * 180 + 3 * 12, 4 * 124 + 3 * 12, 124)
+                              LayoutDirection: =If(Self.Width < 4 * 180 + 3 * 12, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =12
                             Children:
                               - conPainelKpiPendentes:
@@ -560,11 +562,11 @@ Screens:
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(scrPainel.Size = ScreenSize.Small, 0, 1)
+                                    FillPortions: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 1)
                                     Height: =124
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
-                                    LayoutMinWidth: =180
+                                    LayoutMinWidth: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 180)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -613,11 +615,11 @@ Screens:
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(scrPainel.Size = ScreenSize.Small, 0, 1)
+                                    FillPortions: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 1)
                                     Height: =124
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
-                                    LayoutMinWidth: =180
+                                    LayoutMinWidth: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 180)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -666,11 +668,11 @@ Screens:
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(scrPainel.Size = ScreenSize.Small, 0, 1)
+                                    FillPortions: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 1)
                                     Height: =124
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
-                                    LayoutMinWidth: =180
+                                    LayoutMinWidth: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 180)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -719,11 +721,11 @@ Screens:
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(scrPainel.Size = ScreenSize.Small, 0, 1)
+                                    FillPortions: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 1)
                                     Height: =124
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
-                                    LayoutMinWidth: =180
+                                    LayoutMinWidth: =If(conPainelKpis.Width < 4 * 180 + 3 * 12, 0, 180)
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -799,7 +801,7 @@ Screens:
                               AccessibleLabel: ="Áreas da app"
                               AlignInContainer: =AlignInContainer.Stretch
                               FillPortions: =0
-                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3), 0) * (176 + 8) + 8
+                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Max(1, Min(3, RoundDown(Self.Width / 300, 0))), 0) * (176 + 8) + 8
                               Items: |-
                                 =Sort(Filter(
                                     Table(
@@ -822,7 +824,7 @@ Screens:
                               TabIndex: =0
                               TemplatePadding: =8
                               TemplateSize: =176
-                              WrapCount: =Switch(scrPainel.Size, ScreenSize.Small, 1, ScreenSize.Medium, 2, 3)
+                              WrapCount: =Max(1, Min(3, RoundDown(Self.Width / 300, 0)))
                             Children:
                               - btnPainelMosFundo:
                                   Control: Classic/Button@2.2.0

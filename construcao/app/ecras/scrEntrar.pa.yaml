@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =545
+                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -252,7 +252,7 @@ Screens:
                               Size: =evTamCorpo
                               TabIndex: =0
                               Text: ="Esqueci-me da palavra-passe"
-                              Width: =290
+                              Width: =Min(290, Parent.Width - 64)
                         - btnEntrar:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -309,23 +309,24 @@ Screens:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =44
+                              Height: =If(Self.Width < 220 + 4 + 120, 2 * 44, 44)
                               LayoutAlignItems: =LayoutAlignItems.Center
-                              LayoutDirection: =LayoutDirection.Horizontal
-                              LayoutGap: =4
+                              LayoutDirection: =If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                              LayoutGap: =0
                               LayoutJustifyContent: =LayoutJustifyContent.Center
                             Children:
                               - lblEntrarSemConta:
                                   Control: Label@2.5.1
                                   Properties:
-                                    Align: =Align.Right
+                                    Align: =If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)
                                     Color: =evTexto
                                     FocusedBorderThickness: =2
                                     Height: =44
                                     Text: ="Ainda não tens conta?"
-                                    Width: =220
+                                    Width: =Min(220, conEntrarConta.Width)
                               - btnEntrarPedir:
                                   Control: Classic/Button@2.2.0
                                   Properties:
