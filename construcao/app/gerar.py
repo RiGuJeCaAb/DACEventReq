@@ -1128,8 +1128,9 @@ def ecra_disponibilidade():
     precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
     medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
-    rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
-        etiqueta(f'lblDisp{n}Rot', f'="{r}"', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Bottom', **medida[n])
+    rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
+        etiqueta(f'lblDisp{n}Rot', f'="{r}"', FontWeight='=FontWeight.Semibold', Height='=28', PaddingBottom='=2', PaddingTop='=0', Size='=evTamCorpo',
+                 VerticalAlign='=VerticalAlign.Bottom', Wrap='=false', **medida[n])
         for n, r, *_ in colunas_f], 'Horizontal')
     empilhados = '(If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12)'
     campos = caixa('conDispCampos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 48)', 'LayoutAlignItems': '=LayoutAlignItems.Stretch',
@@ -1147,7 +1148,7 @@ def ecra_disponibilidade():
     ajuda = etiqueta('lblDispAjuda', '="Dia, hora de início, hora de fim e lugares mínimos (só salas)."', cor='=evTextoSuave', Height='=20', Size='=evTamMeta',
                      Visible='=' + estreito, FillPortions='=0')
     filtros = cartao('conDispFiltros', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
-                                        'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, 20 + 12 + {empilhados}, 24 + 12 + 48)'}, [
+                                        'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, 20 + 12 + {empilhados}, 28 + 12 + 48)'}, [
         caixa('conDispSeparadores', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
             separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
         rotulos, ajuda, campos,

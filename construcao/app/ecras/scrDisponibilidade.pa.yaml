@@ -479,7 +479,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 20 + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 24 + 12 + 48)
+                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 20 + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -554,7 +554,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =24
+                                    Height: =28
                                     LayoutAlignItems: =LayoutAlignItems.Stretch
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =12
@@ -568,11 +568,14 @@ Screens:
                                           FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 3)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =28
                                           LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 120)
+                                          PaddingBottom: =2
+                                          PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Dia"
                                           VerticalAlign: =VerticalAlign.Bottom
+                                          Wrap: =false
                                     - lblDispInicioRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -581,11 +584,14 @@ Screens:
                                           FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =28
                                           LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 76)
+                                          PaddingBottom: =2
+                                          PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Das"
                                           VerticalAlign: =VerticalAlign.Bottom
+                                          Wrap: =false
                                     - lblDispFimRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -594,11 +600,14 @@ Screens:
                                           FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =28
                                           LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 76)
+                                          PaddingBottom: =2
+                                          PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Às"
                                           VerticalAlign: =VerticalAlign.Bottom
+                                          Wrap: =false
                                     - lblDispCapacidadeRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -607,12 +616,15 @@ Screens:
                                           FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =28
                                           LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 130)
+                                          PaddingBottom: =2
+                                          PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Lugares (mínimo)"
                                           VerticalAlign: =VerticalAlign.Bottom
                                           Visible: =locTipo <> "Equipamentos"
+                                          Wrap: =false
                                     - lblDispAcaoRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -621,11 +633,14 @@ Screens:
                                           FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 3)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =28
                                           LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)), 0, 160)
+                                          PaddingBottom: =2
+                                          PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: =""
                                           VerticalAlign: =VerticalAlign.Bottom
+                                          Wrap: =false
                               - lblDispAjuda:
                                   Control: Label@2.5.1
                                   Properties:
