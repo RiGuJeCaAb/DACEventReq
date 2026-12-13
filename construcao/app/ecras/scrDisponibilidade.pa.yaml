@@ -574,7 +574,7 @@ Screens:
                                           PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Dia"
-                                          VerticalAlign: =VerticalAlign.Bottom
+                                          VerticalAlign: =VerticalAlign.Middle
                                           Wrap: =false
                                     - lblDispInicioRot:
                                         Control: Label@2.5.1
@@ -590,7 +590,7 @@ Screens:
                                           PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Das"
-                                          VerticalAlign: =VerticalAlign.Bottom
+                                          VerticalAlign: =VerticalAlign.Middle
                                           Wrap: =false
                                     - lblDispFimRot:
                                         Control: Label@2.5.1
@@ -606,7 +606,7 @@ Screens:
                                           PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Às"
-                                          VerticalAlign: =VerticalAlign.Bottom
+                                          VerticalAlign: =VerticalAlign.Middle
                                           Wrap: =false
                                     - lblDispCapacidadeRot:
                                         Control: Label@2.5.1
@@ -622,7 +622,7 @@ Screens:
                                           PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: ="Lugares (mínimo)"
-                                          VerticalAlign: =VerticalAlign.Bottom
+                                          VerticalAlign: =VerticalAlign.Middle
                                           Visible: =locTipo <> "Equipamentos"
                                           Wrap: =false
                                     - lblDispAcaoRot:
@@ -639,7 +639,7 @@ Screens:
                                           PaddingTop: =0
                                           Size: =evTamCorpo
                                           Text: =""
-                                          VerticalAlign: =VerticalAlign.Bottom
+                                          VerticalAlign: =VerticalAlign.Middle
                                           Wrap: =false
                               - lblDispAjuda:
                                   Control: Label@2.5.1
