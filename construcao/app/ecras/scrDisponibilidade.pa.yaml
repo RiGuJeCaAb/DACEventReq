@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locTipo: "Salas", locVer: false, locIni: Blank(), locFim: Blank(), locCapMin: 0}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locTipo: "Salas", locVer: false, locFalhou: false, locIni: Blank(), locFim: Blank(), locCapMin: 0}); UpdateContext({locGuarda: true})
     Children:
       - conDisponibilidadeEcra:
           Control: GroupContainer@1.5.0
@@ -591,6 +591,8 @@ Screens:
                                                 Height: =48
                                                 IconBackground: =evVerde
                                                 IconFill: =Color.White
+                                                OnChange: |-
+                                                  =UpdateContext({locVer: false})
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                     - conDispCampoInicio:
@@ -630,6 +632,8 @@ Screens:
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
+                                                OnChange: |-
+                                                  =UpdateContext({locVer: false})
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerde
                                                 SelectionColor: =Color.White
@@ -673,6 +677,8 @@ Screens:
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
+                                                OnChange: |-
+                                                  =UpdateContext({locVer: false})
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerde
                                                 SelectionColor: =Color.White
@@ -718,6 +724,8 @@ Screens:
                                                 HintText: |-
                                                   ="Ex.: 20"
                                                 HoverBorderColor: =evVerde
+                                                OnChange: |-
+                                                  =UpdateContext({locVer: false})
                                                 RadiusBottomLeft: =10
                                                 RadiusBottomRight: =10
                                                 RadiusTopLeft: =10
@@ -745,6 +753,7 @@ Screens:
                                                 DisabledBorderColor: =evLinha
                                                 DisabledColor: =evTextoSuave
                                                 DisabledFill: =evSuperficie
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Fill: =evVerde
                                                 FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
@@ -760,17 +769,18 @@ Screens:
                                                           !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                                                           With(
                                                               {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                                                              UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
-                                                              ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                                                              ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
-                                                              ClearCollect(
+                                                              UpdateContext({locAOcupado: true, locFalhou: false, locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
+                                                              IfError(ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso')), UpdateContext({locFalhou: true}));
+                                                              If(!locFalhou, IfError(ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni)), UpdateContext({locFalhou: true})));
+                                                              If(!locFalhou, ClearCollect(
                                                                   colDispOcupacoes,
                                                                   ForAll(
                                                                       Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,
                                                                       {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
                                                                   )
-                                                              );
-                                                              UpdateContext({locVer: true})
+                                                              ));
+                                                              If(locFalhou, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível ler as reservas. Os resultados não se mostram para não parecerem livres. Tenta de novo."}), UpdateContext({locVer: true}));
+                                                              UpdateContext({locAOcupado: false})
                                                           )
                                                       )
                                                   )
@@ -782,7 +792,7 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Text: ="Ver disponibilidade"
+                                                Text: =If(locAOcupado, "A consultar…", "Ver disponibilidade")
                         - conDispResultados:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -792,7 +802,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(IsEmpty(galDispLista.AllItems), 176 + 12, 0) + 12 + lblDispLegenda.Height
+                              Height: =36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(conDispVazio.Visible, 176 + 12, 0) + 12 + lblDispLegenda.Height
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -845,7 +855,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 Height: =24
                                                 Size: =evTamMeta
-                                                Text: =If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & If(locTipo <> "Equipamentos" && locCapMin > 0, ", pelo menos " & locCapMin & " lugares", ""), "Ainda sem consulta")
+                                                Text: =If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm"), "Ainda sem consulta")
                                                 Wrap: =false
                                     - conDispResContagens:
                                         Control: GroupContainer@1.5.0
@@ -925,7 +935,7 @@ Screens:
                                     AccessibleLabel: ="Disponibilidade dos recursos"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
-                                    Height: =RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0))), 0) * 132
+                                    Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0))), 0) * 132)
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
                                           Switch(
@@ -999,6 +1009,7 @@ Screens:
                                           Height: =26
                                           Size: =evTamSeccao
                                           Text: =ThisItem.Nome
+                                          Tooltip: =ThisItem.Nome
                                           Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 300, 116, 16)
                                           Wrap: =false
                                           X: =80
@@ -1058,7 +1069,7 @@ Screens:
                                           Height: =28
                                           Size: =evTamMeta
                                           Text: |-
-                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso), n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}, If(!locVer, "Carrega em «Ver disponibilidade».", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção: não se pode reservar.", IsBlank(o), "Livre em todo o período.", "Reserva " & o.numero & ", " & Text(o.inicio, "hh:mm") & "–" & Text(o.fim, "hh:mm") & If(n > 1, " (e mais " & (n - 1) & ")", "")))
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso), n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}, If(!locVer, "Carrega em «Ver disponibilidade».", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção: não se pode reservar.", IsBlank(o), "Livre em todo o período.", "Reserva " & o.numero & ", " & If(Text(o.inicio, "yyyymmdd") = Text(locIni, "yyyymmdd") && Text(o.fim, "yyyymmdd") = Text(locIni, "yyyymmdd"), Text(o.inicio, "hh:mm") & "–" & Text(o.fim, "hh:mm"), Text(o.inicio, "dd/mm hh:mm") & "–" & Text(o.fim, "dd/mm hh:mm")) & If(n > 1, " (e mais " & (n - 1) & ")", "")))
                                           Width: =Parent.TemplateWidth - 16 - 32
                                           Wrap: =false
                                           X: =24
@@ -1080,7 +1091,7 @@ Screens:
                                     RadiusBottomRight: =12
                                     RadiusTopLeft: =12
                                     RadiusTopRight: =12
-                                    Visible: =IsEmpty(galDispLista.AllItems)
+                                    Visible: =!locVer || IsEmpty(galDispLista.AllItems)
                                   Children:
                                     - conDispVazioIcone:
                                         Control: GroupContainer@1.5.0
@@ -1120,7 +1131,7 @@ Screens:
                                           FontWeight: =FontWeight.Semibold
                                           Height: =26
                                           Size: =evTamSeccao
-                                          Text: =If(!locVer, "Ainda sem consulta", "Nenhum recurso com estes critérios")
+                                          Text: =If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso com estes critérios")
                                     - lblDispVazioTexto:
                                         Control: Label@2.5.1
                                         Properties:
@@ -1163,17 +1174,18 @@ Screens:
                       !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
                       With(
                           {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                          UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
-                          ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                          ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
-                          ClearCollect(
+                          UpdateContext({locAOcupado: true, locFalhou: false, locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
+                          IfError(ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso')), UpdateContext({locFalhou: true}));
+                          If(!locFalhou, IfError(ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni)), UpdateContext({locFalhou: true})));
+                          If(!locFalhou, ClearCollect(
                               colDispOcupacoes,
                               ForAll(
                                   Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,
                                   {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
                               )
-                          );
-                          UpdateContext({locVer: true})
+                          ));
+                          If(locFalhou, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível ler as reservas. Os resultados não se mostram para não parecerem livres. Tenta de novo."}), UpdateContext({locVer: true}));
+                          UpdateContext({locAOcupado: false})
                       )
                   )
               ))

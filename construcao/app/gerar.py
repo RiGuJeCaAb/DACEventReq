@@ -1045,18 +1045,21 @@ def ecra_disponibilidade():
         '        With(\n'
         '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
         # o período vai primeiro para variáveis: o Studio só envia ao Dataverse comparações com valores já calculados
-        '            UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});\n'
-        "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, "
-        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'));\n"
-        "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));\n"
-        '            ClearCollect(\n'
+                # locAOcupado bloqueia o botão até ao fim (duas consultas sobrepostas misturavam períodos). Se uma leitura falha,
+        # locVer fica falso e não se mostra nada, porque sem as reservas todos os recursos pareceriam livres.
+        '            UpdateContext({locAOcupado: true, locFalhou: false, locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});\n'
+        "            IfError(ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, "
+        f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso')), UpdateContext({{locFalhou: true}}));\n"
+        "            If(!locFalhou, IfError(ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni)), UpdateContext({locFalhou: true})));\n"
+        '            If(!locFalhou, ClearCollect(\n'
         '                colDispOcupacoes,\n'
         '                ForAll(\n'
         '                    Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,\n'
         "                    {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}\n"
         '                )\n'
-        '            );\n'
-        '            UpdateContext({locVer: true})\n'
+        '            ));\n'
+        f'            If(locFalhou, {ERRO % (chr(34) + "Não foi possível ler as reservas. Os resultados não se mostram para não parecerem livres. Tenta de novo." + chr(34))}, UpdateContext({{locVer: true}}));\n'
+        '            UpdateContext({locAOcupado: false})\n'
         '        )\n'
         '    )\n'
         ')'
@@ -1079,13 +1082,16 @@ def ecra_disponibilidade():
     dados = f"=ThisItem.'Código' & If(ThisItem.Tipo = {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", \"\")"
     detalhe = (f"=With({{o: {ocup}, n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}}, If(!locVer, \"Carrega em «Ver disponibilidade».\", {manut}, \"Em manutenção: não se pode reservar.\", "
                "IsBlank(o), \"Livre em todo o período.\", "
-               "\"Reserva \" & o.numero & \", \" & Text(o.inicio, \"hh:mm\") & \"–\" & Text(o.fim, \"hh:mm\") & If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\")))")
+               # se a reserva começa ou acaba noutro dia, mostra também o dia
+               "\"Reserva \" & o.numero & \", \" & If(Text(o.inicio, \"yyyymmdd\") = Text(locIni, \"yyyymmdd\") && Text(o.fim, \"yyyymmdd\") = Text(locIni, \"yyyymmdd\"), "
+               "Text(o.inicio, \"hh:mm\") & \"–\" & Text(o.fim, \"hh:mm\"), Text(o.inicio, \"dd/mm hh:mm\") & \"–\" & Text(o.fim, \"dd/mm hh:mm\")) "
+               "& If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\")))")
     # Grelha de cartões, como os mosaicos do painel: colunas pelo tamanho do ecrã (WrapCount não se lê de fora da galeria)
     colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0)))'
     largo = 'Parent.TemplateWidth >= 300'
     galeria = ctl('galDispLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': f'=RoundUp(galDispLista.AllItemsCount / {colunas}, 0) * 132', 'Items': itens, 'ShowScrollbar': '=false',
+        'Height': f'=If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / {colunas}, 0) * 132)', 'Items': itens, 'ShowScrollbar': '=false',
         'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=132', 'WrapCount': '=' + colunas.replace('galDispLista.', 'Self.'),
     }, [
         # fundo do cartão: botão só de leitura, porque o Rectangle clássico não tem cantos redondos
@@ -1097,7 +1103,7 @@ def ecra_disponibilidade():
             'BorderThickness': '=0', 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'Height': '=44',
             'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=24', 'Y': '=24'}),
         ctl('icoDispGIcone', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=22', 'Icon': icone, 'Width': '=22', 'X': '=35', 'Y': '=35'}),
-        etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26',
+        etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Tooltip='=ThisItem.Nome',
                  Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=20'),
         etiqueta('lblDispGDados', dados, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
                  Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=46'),
@@ -1113,6 +1119,8 @@ def ecra_disponibilidade():
     filtro_campo = lambda n, rot, controlo, largura, visivel=None: caixa(f'conDispCampo{n}', {
         'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'Width': f'=If({estreito.replace("Self.", "Parent.")}, Parent.Width, {largura})',
         **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot, **fixo), controlo])
+    # Mudar o dia, as horas ou os lugares invalida o resultado: volta o estado vazio até nova consulta
+    mudou = '=UpdateContext({locVer: false})'
     largura_campos = 200 + 120 + 120 + 170 + 190 + 4 * 12
     estreito = f'{pequeno} || Self.Width < {largura_campos}'
     empilhados = '(If(locTipo = "Equipamentos", 4, 5) * 76 + If(locTipo = "Equipamentos", 3, 4) * 12)'
@@ -1125,13 +1133,14 @@ def ecra_disponibilidade():
                                  'LayoutDirection': f'=If({estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
             filtro_campo('Data', 'Dia', ctl('dpkDispData', 'Classic/DatePicker@2.6.0', {
                 'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()', 'FillPortions': '=0',
-                'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
-            filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"', **fixo), 120),
-            filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"', **fixo), 120),
-            filtro_campo('Capacidade', 'Lugares (mínimo)', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', **fixo), 170, 'locTipo <> "Equipamentos"'),
+                'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'OnChange': mudou, 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
+            filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"', OnChange=mudou, **fixo), 120),
+            filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"', OnChange=mudou, **fixo), 120),
+            filtro_campo('Capacidade', 'Lugares (mínimo)', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', OnChange=mudou, **fixo), 170, 'locTipo <> "Equipamentos"'),
             # o botão fica no fundo de uma caixa da altura dos campos, alinhado com as caixas de texto
             caixa('conDispAcao', {'FillPortions': '=0', 'Height': '=76', 'LayoutJustifyContent': '=LayoutJustifyContent.End', 'Width': f'=If({estreito.replace("Self.", "Parent.")}, Parent.Width, 190)'}, [
-                botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, AlignInContainer='=AlignInContainer.Stretch', FillPortions='=0', Height='=48'),
+                botao('btnDispVer', '=If(locAOcupado, "A consultar…", "Ver disponibilidade")', '=' + consultar, AlignInContainer='=AlignInContainer.Stretch',
+                      DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', Height='=48'),
             ]),
         ], 'Horizontal'),
     ])
@@ -1144,7 +1153,7 @@ def ecra_disponibilidade():
     resumo_chip = lambda n, texto, curto, fundo_c, cor_c, largura: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {cab_estreito}, {curto}, {texto}))',
                                                                       '=' + fundo_c, '=' + cor_c, f'={largura}', FillPortions=f'=If({cab_estreito}, 1, 0)')
     periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
-               ' & If(locTipo <> "Equipamentos" && locCapMin > 0, ", pelo menos " & locCapMin & " lugares", ""), "Ainda sem consulta")')
+               ', "Ainda sem consulta")')
     # Se o texto e as contagens não cabem lado a lado, empilham e as pílulas repartem a largura
     cabeca = caixa('conDispResCabeca', {'FillPortions': '=0', 'Height': '=If(Self.Width < 620, 52 + 8 + 28, 52)', 'LayoutAlignItems': '=If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
                                         'LayoutDirection': '=If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=8'}, [
@@ -1161,12 +1170,12 @@ def ecra_disponibilidade():
     # Estado vazio: antes da primeira consulta (e no editor) e quando nenhum recurso cumpre os critérios
     vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                     'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12',
-                                    'RadiusTopRight': '=12', 'Visible': '=IsEmpty(galDispLista.AllItems)'}, [
+                                    'RadiusTopRight': '=12', 'Visible': '=!locVer || IsEmpty(galDispLista.AllItems)'}, [
         caixa('conDispVazioIcone', {'AlignInContainer': '=AlignInContainer.Center', 'Fill': '=evVerdeFundo', 'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                     'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=24', 'RadiusBottomRight': '=24', 'RadiusTopLeft': '=24', 'RadiusTopRight': '=24', 'Width': '=48'}, [
             ctl('icoDispVazio', 'Classic/Icon@2.5.0', {'AlignInContainer': '=AlignInContainer.Center', 'Color': '=evVerde', 'FillPortions': '=0', 'Height': '=24', 'Icon': '=Icon.CalendarBlank', 'Width': '=24'}),
         ]),
-        etiqueta('lblDispVazioTitulo', '=If(!locVer, "Ainda sem consulta", "Nenhum recurso com estes critérios")', Align='=Align.Center', FontWeight='=FontWeight.Semibold',
+        etiqueta('lblDispVazioTitulo', '=If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso com estes critérios")', Align='=Align.Center', FontWeight='=FontWeight.Semibold',
                  Height='=26', Size='=evTamSeccao', **fixo),
         etiqueta('lblDispVazioTexto', '=If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")',
                  Align='=Align.Center', cor='=evTextoSuave', Height='=If(Self.Width < 500, 64, 40)', Size='=evTamCorpo', **fixo),
@@ -1175,7 +1184,7 @@ def ecra_disponibilidade():
                        cor='=evTextoSuave', Height='=If(Self.Width < 600, 72, 36)', Size='=evTamMeta', **fixo)
     resultados = cartao('conDispResultados', {
         'FillPortions': '=0', 'LayoutGap': '=12',
-        'Height': '=36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(IsEmpty(galDispLista.AllItems), 176 + 12, 0) + 12 + lblDispLegenda.Height'}, [cabeca, galeria, vazio, legenda])
+        'Height': '=36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(conDispVazio.Visible, 176 + 12, 0) + 12 + lblDispLegenda.Height'}, [cabeca, galeria, vazio, legenda])
     conteudo = caixa('conDispConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1100)}, [
         caixa('conDispTitulo', {'FillPortions': '=0', 'Height': '=72'}, [
             etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
@@ -1184,7 +1193,7 @@ def ecra_disponibilidade():
         filtros, resultados,
     ])
     # A primeira consulta corre logo a seguir à guarda (hoje, das 09:00 às 18:00)
-    return ecra_sessao('scrDisponibilidade', 'Disponibilidade', conteudo, 'locTipo: "Salas", locVer: false, locIni: Blank(), locFim: Blank(), locCapMin: 0',
+    return ecra_sessao('scrDisponibilidade', 'Disponibilidade', conteudo, 'locTipo: "Salas", locVer: false, locFalhou: false, locIni: Blank(), locFim: Blank(), locCapMin: 0',
                        voltar='scrPainel', guarda_extra=SO_EQUIPA, ativo='disponibilidade', depois=consultar)
 
 
