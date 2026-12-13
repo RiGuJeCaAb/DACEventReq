@@ -534,18 +534,19 @@ def ecra_painel():
     est = "'Estado da conta (Utilizadores)'"
     conta = lambda e: f"CountRows(Filter(Utilizadores, 'Estado da conta' = {est}.{e}))"
     # As contagens leem-se uma vez, depois da guarda, e só para o Gestor (os outros perfis não precisam da tabela)
-    contar = f'If({gestor}, UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
+    # Refresh: uma conta pedida noutro ecrã ou dispositivo só aparece depois de reler a tabela
+    contar = f'If({gestor}, If(IsError(Refresh(Utilizadores)), UpdateContext({{locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. Os números podem estar desatualizados: volta a abrir o ecrã."}})); UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
     pequeno = 'conPainelKpis.Width < 4 * 180 + 3 * 12'  # os quatro cartões não cabem lado a lado
     ola_estreito = 'Self.Width < 260 + 12 + 340'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
-         f'If({gestor}, "À espera da tua decisão", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
+         f'If({gestor}, "À tua espera", "Definido pelo Gestor")', f'If({gestor} && locPendentes > 0, evTerraTexto, evTexto)'),
         ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))',
          f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
         ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))',
-         f'If({gestor}, "Sem acesso até desbloquear", "As outras chegam nas próximas versões")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
-        ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois disso, entras de novo"', 'evTexto'),
+         f'If({gestor}, "Sem acesso à app", "Outras em breve")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
+        ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois, entra de novo"', 'evTexto'),
     ]
     cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': f'=If({pequeno}, 0, 180)'}, [
         etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13'),
@@ -733,7 +734,8 @@ def ecra_utilizadores():
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
     return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
-                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='utilizadores')
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='utilizadores',
+                       depois='If(IsError(Refresh(Utilizadores)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. A lista pode estar desatualizada: volta a abrir o ecrã."}))')
 
 
 # scrConta («A minha conta»): dados da conta e mudança da palavra-passe (todos os perfis)
@@ -1018,6 +1020,8 @@ def ecra_clientes():
             etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
+        etiqueta('lblCliAjuda', '="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."',
+                 auto=True, cor='=evTextoSuave', FillPortions='=0', Height='=40', Size='=evTamMeta'),
         caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 336, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar nome ou NIF', DelayOutput='=true'),
         galeria,

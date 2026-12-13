@@ -194,7 +194,7 @@ const contaCriar = {
       Ja_existe: se({ greater: ["@length(outputs('Procurar')?['body/value'])", 0] }, { Procurar: ['Succeeded'] }, {
         actions: {
           Responder_ja_existe: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, {}),
-          Avisar_dono: enviarEmail('dono', `@{${EMAIL(1)}}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Recuperar palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, { Responder_ja_existe: ['Succeeded'] }),
+          Avisar_dono: enviarEmail('dono', `@{${EMAIL(1)}}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Nome indicado no pedido (escrito por quem pediu, não verificado): <b>@{${NOME_HTML}}</b></p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Recuperar palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, { Responder_ja_existe: ['Succeeded'] }),
           Terminar_ja_existe: terminar({ Avisar_dono: ['Succeeded', 'Failed'] }),
         },
       }),

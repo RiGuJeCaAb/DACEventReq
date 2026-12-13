@@ -511,6 +511,19 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Novo cliente"
                                           Width: =150
+                              - lblCliAjuda:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
+                                    Color: =evTextoSuave
+                                    FillPortions: =0
+                                    FocusedBorderThickness: =2
+                                    Height: =40
+                                    Size: =evTamMeta
+                                    Text: |-
+                                      ="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."
+                                    VerticalAlign: =VerticalAlign.Top
                               - conCliSeparadores:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
