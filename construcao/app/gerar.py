@@ -1122,10 +1122,10 @@ def ecra_disponibilidade():
     sem_equip = 'locTipo <> "Equipamentos"'
     colunas_f = [  # nome, rótulo, proporção, largura mínima, visível
         ('Data', 'Dia', 3, 120, None), ('Inicio', 'Das', 2, 76, None), ('Fim', 'Às', 2, 76, None),
-        ('Capacidade', 'Lugares (mínimo)', 2, 130, sem_equip), ('Acao', '', 3, 160, None)]
+        ('Capacidade', 'Lugares (mínimo)', 2, 150, sem_equip), ('Acao', '', 3, 160, None)]
     # Empilha no telemóvel e sempre que a linha não cabe (senão o botão ficava de fora). Empilhados, as proporções passam a 0:
     # num contentor vertical valeriam para a altura.
-    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 130 + 160 + 4 * 12)'
+    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
     medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
