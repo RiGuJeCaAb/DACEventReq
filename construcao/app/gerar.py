@@ -91,7 +91,7 @@ def etiqueta(nome, texto, **o):
 
 
 def rotulo(nome, texto, **o):
-    return etiqueta(nome, f'="{texto}"', cor='=evTexto', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamCorpo', **o)
+    return etiqueta(nome, f'="{texto}"', cor='=evTexto', FontWeight='=FontWeight.Semibold', Height=o.pop('Height', '=24'), Size='=evTamCorpo', **o)
 
 
 def entrada(nome, rotulo_acessivel, dica='', senha=False, **o):
@@ -573,14 +573,14 @@ def ecra_painel():
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
     conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
-        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, 92 + 12 + 44, 92)', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
+        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, conPainelOlaTexto.Height + 12 + 44, conPainelOlaTexto.Height)', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
                                'LayoutDirection': f'=If({ola_estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
             # num contentor vertical a largura mínima valeria para a altura
-            caixa('conPainelOlaTexto', {'FillPortions': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 1)', 'Height': '=92', 'LayoutMinWidth': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 260)'}, [
+            caixa('conPainelOlaTexto', {'FillPortions': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 1)', 'Height': '=22 + 40 + lblPainelPerfil.Height + 4', 'LayoutMinWidth': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 260)'}, [
                 etiqueta('lblPainelData', '=Text(Today(), "dddd, d", "pt-PT") & " de " & Text(Today(), "mmmm", "pt-PT")', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
                 etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
-                         cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+                         cor='=evTextoSuave', Height='=If(Self.Width < 580, 44, 26)', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
             ]),
             caixa('conPainelAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Width': f'=If({gestor}, 340, 170)'}, [
                 botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=1'),
@@ -702,7 +702,7 @@ def ecra_utilizadores():
         etiqueta('lblUtilClienteRot', '="Cliente associado"', FontWeight='=FontWeight.Semibold', Height='=24', Visible='=drpUtilPerfil.Selected.Value = "Cliente"'),
         lista('drpUtilCliente', 'Cliente associado à conta', '=Sort(Clientes, Nome)', '=If(IsBlank(locUtil.Cliente), Blank(), locUtil.Cliente.Nome)',
               **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
-        rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)'),
+        rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)', Height='=If(Self.Width < 380, 44, 24)', VerticalAlign='=VerticalAlign.Top'),
         entrada('txtUtilMotivo', 'Motivo da decisão', 'Explica a decisão em poucas palavras', Mode='=TextMode.MultiLine', Height='=72', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
         caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, [
             botao('btnUtilAprovar', '="Aprovar"', decidir('aprovar', perfil_sel, cliente_sel), DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
@@ -790,9 +790,9 @@ def ecra_conta():
               DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
     ])
     conteudo = caixa('conContaConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1000)}, [
-        caixa('conContaTitulo', {'FillPortions': '=0', 'Height': '=72'}, [
+        caixa('conContaTitulo', {'FillPortions': '=0', 'Height': '=40 + lblContaSub.Height + 6'}, [
             etiqueta('lblContaTitulo', '="A minha conta"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
-            etiqueta('lblContaSub', '="Os dados da tua conta da app e a palavra-passe com que entras."', cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+            etiqueta('lblContaSub', '="Os dados da tua conta da app e a palavra-passe com que entras."', cor='=evTextoSuave', Height='=If(Self.Width < 460, 44, 26)', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
         ]),
         caixa('conContaCartoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, 440 + 16 + 520, 520)',
                                   'LayoutAlignItems': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, LayoutAlignItems.Stretch, LayoutAlignItems.Start)',
@@ -1129,10 +1129,10 @@ def ecra_disponibilidade():
     sem_equip = 'locTipo <> "Equipamentos"'
     colunas_f = [  # nome, rótulo, proporção, largura mínima, visível
         ('Data', 'Dia', 3, 120, None), ('Inicio', 'Das', 2, 76, None), ('Fim', 'Às', 2, 76, None),
-        ('Capacidade', 'Lugares (mínimo)', 2, 150, sem_equip), ('Acao', '', 3, 160, None)]
+        ('Capacidade', 'Lugares (mínimo)', 2, 175, sem_equip), ('Acao', '', 3, 180, None)]
     # Empilha no telemóvel e sempre que a linha não cabe (senão o botão ficava de fora). Empilhados, as proporções passam a 0:
     # num contentor vertical valeriam para a altura.
-    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)'
+    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
     medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
@@ -1148,7 +1148,7 @@ def ecra_disponibilidade():
             'TabIndex': '=0', **medida['Data']}.items()))),
         lista('drpDispInicio', 'Hora de início', horas, '="09:00"', OnChange=mudou, **medida['Inicio']),
         lista('drpDispFim', 'Hora de fim', horas, '="18:00"', OnChange=mudou, **medida['Fim']),
-        entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Lugares, ex.: 20', OnChange=mudou, **medida['Capacidade']),
+        entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', OnChange=mudou, **medida['Capacidade']),
         botao('btnDispVer', '=If(locAOcupado, "A consultar…", "Ver disponibilidade")', '=' + consultar, AlignInContainer='=AlignInContainer.Stretch',
               DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', **medida['Acao']),
     ], 'Horizontal')

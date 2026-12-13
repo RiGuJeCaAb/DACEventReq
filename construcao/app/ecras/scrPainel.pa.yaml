@@ -437,7 +437,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 260 + 12 + 340, 92 + 12 + 44, 92)
+                              Height: =If(Self.Width < 260 + 12 + 340, conPainelOlaTexto.Height + 12 + 44, conPainelOlaTexto.Height)
                               LayoutAlignItems: =If(Self.Width < 260 + 12 + 340, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
                               LayoutDirection: =If(Self.Width < 260 + 12 + 340, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =12
@@ -448,7 +448,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =If(conPainelOla.Width < 260 + 12 + 340, 0, 1)
-                                    Height: =92
+                                    Height: =22 + 40 + lblPainelPerfil.Height + 4
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutMinWidth: =If(conPainelOla.Width < 260 + 12 + 340, 0, 260)
                                   Children:
@@ -477,9 +477,10 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
-                                          Height: =26
+                                          Height: =If(Self.Width < 580, 44, 26)
                                           Size: =evTamCorpo
                                           Text: =Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")
+                                          VerticalAlign: =VerticalAlign.Top
                               - conPainelAcoes:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout

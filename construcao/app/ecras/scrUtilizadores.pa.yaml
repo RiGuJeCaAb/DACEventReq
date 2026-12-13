@@ -1001,9 +1001,10 @@ Screens:
                                     Color: =evTexto
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =24
+                                    Height: =If(Self.Width < 380, 44, 24)
                                     Size: =evTamCorpo
                                     Text: ="Motivo (obrigatório para recusar ou bloquear)"
+                                    VerticalAlign: =VerticalAlign.Top
                               - txtUtilMotivo:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:

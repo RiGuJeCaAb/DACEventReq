@@ -447,7 +447,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =72
+                              Height: =40 + lblContaSub.Height + 6
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblContaTitulo:
@@ -466,9 +466,10 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
-                                    Height: =26
+                                    Height: =If(Self.Width < 460, 44, 26)
                                     Size: =evTamCorpo
                                     Text: ="Os dados da tua conta da app e a palavra-passe com que entras."
+                                    VerticalAlign: =VerticalAlign.Top
                         - conContaCartoes:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout

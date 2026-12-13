@@ -480,7 +480,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 20 + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
+                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 20 + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -559,18 +559,18 @@ Screens:
                                     LayoutAlignItems: =LayoutAlignItems.Stretch
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =12
-                                    Visible: =!(scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12))
+                                    Visible: =!(scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12))
                                   Children:
                                     - lblDispDataRot:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 3)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 3)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 120)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 120)
                                           PaddingBottom: =2
                                           PaddingTop: =0
                                           Size: =evTamCorpo
@@ -582,11 +582,11 @@ Screens:
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 76)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 76)
                                           PaddingBottom: =2
                                           PaddingTop: =0
                                           Size: =evTamCorpo
@@ -598,11 +598,11 @@ Screens:
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 76)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 76)
                                           PaddingBottom: =2
                                           PaddingTop: =0
                                           Size: =evTamCorpo
@@ -614,11 +614,11 @@ Screens:
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 150)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 175)
                                           PaddingBottom: =2
                                           PaddingTop: =0
                                           Size: =evTamCorpo
@@ -631,11 +631,11 @@ Screens:
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 3)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 3)
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 160)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 180)
                                           PaddingBottom: =2
                                           PaddingTop: =0
                                           Size: =evTamCorpo
@@ -652,7 +652,7 @@ Screens:
                                     Height: =20
                                     Size: =evTamMeta
                                     Text: ="Dia, hora de início, hora de fim e lugares mínimos (só salas)."
-                                    Visible: =(scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12))
+                                    Visible: =(scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12))
                               - conDispCampos:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -660,9 +660,9 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 48)
+                                    Height: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 48)
                                     LayoutAlignItems: =LayoutAlignItems.Stretch
-                                    LayoutDirection: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                    LayoutDirection: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =12
                                   Children:
                                     - dpkDispData:
@@ -673,12 +673,12 @@ Screens:
                                           BorderColor: =evBorda
                                           Color: =evTexto
                                           DefaultDate: =Today()
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 3)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 3)
                                           Format: =DateTimeFormat.ShortDate
                                           Height: =48
                                           IconBackground: =evVerde
                                           IconFill: =Color.White
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 120)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 120)
                                           OnChange: |-
                                             =UpdateContext({locVer: false})
                                           Size: =evTamCorpo
@@ -693,11 +693,11 @@ Screens:
                                           ChevronFill: =Color.White
                                           Color: =evTexto
                                           Default: ="09:00"
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           Height: =48
                                           HoverFill: =evVerdeFundo
                                           Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 76)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 76)
                                           OnChange: |-
                                             =UpdateContext({locVer: false})
                                           PressedColor: =Color.White
@@ -716,11 +716,11 @@ Screens:
                                           ChevronFill: =Color.White
                                           Color: =evTexto
                                           Default: ="18:00"
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           Height: =48
                                           HoverFill: =evVerdeFundo
                                           Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 76)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 76)
                                           OnChange: |-
                                             =UpdateContext({locVer: false})
                                           PressedColor: =Color.White
@@ -737,14 +737,14 @@ Screens:
                                           BorderColor: =evBorda
                                           Color: =evTexto
                                           Default: =""
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 2)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 2)
                                           FocusedBorderColor: =evVerde
                                           FocusedBorderThickness: =2
                                           Height: =48
                                           HintText: |-
-                                            ="Lugares, ex.: 20"
+                                            ="Ex.: 20"
                                           HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 150)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 175)
                                           OnChange: |-
                                             =UpdateContext({locVer: false})
                                           RadiusBottomLeft: =10
@@ -766,12 +766,12 @@ Screens:
                                           DisabledFill: =evSuperficie
                                           DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                           Fill: =evVerde
-                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 3)
+                                          FillPortions: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 3)
                                           FontWeight: =FontWeight.Semibold
                                           Height: =48
                                           HoverColor: =Color.White
                                           HoverFill: =evVerdeEscuro
-                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 160 + 3 * 12, 120 + 76 + 76 + 150 + 160 + 4 * 12)), 0, 160)
+                                          LayoutMinWidth: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)), 0, 180)
                                           OnSelect: |-
                                             =With(
                                                 {i: Value(Left(drpDispInicio.Selected.Value, 2)) * 60 + Value(Right(drpDispInicio.Selected.Value, 2)), f: Value(Left(drpDispFim.Selected.Value, 2)) * 60 + Value(Right(drpDispFim.Selected.Value, 2))},
