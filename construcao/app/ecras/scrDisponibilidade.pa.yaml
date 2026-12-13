@@ -436,8 +436,8 @@ Screens:
                         LayoutGap: =16
                         LayoutOverflowY: =LayoutOverflow.Scroll
                         PaddingBottom: =32
-                        PaddingLeft: =Max(24, (Parent.Width - 1000) / 2)
-                        PaddingRight: =Max(24, (Parent.Width - 1000) / 2)
+                        PaddingLeft: =Max(24, (Parent.Width - 1100) / 2)
+                        PaddingRight: =Max(24, (Parent.Width - 1100) / 2)
                         PaddingTop: =24
                       Children:
                         - conDispTitulo:
@@ -467,7 +467,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =26
                                     Size: =evTamCorpo
-                                    Text: ="Salas e equipamentos livres num dia, entre duas horas. Para reservar, usa a área Reservas."
+                                    Text: ="Salas e equipamentos livres num dia, entre duas horas."
                         - conDispFiltros:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -477,7 +477,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 36 + 44 + 80 + 40 + 2 * 12))
+                              Height: =36 + 44 + 12 + If(scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < 848, (If(locTipo = "Equipamentos", 4, 5) * 76 + If(locTipo = "Equipamentos", 3, 4) * 12), 76)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -496,6 +496,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
                                     Height: =44
+                                    LayoutAlignItems: =LayoutAlignItems.Center
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                   Children:
@@ -549,11 +550,10 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(scrDisponibilidade.Size = ScreenSize.Small, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))
-                                    LayoutAlignItems: =If(scrDisponibilidade.Size = ScreenSize.Small, LayoutAlignItems.Start, LayoutAlignItems.End)
-                                    LayoutDirection: =If(scrDisponibilidade.Size = ScreenSize.Small, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                    Height: =If(scrDisponibilidade.Size = ScreenSize.Small || Self.Width < 848, (If(locTipo = "Equipamentos", 4, 5) * 76 + If(locTipo = "Equipamentos", 3, 4) * 12), 76)
+                                    LayoutAlignItems: =LayoutAlignItems.Start
+                                    LayoutDirection: =If(scrDisponibilidade.Size = ScreenSize.Small || Self.Width < 848, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =12
-                                    LayoutWrap: =!(scrDisponibilidade.Size = ScreenSize.Small)
                                   Children:
                                     - conDispCampoData:
                                         Control: GroupContainer@1.5.0
@@ -564,13 +564,15 @@ Screens:
                                           Height: =76
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Width: =200
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
+                                          Width: =If(scrDisponibilidade.Size = ScreenSize.Small || Parent.Width < 848, Parent.Width, 200)
                                         Children:
                                           - lblDispDataRot:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
@@ -584,6 +586,7 @@ Screens:
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
                                                 DefaultDate: =Today()
+                                                FillPortions: =0
                                                 Format: =DateTimeFormat.ShortDate
                                                 Height: =48
                                                 IconBackground: =evVerde
@@ -599,13 +602,15 @@ Screens:
                                           Height: =76
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Width: =120
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
+                                          Width: =If(scrDisponibilidade.Size = ScreenSize.Small || Parent.Width < 848, Parent.Width, 120)
                                         Children:
                                           - lblDispInicioRot:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
@@ -621,6 +626,7 @@ Screens:
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
                                                 Default: ="09:00"
+                                                FillPortions: =0
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
@@ -639,13 +645,15 @@ Screens:
                                           Height: =76
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Width: =120
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
+                                          Width: =If(scrDisponibilidade.Size = ScreenSize.Small || Parent.Width < 848, Parent.Width, 120)
                                         Children:
                                           - lblDispFimRot:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
@@ -661,6 +669,7 @@ Screens:
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
                                                 Default: ="18:00"
+                                                FillPortions: =0
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
@@ -679,14 +688,16 @@ Screens:
                                           Height: =76
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
                                           Visible: =locTipo <> "Equipamentos"
-                                          Width: =170
+                                          Width: =If(scrDisponibilidade.Size = ScreenSize.Small || Parent.Width < 848, Parent.Width, 170)
                                         Children:
                                           - lblDispCapacidadeRot:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
@@ -700,6 +711,7 @@ Screens:
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
                                                 Default: =""
+                                                FillPortions: =0
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =2
                                                 Height: =48
@@ -712,63 +724,65 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                    - btnDispVer:
-                                        Control: Classic/Button@2.2.0
+                                    - conDispAcao:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
                                         Properties:
-                                          BorderColor: =evVerde
-                                          BorderThickness: =1
-                                          Color: =Color.White
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          Fill: =evVerde
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =48
-                                          HoverColor: =Color.White
-                                          HoverFill: =evVerdeEscuro
-                                          OnSelect: |-
-                                            =With(
-                                                {i: Value(Left(drpDispInicio.Selected.Value, 2)) * 60 + Value(Right(drpDispInicio.Selected.Value, 2)), f: Value(Left(drpDispFim.Selected.Value, 2)) * 60 + Value(Right(drpDispFim.Selected.Value, 2))},
-                                                If(
-                                                    IsBlank(dpkDispData.SelectedDate), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe o dia."}),
-                                                    f <= i, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A hora de fim tem de ser depois da hora de início."}),
-                                                    !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
-                                                    With(
-                                                        {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
-                                                        UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
-                                                        ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
-                                                        ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
-                                                        ClearCollect(
-                                                            colDispOcupacoes,
-                                                            ForAll(
-                                                                Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,
-                                                                {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
-                                                            )
-                                                        );
-                                                        UpdateContext({locVer: true})
-                                                    )
-                                                )
-                                            )
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Ver disponibilidade"
-                                          Width: =190
-                              - lblDispPeriodo:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =40
-                                    Size: =evTamMeta
-                                    Text: |-
-                                      =If(locVer, "Período consultado: " & Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & ". Se mudares o dia ou as horas, carrega de novo em «Ver disponibilidade».", "Escolhe o dia e as horas e carrega em «Ver disponibilidade».")
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =76
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutJustifyContent: =LayoutJustifyContent.End
+                                          Width: =If(scrDisponibilidade.Size = ScreenSize.Small || Parent.Width < 848, Parent.Width, 190)
+                                        Children:
+                                          - btnDispVer:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evVerde
+                                                BorderThickness: =1
+                                                Color: =Color.White
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =evVerde
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =48
+                                                HoverColor: =Color.White
+                                                HoverFill: =evVerdeEscuro
+                                                OnSelect: |-
+                                                  =With(
+                                                      {i: Value(Left(drpDispInicio.Selected.Value, 2)) * 60 + Value(Right(drpDispInicio.Selected.Value, 2)), f: Value(Left(drpDispFim.Selected.Value, 2)) * 60 + Value(Right(drpDispFim.Selected.Value, 2))},
+                                                      If(
+                                                          IsBlank(dpkDispData.SelectedDate), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe o dia."}),
+                                                          f <= i, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A hora de fim tem de ser depois da hora de início."}),
+                                                          !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A capacidade mínima é um número de lugares."}),
+                                                          With(
+                                                              {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},
+                                                              UpdateContext({locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
+                                                              ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'));
+                                                              ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));
+                                                              ClearCollect(
+                                                                  colDispOcupacoes,
+                                                                  ForAll(
+                                                                      Filter(colDispLinhas As l, !IsBlank(LookUp(colDispReservas As v, v.Reserva = l.Reserva.Reserva))) As m,
+                                                                      {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}
+                                                                  )
+                                                              );
+                                                              UpdateContext({locVer: true})
+                                                          )
+                                                      )
+                                                  )
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Ver disponibilidade"
                         - conDispResultados:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -778,9 +792,9 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =560
+                              Height: =36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(IsEmpty(galDispLista.AllItems), 176 + 12, 0) + 12 + lblDispLegenda.Height
                               LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
+                              LayoutGap: =12
                               PaddingBottom: =18
                               PaddingLeft: =18
                               PaddingRight: =18
@@ -790,33 +804,128 @@ Screens:
                               RadiusTopLeft: =14
                               RadiusTopRight: =14
                             Children:
-                              - lblDispResumo:
-                                  Control: Label@2.5.1
+                              - conDispResCabeca:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Semibold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: |-
-                                      =With({n: galDispLista.AllItemsCount, oc: CountRows(Filter(galDispLista.AllItems As g, !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(locTipo = "Salas", "Salas", "Equipamentos") & ": " & n & If(locVer, ", das quais " & oc & " ocupadas no período", ""))
-                              - lblDispLegenda:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =24
-                                    Size: =evTamMeta
-                                    Text: ="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem."
+                                    DropShadow: =DropShadow.None
+                                    FillPortions: =0
+                                    Height: =If(Self.Width < 620, 52 + 8 + 28, 52)
+                                    LayoutAlignItems: =If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
+                                    LayoutDirection: =If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                    LayoutGap: =8
+                                  Children:
+                                    - conDispResTexto:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =1
+                                          Height: =52
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutMinWidth: =220
+                                        Children:
+                                          - lblDispResumo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FillPortions: =0
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =28
+                                                Size: =evTamSeccao
+                                                Text: =If(locTipo = "Equipamentos", "Equipamentos", "Salas")
+                                          - lblDispPeriodo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTextoSuave
+                                                FillPortions: =0
+                                                FocusedBorderThickness: =2
+                                                Height: =24
+                                                Size: =evTamMeta
+                                                Text: =If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & If(locTipo <> "Equipamentos" && locCapMin > 0, ", pelo menos " & locCapMin & " lugares", ""), "Ainda sem consulta")
+                                                Wrap: =false
+                                    - conDispResContagens:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =28
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          Width: =If(conDispResCabeca.Width < 620, Parent.Width, 96 + 116 + 150 + 2 * 8)
+                                        Children:
+                                          - btnDispResumoLivres:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderThickness: =0
+                                                Color: =evVerdeEscuro
+                                                DisabledColor: =evVerdeEscuro
+                                                DisabledFill: =evVerdeFundo
+                                                DisplayMode: =DisplayMode.View
+                                                Fill: =evVerdeFundo
+                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                RadiusBottomLeft: =14
+                                                RadiusBottomRight: =14
+                                                RadiusTopLeft: =14
+                                                RadiusTopRight: =14
+                                                Size: =evTamMeta
+                                                Text: |-
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, (n - m - oc) & " livres", (n - m - oc) & " livres"))
+                                                Width: =96
+                                          - btnDispResumoOcupados:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderThickness: =0
+                                                Color: =evFogoTexto
+                                                DisabledColor: =evFogoTexto
+                                                DisabledFill: =evFogoFundo
+                                                DisplayMode: =DisplayMode.View
+                                                Fill: =evFogoFundo
+                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                RadiusBottomLeft: =14
+                                                RadiusBottomRight: =14
+                                                RadiusTopLeft: =14
+                                                RadiusTopRight: =14
+                                                Size: =evTamMeta
+                                                Text: |-
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, oc & " ocup.", oc & " ocupados"))
+                                                Width: =116
+                                          - btnDispResumoManutencao:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderThickness: =0
+                                                Color: =evTerraTexto
+                                                DisabledColor: =evTerraTexto
+                                                DisabledFill: =evTerraFundo
+                                                DisplayMode: =DisplayMode.View
+                                                Fill: =evTerraFundo
+                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                RadiusBottomLeft: =14
+                                                RadiusBottomRight: =14
+                                                RadiusTopLeft: =14
+                                                RadiusTopRight: =14
+                                                Size: =evTamMeta
+                                                Text: |-
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, m & " manut.", m & " em manutenção"))
+                                                Width: =150
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
                                   Properties:
                                     AccessibleLabel: ="Disponibilidade dos recursos"
                                     AlignInContainer: =AlignInContainer.Stretch
-                                    FillPortions: =1
+                                    FillPortions: =0
+                                    Height: =RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0))), 0) * 132
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
                                           Switch(
@@ -826,38 +935,86 @@ Screens:
                                           ),
                                           Nome
                                       ))
-                                    LayoutMinHeight: =160
+                                    ShowScrollbar: =false
                                     TabIndex: =0
                                     TemplatePadding: =0
-                                    TemplateSize: =72
+                                    TemplateSize: =132
+                                    WrapCount: =Max(1, Min(3, RoundDown(Self.Width / 340, 0)))
                                   Children:
+                                    - btnDispGFundo:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          BorderColor: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evLinha, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerra, IsBlank(o), evLinha, evFogoBorda))
+                                          BorderThickness: =1
+                                          DisabledBorderColor: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evLinha, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerra, IsBlank(o), evLinha, evFogoBorda))
+                                          DisabledFill: =Color.White
+                                          DisplayMode: =DisplayMode.View
+                                          Fill: =Color.White
+                                          Height: =Parent.TemplateHeight - 16
+                                          RadiusBottomLeft: =14
+                                          RadiusBottomRight: =14
+                                          RadiusTopLeft: =14
+                                          RadiusTopRight: =14
+                                          Text: =""
+                                          Width: =Parent.TemplateWidth - 16
+                                          X: =8
+                                          Y: =8
+                                    - btnDispGIcone:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          BorderThickness: =0
+                                          DisabledFill: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evSuperficie, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))
+                                          DisplayMode: =DisplayMode.View
+                                          Fill: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evSuperficie, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))
+                                          Height: =44
+                                          RadiusBottomLeft: =12
+                                          RadiusBottomRight: =12
+                                          RadiusTopLeft: =12
+                                          RadiusTopRight: =12
+                                          Text: =""
+                                          Width: =44
+                                          X: =24
+                                          Y: =24
+                                    - icoDispGIcone:
+                                        Control: Classic/Icon@2.5.0
+                                        Properties:
+                                          Color: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
+                                          Height: =22
+                                          Icon: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, Icon.CalendarBlank, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', Icon.Warning, IsBlank(o), Icon.Check, Icon.Cancel))
+                                          Width: =22
+                                          X: =35
+                                          Y: =35
                                     - lblDispGNome:
                                         Control: Label@2.5.1
                                         Properties:
                                           Color: =evTexto
                                           FocusedBorderThickness: =0
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =28
-                                          OnSelect: =Select(Parent)
+                                          Height: =26
+                                          Size: =evTamSeccao
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 160
+                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 300, 116, 16)
                                           Wrap: =false
-                                          X: =16
-                                          Y: =8
-                                    - lblDispGInfo:
+                                          X: =80
+                                          Y: =20
+                                    - lblDispGDados:
                                         Control: Label@2.5.1
                                         Properties:
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =0
-                                          Height: =24
-                                          OnSelect: =Select(Parent)
+                                          Height: =22
                                           Size: =evTamMeta
-                                          Text: |-
-                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso), n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}, If(locVer && !IsBlank(o), "Reserva " & o.numero & ", " & Text(o.inicio, "dd/mm hh:mm") & "–" & Text(o.fim, "dd/mm hh:mm") & If(n > 1, " (e mais " & (n - 1) & ")", ""), ThisItem.'Código' & If(ThisItem.Tipo = 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", "")))
-                                          Width: =Parent.TemplateWidth - 160
+                                          Text: =ThisItem.'Código' & If(ThisItem.Tipo = 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", "")
+                                          Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 300, 116, 16)
                                           Wrap: =false
-                                          X: =16
-                                          Y: =38
+                                          X: =80
+                                          Y: =46
                                     - btnDispGEstado:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -880,27 +1037,111 @@ Screens:
                                           Size: =evTamMeta
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, "—", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção", IsBlank(o), "Livre", "Ocupado"))
-                                          Width: =120
-                                          X: =Parent.TemplateWidth - 136
-                                          Y: =22
+                                          Visible: =Parent.TemplateWidth >= 300
+                                          Width: =100
+                                          X: =Parent.TemplateWidth - 8 - 16 - Self.Width
+                                          Y: =24
                                     - recDispGLinha:
                                         Control: Rectangle@2.3.0
                                         Properties:
                                           Fill: =evLinha
                                           Height: =1
-                                          OnSelect: =Select(Parent)
-                                          Width: =Parent.TemplateWidth
-                                          X: =0
-                                          Y: =Parent.TemplateHeight - 1
-                              - lblDispVazio:
+                                          Width: =Parent.TemplateWidth - 16 - 32
+                                          X: =24
+                                          Y: =80
+                                    - lblDispGDetalhe:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          Color: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
+                                          FocusedBorderThickness: =0
+                                          Height: =28
+                                          Size: =evTamMeta
+                                          Text: |-
+                                            =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso), n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}, If(!locVer, "Carrega em «Ver disponibilidade».", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção: não se pode reservar.", IsBlank(o), "Livre em todo o período.", "Reserva " & o.numero & ", " & Text(o.inicio, "hh:mm") & "–" & Text(o.fim, "hh:mm") & If(n > 1, " (e mais " & (n - 1) & ")", "")))
+                                          Width: =Parent.TemplateWidth - 16 - 32
+                                          Wrap: =false
+                                          X: =24
+                                          Y: =88
+                              - conDispVazio:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    DropShadow: =DropShadow.None
+                                    Fill: =evFundo
+                                    FillPortions: =0
+                                    Height: =176
+                                    LayoutAlignItems: =LayoutAlignItems.Center
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =6
+                                    LayoutJustifyContent: =LayoutJustifyContent.Center
+                                    RadiusBottomLeft: =12
+                                    RadiusBottomRight: =12
+                                    RadiusTopLeft: =12
+                                    RadiusTopRight: =12
+                                    Visible: =IsEmpty(galDispLista.AllItems)
+                                  Children:
+                                    - conDispVazioIcone:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Center
+                                          DropShadow: =DropShadow.None
+                                          Fill: =evVerdeFundo
+                                          FillPortions: =0
+                                          Height: =48
+                                          LayoutAlignItems: =LayoutAlignItems.Center
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutJustifyContent: =LayoutJustifyContent.Center
+                                          RadiusBottomLeft: =24
+                                          RadiusBottomRight: =24
+                                          RadiusTopLeft: =24
+                                          RadiusTopRight: =24
+                                          Width: =48
+                                        Children:
+                                          - icoDispVazio:
+                                              Control: Classic/Icon@2.5.0
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Center
+                                                Color: =evVerde
+                                                FillPortions: =0
+                                                Height: =24
+                                                Icon: =Icon.CalendarBlank
+                                                Width: =24
+                                    - lblDispVazioTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          Align: =Align.Center
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FillPortions: =0
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =26
+                                          Size: =evTamSeccao
+                                          Text: =If(!locVer, "Ainda sem consulta", "Nenhum recurso com estes critérios")
+                                    - lblDispVazioTexto:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          Align: =Align.Center
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FillPortions: =0
+                                          FocusedBorderThickness: =2
+                                          Height: =If(Self.Width < 500, 64, 40)
+                                          Size: =evTamCorpo
+                                          Text: =If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")
+                              - lblDispLegenda:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     Color: =evTextoSuave
+                                    FillPortions: =0
                                     FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Nenhum recurso deste tipo com estes critérios."
-                                    Visible: =IsEmpty(galDispLista.AllItems)
+                                    Height: =If(Self.Width < 600, 72, 36)
+                                    Size: =evTamMeta
+                                    Text: ="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem. Para reservar, usa a área Reservas."
       - tmrDisponibilidadeSessao:
           Control: Timer@2.1.1
           Properties:

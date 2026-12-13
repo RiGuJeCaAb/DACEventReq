@@ -1066,50 +1066,120 @@ def ecra_disponibilidade():
              f'        "Equipamentos", Filter(Recursos, Tipo = {T}.Equipamento, {ativo}),\n'
              f'        If(locCapMin > 0, Filter(Recursos, Tipo = {T}.Sala, {ativo}, Capacidade >= locCapMin), Filter(Recursos, Tipo = {T}.Sala, {ativo}))\n'
              '    ),\n    Nome\n))')
+    pequeno = 'scrDisponibilidade.Size = ScreenSize.Small'
+    # Estado de cada recurso no período: «—» antes da consulta, depois manutenção, livre ou ocupado (por esta ordem)
     ocup = 'LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)'
     manut = f"ThisItem.'Estado do recurso' = {E}.'Em manutenção'"
-    estado = f'=With({{o: {ocup}}}, If(!locVer, "—", {manut}, "Em manutenção", IsBlank(o), "Livre", "Ocupado"))'
-    fundo = f'=With({{o: {ocup}}}, If(!locVer, evSuperficie, {manut}, evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))'
-    cor = f'=With({{o: {ocup}}}, If(!locVer, evMetalTexto, {manut}, evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))'
-    info = (f"=With({{o: {ocup}, n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}}, "
-            "If(locVer && !IsBlank(o), \"Reserva \" & o.numero & \", \" & Text(o.inicio, \"dd/mm hh:mm\") & \"–\" & Text(o.fim, \"dd/mm hh:mm\") & If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\"), "
-            f"ThisItem.'Código' & If(ThisItem.Tipo = {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", \"\")))")
+    porEstado = lambda antes, m, livre, ocupado: f'=With({{o: {ocup}}}, If(!locVer, {antes}, {manut}, {m}, IsBlank(o), {livre}, {ocupado}))'
+    estado = porEstado('"—"', '"Em manutenção"', '"Livre"', '"Ocupado"')
+    fundo = porEstado('evSuperficie', 'evTerraFundo', 'evVerdeFundo', 'evFogoFundo')
+    cor = porEstado('evMetalTexto', 'evTerraTexto', 'evVerdeEscuro', 'evFogoTexto')
+    icone = porEstado('Icon.CalendarBlank', 'Icon.Warning', 'Icon.Check', 'Icon.Cancel')
+    borda = porEstado('evLinha', 'evTerra', 'evLinha', 'evFogoBorda')
+    dados = f"=ThisItem.'Código' & If(ThisItem.Tipo = {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", \"\")"
+    detalhe = (f"=With({{o: {ocup}, n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}}, If(!locVer, \"Carrega em «Ver disponibilidade».\", {manut}, \"Em manutenção: não se pode reservar.\", "
+               "IsBlank(o), \"Livre em todo o período.\", "
+               "\"Reserva \" & o.numero & \", \" & Text(o.inicio, \"hh:mm\") & \"–\" & Text(o.fim, \"hh:mm\") & If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\")))")
+    # Grelha de cartões, como os mosaicos do painel: colunas pelo tamanho do ecrã (WrapCount não se lê de fora da galeria)
+    colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0)))'
+    largo = 'Parent.TemplateWidth >= 300'
     galeria = ctl('galDispLista', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=160',
-        'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=72',
-    }, linha_galeria('Disp', '=ThisItem.Nome', info, estado, fundo, cor), 'Vertical')
+        'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': f'=RoundUp(galDispLista.AllItemsCount / {colunas}, 0) * 132', 'Items': itens, 'ShowScrollbar': '=false',
+        'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=132', 'WrapCount': '=' + colunas.replace('galDispLista.', 'Self.'),
+    }, [
+        # fundo do cartão: botão só de leitura, porque o Rectangle clássico não tem cantos redondos
+        ctl('btnDispGFundo', 'Classic/Button@2.2.0', {
+            'BorderColor': borda, 'BorderThickness': '=1', 'DisabledBorderColor': borda, 'DisabledFill': '=Color.White', 'DisplayMode': '=DisplayMode.View', 'Fill': '=Color.White',
+            'Height': '=Parent.TemplateHeight - 16', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+            'Text': '=""', 'Width': '=Parent.TemplateWidth - 16', 'X': '=8', 'Y': '=8'}),
+        ctl('btnDispGIcone', 'Classic/Button@2.2.0', {
+            'BorderThickness': '=0', 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'Height': '=44',
+            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=24', 'Y': '=24'}),
+        ctl('icoDispGIcone', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=22', 'Icon': icone, 'Width': '=22', 'X': '=35', 'Y': '=35'}),
+        etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26',
+                 Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=20'),
+        etiqueta('lblDispGDados', dados, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
+                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 116, 16)', Wrap='=false', X='=80', Y='=46'),
+        # em cartões estreitos a pílula sai: o ícone, a cor e a linha de baixo já dizem o estado
+        chip('btnDispGEstado', estado, fundo, cor, '=100', Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
+        ctl('recDispGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth - 16 - 32', 'X': '=24', 'Y': '=80'}),
+        etiqueta('lblDispGDetalhe', detalhe, esticar=False, cor=cor, FocusedBorderThickness='=0', Height='=28', Size='=evTamMeta',
+                 Width='=Parent.TemplateWidth - 16 - 32', Wrap='=false', X='=24', Y='=88'),
+    ], 'Vertical')
     horas = '=ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))'
+    # Rótulo em cima, controlo em baixo, com altura fixa: a linha alinha tudo pelo topo, para nunca cortar o rótulo
+    fixo = {'FillPortions': '=0'}
     filtro_campo = lambda n, rot, controlo, largura, visivel=None: caixa(f'conDispCampo{n}', {
-        'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'Width': f'={largura}', **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot), controlo])
-    pequeno = 'scrDisponibilidade.Size = ScreenSize.Small'
-    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 36 + 44 + 80 + 40 + 2 * 12))', 'LayoutGap': '=12'}, [
-        caixa('conDispSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, [
+        'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'Width': f'=If({estreito.replace("Self.", "Parent.")}, Parent.Width, {largura})',
+        **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot, **fixo), controlo])
+    largura_campos = 200 + 120 + 120 + 170 + 190 + 4 * 12
+    estreito = f'{pequeno} || Self.Width < {largura_campos}'
+    empilhados = '(If(locTipo = "Equipamentos", 4, 5) * 76 + If(locTipo = "Equipamentos", 3, 4) * 12)'
+    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'LayoutGap': '=12',
+                                        'Height': f'=36 + 44 + 12 + If({pequeno} || Self.Width - 36 < {largura_campos}, {empilhados}, 76)'}, [
+        caixa('conDispSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
             separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim='locTipo <> "Equipamentos"'), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
-        caixa('conDispCampos', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))', 'LayoutAlignItems': f'=If({pequeno}, LayoutAlignItems.Start, LayoutAlignItems.End)',
-                                 'LayoutDirection': f'=If({pequeno}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12', 'LayoutWrap': f'=!({pequeno})'}, [
+        # Sem Wrap: com Wrap ligado o Studio ignora o alinhamento dos filhos (era isso que cortava os rótulos). Se não cabe numa linha, empilha.
+        caixa('conDispCampos', {'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 76)', 'LayoutAlignItems': '=LayoutAlignItems.Start',
+                                 'LayoutDirection': f'=If({estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
             filtro_campo('Data', 'Dia', ctl('dpkDispData', 'Classic/DatePicker@2.6.0', {
-                'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
+                'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()', 'FillPortions': '=0',
                 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
-            filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"'), 120),
-            filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"'), 120),
-            filtro_campo('Capacidade', 'Lugares (mínimo)', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo <> "Equipamentos"'),
-            botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, Width='=190', Height='=48'),
+            filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"', **fixo), 120),
+            filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"', **fixo), 120),
+            filtro_campo('Capacidade', 'Lugares (mínimo)', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', **fixo), 170, 'locTipo <> "Equipamentos"'),
+            # o botão fica no fundo de uma caixa da altura dos campos, alinhado com as caixas de texto
+            caixa('conDispAcao', {'FillPortions': '=0', 'Height': '=76', 'LayoutJustifyContent': '=LayoutJustifyContent.End', 'Width': f'=If({estreito.replace("Self.", "Parent.")}, Parent.Width, 190)'}, [
+                botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, AlignInContainer='=AlignInContainer.Stretch', FillPortions='=0', Height='=48'),
+            ]),
         ], 'Horizontal'),
-        etiqueta('lblDispPeriodo', '=If(locVer, "Período consultado: " & Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & ". Se mudares o dia ou as horas, carrega de novo em «Ver disponibilidade».", "Escolhe o dia e as horas e carrega em «Ver disponibilidade».")',
-                 cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
-    resumo = ('=With({n: galDispLista.AllItemsCount, oc: CountRows(Filter(galDispLista.AllItems As g, !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, '
-              'If(locTipo = "Salas", "Salas", "Equipamentos") & ": " & n & If(locVer, ", das quais " & oc & " ocupadas no período", ""))')
-    resultados = cartao('conDispResultados', {'FillPortions': '=0', 'Height': '=560', 'LayoutGap': '=8'}, [
-        etiqueta('lblDispResumo', resumo, FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao'),
-        etiqueta('lblDispLegenda', '="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem."', cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
-        galeria,
-        etiqueta('lblDispVazio', '="Nenhum recurso deste tipo com estes critérios."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galDispLista.AllItems)'),
+    # Resumo do período: contagens por estado (a manutenção conta antes da ocupação, como no cartão)
+    em_manut = f"CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = {E}.'Em manutenção'))"
+    ocupados = (f"CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> {E}.'Em manutenção', "
+                '!IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))')
+    contagens = f'With({{n: galDispLista.AllItemsCount, m: {em_manut}, oc: {ocupados}}}, '
+    cab_estreito = 'conDispResCabeca.Width < 620'
+    resumo_chip = lambda n, texto, curto, fundo_c, cor_c, largura: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {cab_estreito}, {curto}, {texto}))',
+                                                                      '=' + fundo_c, '=' + cor_c, f'={largura}', FillPortions=f'=If({cab_estreito}, 1, 0)')
+    periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
+               ' & If(locTipo <> "Equipamentos" && locCapMin > 0, ", pelo menos " & locCapMin & " lugares", ""), "Ainda sem consulta")')
+    # Se o texto e as contagens não cabem lado a lado, empilham e as pílulas repartem a largura
+    cabeca = caixa('conDispResCabeca', {'FillPortions': '=0', 'Height': '=If(Self.Width < 620, 52 + 8 + 28, 52)', 'LayoutAlignItems': '=If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
+                                        'LayoutDirection': '=If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=8'}, [
+        caixa('conDispResTexto', {'FillPortions': '=1', 'Height': '=52', 'LayoutMinWidth': '=220'}, [
+            etiqueta('lblDispResumo', '=If(locTipo = "Equipamentos", "Equipamentos", "Salas")', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao', **fixo),
+            etiqueta('lblDispPeriodo', periodo, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Wrap='=false', **fixo),
+        ]),
+        caixa('conDispResContagens', {'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'Width': f'=If({cab_estreito}, Parent.Width, 96 + 116 + 150 + 2 * 8)'}, [
+            resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro', 96),
+            resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto', 116),
+            resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto', 150),
+        ], 'Horizontal'),
+    ], 'Horizontal')
+    # Estado vazio: antes da primeira consulta (e no editor) e quando nenhum recurso cumpre os critérios
+    vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176', 'LayoutAlignItems': '=LayoutAlignItems.Center',
+                                    'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12',
+                                    'RadiusTopRight': '=12', 'Visible': '=IsEmpty(galDispLista.AllItems)'}, [
+        caixa('conDispVazioIcone', {'AlignInContainer': '=AlignInContainer.Center', 'Fill': '=evVerdeFundo', 'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center',
+                                    'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=24', 'RadiusBottomRight': '=24', 'RadiusTopLeft': '=24', 'RadiusTopRight': '=24', 'Width': '=48'}, [
+            ctl('icoDispVazio', 'Classic/Icon@2.5.0', {'AlignInContainer': '=AlignInContainer.Center', 'Color': '=evVerde', 'FillPortions': '=0', 'Height': '=24', 'Icon': '=Icon.CalendarBlank', 'Width': '=24'}),
+        ]),
+        etiqueta('lblDispVazioTitulo', '=If(!locVer, "Ainda sem consulta", "Nenhum recurso com estes critérios")', Align='=Align.Center', FontWeight='=FontWeight.Semibold',
+                 Height='=26', Size='=evTamSeccao', **fixo),
+        etiqueta('lblDispVazioTexto', '=If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")',
+                 Align='=Align.Center', cor='=evTextoSuave', Height='=If(Self.Width < 500, 64, 40)', Size='=evTamCorpo', **fixo),
     ])
-    conteudo = caixa('conDispConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1000)}, [
+    legenda = etiqueta('lblDispLegenda', '="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem. Para reservar, usa a área Reservas."',
+                       cor='=evTextoSuave', Height='=If(Self.Width < 600, 72, 36)', Size='=evTamMeta', **fixo)
+    resultados = cartao('conDispResultados', {
+        'FillPortions': '=0', 'LayoutGap': '=12',
+        'Height': '=36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(IsEmpty(galDispLista.AllItems), 176 + 12, 0) + 12 + lblDispLegenda.Height'}, [cabeca, galeria, vazio, legenda])
+    conteudo = caixa('conDispConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1100)}, [
         caixa('conDispTitulo', {'FillPortions': '=0', 'Height': '=72'}, [
             etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
-            etiqueta('lblDispSub', '="Salas e equipamentos livres num dia, entre duas horas. Para reservar, usa a área Reservas."', cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+            etiqueta('lblDispSub', '="Salas e equipamentos livres num dia, entre duas horas."', cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
         ]),
         filtros, resultados,
     ])
