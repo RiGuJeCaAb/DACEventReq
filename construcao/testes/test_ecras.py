@@ -299,3 +299,14 @@ def test_todas_as_areas_prontas_tem_ecra():
 def test_preco_vai_com_ponto_decimal():
     texto = open(os.path.join(ECRAS, 'scrRecursos.pa.yaml'), encoding='utf-8').read()
     assert 'Substitute(Trim(txtRecursoPreco.Text), ",", ".")' in texto
+
+
+def test_codigo_do_recurso_gerado_so_ao_criar():
+    """O código da etiqueta é gerado pelo fluxo ao criar (prefixo do tipo e número seguinte) e nunca se altera depois."""
+    a = _acoes('EvReq_Recurso_Guardar')['Gravar']
+    criar = a['actions']
+    assert list(criar)[:3] == ['Listar_codigos', 'Numeros', 'Criar']
+    assert "formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000')" in criar['Criar']['inputs']['parameters']['item/gev_codigo']
+    assert 'gev_codigo' not in json.dumps(a['else'])
+    texto = open(os.path.join(ECRAS, 'scrRecursos.pa.yaml'), encoding='utf-8').read()
+    assert 'txtRecursoCodigo' not in texto

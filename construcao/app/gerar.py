@@ -832,11 +832,12 @@ def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
     ]
 
 
-def campo(p, n, rot, controlo, visivel=None):
-    """Rótulo e controlo, juntos numa caixa para aparecerem e desaparecerem juntos."""
+def campo(p, n, rot, controlo, visivel=None, base=None):
+    """Rótulo e controlo, juntos numa caixa para aparecerem e desaparecerem juntos. base: só se vê com um registo escolhido ou novo."""
     o = {'FillPortions': '=0', 'Height': f'=24 + 4 + {"120" if n == "Morada" else "48"}', 'LayoutGap': '=4'}
-    if visivel:
-        o['Visible'] = '=' + visivel
+    conds = [f'({c})' for c in (base, visivel) if c]
+    if conds:
+        o['Visible'] = '=' + ' && '.join(conds)
     return caixa(f'con{p}Campo{n}', o, [rotulo(f'lbl{p}{n}Rot', rot), controlo])
 
 
@@ -855,7 +856,7 @@ def guardar_registo(fluxo, argumentos, validacoes, tabela, var, chave, colunas):
         '        If(\n'
         '            r.resultado = "ok",\n'
         f'            IfError(Refresh({tabela}), false);\n'
-        f'            UpdateContext({{locNovo: false, {var}: LookUp({tabela}, {chave} = GUID(r.id))}});\n'
+        f'            UpdateContext({{locNovo: false, {var}: With({{g: GUID(r.id)}}, LookUp({tabela}, {chave} = g))}});\n'
         f'            {OK % "r.mensagem"},\n'
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
@@ -893,7 +894,7 @@ def ecra_recursos():
     estado_cor = f"=If({baixo}, evTerraTexto, Switch(ThisItem.'Estado do recurso', {E}.'Disponível', evVerdeEscuro, {E}.'Em manutenção', evTerraTexto, evMetalTexto))"
     info = (f"=ThisItem.'Código' & \"  ·  \" & Text(ThisItem.Tipo) & Switch(ThisItem.Tipo, {T}.Sala, \"  ·  \" & ThisItem.Capacidade & \" lugares\", "
             f"{T}.'Consumível', \"  ·  stock \" & ThisItem.Stock, \"\")")
-    entradas = ['txtRecursoNome', 'txtRecursoCodigo', 'drpRecursoTipo', 'txtRecursoCapacidade', 'txtRecursoSerie', 'txtRecursoPreco', 'txtRecursoStock', 'txtRecursoStockMin', 'drpRecursoEstado']
+    entradas = ['txtRecursoNome', 'drpRecursoTipo', 'txtRecursoCapacidade', 'txtRecursoSerie', 'txtRecursoPreco', 'txtRecursoStock', 'txtRecursoStockMin', 'drpRecursoEstado']
     limpar = '; '.join(f'Reset({n})' for n in entradas)
     galeria = ctl('galRecursoLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
@@ -901,14 +902,14 @@ def ecra_recursos():
         'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
     }, linha_galeria(p, '=ThisItem.Nome', info, estado_txt, estado_fundo, estado_cor), 'Vertical')
     gestor = 'gblSessao.perfil = "Gestor"'
-    seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, 112, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t in
-            [('Todos', 'Todos'), ('Salas', 'Salas'), ('Equip', 'Equipamentos'), ('Consum', 'Consumíveis')]]
+    seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, w, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t, w in
+            [('Todos', 'Todos', 84), ('Salas', 'Salas', 84), ('Equip', 'Equipamentos', 136), ('Consum', 'Consumíveis', 124)]]
     lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
         caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
             etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
-        caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 500, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 452, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar pelo início do nome ou do código', DelayOutput='=true'),
         galeria,
         etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
@@ -919,7 +920,6 @@ def ecra_recursos():
     tipo = 'drpRecursoTipo.Selected.Value'
     validacoes = [
         ('Len(Trim(txtRecursoNome.Text)) < 2', 'Escreve o nome do recurso (pelo menos 2 carateres).'),
-        ('!IsMatch(Trim(txtRecursoCodigo.Text), "\\S{1,20}")', 'Escreve o código da etiqueta, até 20 carateres e sem espaços (ex.: EQ-0003).'),
         (f'{tipo} = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\\d{{1,5}}")', 'Indica a capacidade da sala em lugares (número inteiro).'),
         (f'{tipo} <> "Consumível" && !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\\d{{1,7}}([.,]\\d{{1,2}})?")',
          'O preço por hora é um número com até duas casas decimais (ex.: 25,50).'),
@@ -927,7 +927,7 @@ def ecra_recursos():
          'Indica o stock e o stock mínimo em unidades (números inteiros).'),
     ]
     argumentos = [
-        'If(locNovo, "", Text(locRec.Recurso))', 'Trim(txtRecursoNome.Text)', 'Upper(Trim(txtRecursoCodigo.Text))',
+        'If(locNovo, "", Text(locRec.Recurso))', 'Trim(txtRecursoNome.Text)', '""',
         f'Switch({tipo}, "Sala", "sala", "Equipamento", "equipamento", "consumivel")', 'Trim(txtRecursoCapacidade.Text)', 'Trim(txtRecursoSerie.Text)',
         'Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo")',
         # o fluxo recebe o preço com ponto decimal, seja qual for a língua do browser
@@ -936,19 +936,21 @@ def ecra_recursos():
     guardar = guardar_registo('EvReq_Recurso_Guardar', argumentos, validacoes, 'Recursos', 'locRec', 'Recurso', colunas)
     detalhe = painel_branco('conRecursoDetalhe', {'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblRecursoDetTitulo', '=If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-        etiqueta('lblRecursoDetSub', f'=If({gestor}, "Preenche os campos e grava. O tipo escolhe-se só ao criar.", "Só o Gestor cria e altera recursos. Aqui consultas os dados.")',
+        etiqueta('lblRecursoDetSub', f'=If({gestor}, If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))',
                  cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
-        campo(p, 'Nome', 'Nome', entrada('txtRecursoNome', 'Nome do recurso', 'Ex.: Sala Atlântico', Default='=locRec.Nome', DisplayMode=modo, MaxLength='=160')),
-        campo(p, 'Codigo', 'Código da etiqueta', entrada('txtRecursoCodigo', 'Código da etiqueta', 'Ex.: SL-0001', Default="=locRec.'Código'", DisplayMode=modo, MaxLength='=20')),
+        campo(p, 'Nome', 'Nome', entrada('txtRecursoNome', 'Nome do recurso', 'Ex.: Sala Atlântico', Default='=locRec.Nome', DisplayMode=modo, MaxLength='=160'), base='locNovo || !IsBlank(locRec)'),
+        # O código é gerado pelo fluxo ao criar (SL-0001, EQ-0001, CN-0001) e nunca muda
+        campo(p, 'Codigo', 'Código da etiqueta', etiqueta('lblRecursoCodigo', "=If(locNovo, \"Atribuído ao criar: SL-, EQ- ou CN- e o número seguinte\", locRec.'Código')",
+                                                          cor="=If(locNovo, evTextoSuave, evTexto)", Height='=48', Size='=evTamCorpo'), base='locNovo || !IsBlank(locRec)'),
         campo(p, 'Tipo', 'Tipo', lista('drpRecursoTipo', 'Tipo de recurso', '=["Sala", "Equipamento", "Consumível"]', '=If(IsBlank(locRec), "Sala", Text(locRec.Tipo))',
-                                       DisplayMode=f'=If({gestor} && locNovo && !locAOcupado, DisplayMode.Edit, DisplayMode.View)')),
-        campo(p, 'Capacidade', 'Capacidade (lugares)', entrada('txtRecursoCapacidade', 'Capacidade em lugares', 'Ex.: 40', Default='=Text(locRec.Capacidade)', DisplayMode=modo), f'{tipo} = "Sala"'),
-        campo(p, 'Serie', 'N.º de série', entrada('txtRecursoSerie', 'Número de série', 'Opcional', Default="=locRec.'N.º de série'", DisplayMode=modo, MaxLength='=60'), f'{tipo} = "Equipamento"'),
-        campo(p, 'Preco', 'Preço por hora (€)', entrada('txtRecursoPreco', 'Preço por hora em euros', 'Ex.: 25,50', Default="=Text(locRec.'Preço por hora (€)')", DisplayMode=modo), f'{tipo} <> "Consumível"'),
-        campo(p, 'Stock', 'Stock (unidades)', entrada('txtRecursoStock', 'Stock em unidades', 'Ex.: 200', Default='=Text(locRec.Stock)', DisplayMode=modo), f'{tipo} = "Consumível"'),
-        campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Abaixo disto, o Gestor é avisado', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"'),
+                                       DisplayMode=f'=If({gestor} && locNovo && !locAOcupado, DisplayMode.Edit, DisplayMode.View)'), base='locNovo || !IsBlank(locRec)'),
+        campo(p, 'Capacidade', 'Capacidade (lugares)', entrada('txtRecursoCapacidade', 'Capacidade em lugares', 'Ex.: 40', Default='=Text(locRec.Capacidade)', DisplayMode=modo), f'{tipo} = "Sala"', base='locNovo || !IsBlank(locRec)'),
+        campo(p, 'Serie', 'N.º de série', entrada('txtRecursoSerie', 'Número de série', 'Opcional', Default="=locRec.'N.º de série'", DisplayMode=modo, MaxLength='=60'), f'{tipo} = "Equipamento"', base='locNovo || !IsBlank(locRec)'),
+        campo(p, 'Preco', 'Preço por hora (€)', entrada('txtRecursoPreco', 'Preço por hora em euros', 'Ex.: 25,50', Default="=Text(locRec.'Preço por hora (€)')", DisplayMode=modo), f'{tipo} <> "Consumível"', base='locNovo || !IsBlank(locRec)'),
+        campo(p, 'Stock', 'Stock (unidades)', entrada('txtRecursoStock', 'Stock em unidades', 'Ex.: 200', Default='=Text(locRec.Stock)', DisplayMode=modo), f'{tipo} = "Consumível"', base='locNovo || !IsBlank(locRec)'),
+        campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Abaixo disto, o Gestor é avisado', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"', base='locNovo || !IsBlank(locRec)'),
         campo(p, 'Estado', 'Estado', lista('drpRecursoEstado', 'Estado do recurso', '=["Disponível", "Em manutenção", "Inativo"]',
-                                           "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo)),
+                                           "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo), base='locNovo || !IsBlank(locRec)'),
         caixa('conRecursoAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
             botao('btnRecursoGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))', guardar,
                   DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=190'),
@@ -987,7 +989,7 @@ def ecra_clientes():
             etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
-        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 330, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 336, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar pelo início do nome ou do NIF', DelayOutput='=true'),
         galeria,
         etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
@@ -1007,13 +1009,13 @@ def ecra_clientes():
         etiqueta('lblCliDetTitulo', '=If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblCliDetSub', '="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."',
                  cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
-        campo(p, 'Nome', 'Nome', entrada('txtCliNome', 'Nome do cliente', 'Nome da empresa ou da pessoa', Default='=locCli.Nome', DisplayMode=modo, MaxLength='=160')),
-        campo(p, 'Nif', 'NIF', entrada('txtCliNif', 'NIF do cliente', 'Ex.: 500000000', Default='=locCli.NIF', DisplayMode=modo, MaxLength='=20')),
-        campo(p, 'Tipo', 'Tipo', lista('drpCliTipo', 'Tipo de cliente', '=["Externo", "Interno"]', '=If(IsBlank(locCli), "Externo", Text(locCli.Tipo))', DisplayMode=modo)),
-        campo(p, 'Email', 'E-mail para os avisos', entrada('txtCliEmail', 'E-mail do cliente', 'Opcional', Default="=locCli.'E-mail'", DisplayMode=modo, MaxLength='=100')),
-        campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30')),
+        campo(p, 'Nome', 'Nome', entrada('txtCliNome', 'Nome do cliente', 'Nome da empresa ou da pessoa', Default='=locCli.Nome', DisplayMode=modo, MaxLength='=160'), base='locNovo || !IsBlank(locCli)'),
+        campo(p, 'Nif', 'NIF', entrada('txtCliNif', 'NIF do cliente', 'Ex.: 500000000', Default='=locCli.NIF', DisplayMode=modo, MaxLength='=20'), base='locNovo || !IsBlank(locCli)'),
+        campo(p, 'Tipo', 'Tipo', lista('drpCliTipo', 'Tipo de cliente', '=["Externo", "Interno"]', '=If(IsBlank(locCli), "Externo", Text(locCli.Tipo))', DisplayMode=modo), base='locNovo || !IsBlank(locCli)'),
+        campo(p, 'Email', 'E-mail para os avisos', entrada('txtCliEmail', 'E-mail do cliente', 'Opcional', Default="=locCli.'E-mail'", DisplayMode=modo, MaxLength='=100'), base='locNovo || !IsBlank(locCli)'),
+        campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30'), base='locNovo || !IsBlank(locCli)'),
         campo(p, 'Morada', 'Morada de faturação', entrada('txtCliMorada', 'Morada de faturação', 'Opcional', Default="=locCli.'Morada de faturação'", DisplayMode=modo,
-                                                         MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120')),
+                                                         MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120'), base='locNovo || !IsBlank(locCli)'),
         caixa('conCliAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'Visible': '=' + editar}, [
             botao('btnCliGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))', guardar,
                   DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Width='=190'),
@@ -1042,9 +1044,11 @@ def ecra_disponibilidade():
         f'        !IsBlank(Trim(txtDispCapacidade.Text)) && !IsMatch(Trim(txtDispCapacidade.Text), "\\d{{1,5}}"), {ERRO % (chr(34) + "A capacidade mínima é um número de lugares." + chr(34))},\n'
         '        With(\n'
         '            {pIni: DateAdd(dpkDispData.SelectedDate, i, TimeUnit.Minutes), pFim: DateAdd(dpkDispData.SelectedDate, f, TimeUnit.Minutes)},\n'
-        "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < pFim, Fim > pIni, "
+        # o período vai primeiro para variáveis: o Studio só envia ao Dataverse comparações com valores já calculados
+        '            UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});\n'
+        "            ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, "
         f"'Estado da reserva' = {R}.'Por validar' || 'Estado da reserva' = {R}.Confirmada || 'Estado da reserva' = {R}.'Em uso'));\n"
-        "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < pFim, Fim > pIni));\n"
+        "            ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni));\n"
         '            ClearCollect(\n'
         '                colDispOcupacoes,\n'
         '                ForAll(\n'
@@ -1052,7 +1056,7 @@ def ecra_disponibilidade():
         "                    {recurso: m.Recurso.Recurso, numero: LookUp(colDispReservas As v, v.Reserva = m.Reserva.Reserva).'Número', inicio: m.'Início', fim: m.Fim}\n"
         '                )\n'
         '            );\n'
-        '            UpdateContext({locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locVer: true, locMsg: ""})\n'
+        '            UpdateContext({locVer: true})\n'
         '        )\n'
         '    )\n'
         ')'
@@ -1078,7 +1082,7 @@ def ecra_disponibilidade():
     filtro_campo = lambda n, rot, controlo, largura, visivel=None: caixa(f'conDispCampo{n}', {
         'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=4', 'Width': f'={largura}', **({'Visible': '=' + visivel} if visivel else {})}, [rotulo(f'lblDisp{n}Rot', rot), controlo])
     pequeno = 'scrDisponibilidade.Size = ScreenSize.Small'
-    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 214))', 'LayoutGap': '=12'}, [
+    filtros = cartao('conDispFiltros', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 36 + 44 + 428 + 40 + 2 * 12, If(Self.Width < 900, 36 + 44 + 172 + 40 + 2 * 12, 36 + 44 + 80 + 40 + 2 * 12))', 'LayoutGap': '=12'}, [
         caixa('conDispSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, [
             separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim='locTipo <> "Equipamentos"'), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
         caixa('conDispCampos', {'FillPortions': '=0', 'Height': f'=If({pequeno}, 5 * 76 + 4 * 12, If(Self.Width < 860, 172, 80))', 'LayoutAlignItems': f'=If({pequeno}, LayoutAlignItems.Start, LayoutAlignItems.End)',
@@ -1088,7 +1092,7 @@ def ecra_disponibilidade():
                 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}), 200),
             filtro_campo('Inicio', 'Das', lista('drpDispInicio', 'Hora de início', horas, '="09:00"'), 120),
             filtro_campo('Fim', 'Às', lista('drpDispFim', 'Hora de fim', horas, '="18:00"'), 120),
-            filtro_campo('Capacidade', 'Lugares, pelo menos', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo <> "Equipamentos"'),
+            filtro_campo('Capacidade', 'Lugares (mínimo)', entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20'), 170, 'locTipo <> "Equipamentos"'),
             botao('btnDispVer', '="Ver disponibilidade"', '=' + consultar, Width='=190', Height='=48'),
         ], 'Horizontal'),
         etiqueta('lblDispPeriodo', '=If(locVer, "Período consultado: " & Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm") & ". Se mudares o dia ou as horas, carrega de novo em «Ver disponibilidade».", "Escolhe o dia e as horas e carrega em «Ver disponibilidade».")',

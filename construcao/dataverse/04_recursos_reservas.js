@@ -140,9 +140,11 @@ const validarSessao = (iToken) => ({
 });
 const QUEM_ID = `${QUEM}?['${c('utilizadorid')}']`;
 // Gravar uma linha nova ou alterar a que a app indicou. Cada ramo responde com o id e regista a atividade depois da resposta.
-const gravar = (conj, chave, idEntrada, campos, nomeTabela, textoOk, detalhe, runAfter) => se({ equals: [`@empty(${idEntrada})`, true] }, runAfter, {
+// antesCriar: ações que correm antes de criar (por exemplo gerar o código); soCriar: campos que só se escrevem ao criar.
+const gravar = (conj, chave, idEntrada, campos, nomeTabela, textoOk, detalhe, runAfter, antesCriar = {}, soCriar = {}) => se({ equals: [`@empty(${idEntrada})`, true] }, runAfter, {
   actions: {
-    Criar: criar(conj, campos),
+    ...antesCriar,
+    Criar: criar(conj, { ...campos, ...soCriar }, Object.keys(antesCriar).length ? { [Object.keys(antesCriar).pop()]: ['Succeeded'] } : {}),
     Responder_criado: responder({ resultado: 'ok', mensagem: textoOk('criado'), id: `@{outputs('Criar')?['body/${c(chave)}']}` }, { Criar: ['Succeeded'] }),
     ...depoisDaResposta('criado', { Responder_criado: ['Succeeded'] }, {
       Atividade_criado: atividade(`${nomeTabela} criado`, nomeTabela, `@{outputs('Criar')?['body/${c(chave)}']}`, detalhe, QUEM_ID, {}),
@@ -164,17 +166,25 @@ const repetido = (procurar, chave, idEntrada) => ({ and: [
 ] });
 
 // 4 · EvReq_Recurso_Guardar (só Gestor) -----------------------------------------------------------------------------------
-// Entradas: 0 Token, 1 RecursoId, 2 Nome, 3 Codigo, 4 Tipo, 5 Capacidade, 6 NumeroSerie, 7 Estado, 8 PrecoHora, 9 Stock, 10 StockMinimo
+// Entradas: 0 Token, 1 RecursoId, 2 Nome, 3 Codigo (ignorado: o código é gerado), 4 Tipo, 5 Capacidade, 6 NumeroSerie, 7 Estado, 8 PrecoHora, 9 Stock, 10 StockMinimo
 const R_TIPO = `toLower(${LIMPA(4)})`;
 const R_ESTADO = `toLower(${LIMPA(7)})`;
-const R_CODIGO = `toUpper(${LIMPA(3)})`;
+// Código da etiqueta gerado ao criar: prefixo do tipo e o número seguinte ao maior que já existe com esse prefixo (SL-0001,
+// EQ-0001, CN-0001). Nunca muda depois de criado. A chave alternativa Código único continua a impedir repetidos.
+const R_PREFIXO = `if(equals(${R_TIPO},'sala'),'SL-',if(equals(${R_TIPO},'equipamento'),'EQ-','CN-'))`;
+const SUFIXO = `last(split(coalesce(item()?['${c('codigo')}'],''),'-'))`;
+const gerarCodigo = {
+  Listar_codigos: dv('ListRecords', { entityName: REC, $select: c('codigo'), $top: 5000, $filter: `startswith(${c('codigo')},'@{${R_PREFIXO}}')` }),
+  Numeros: { runAfter: { Listar_codigos: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Listar_codigos')?['body/value']", select: `@int(if(isInt(${SUFIXO}),${SUFIXO},'0'))` } },
+};
+const NOVO_CODIGO = `@{concat(${R_PREFIXO},formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000'))}`;
 // Valor da escolha a partir do código: if(equals(e,'sala'),v0,if(equals(e,'equipamento'),v1,v2)). O último é o que sobra,
 // por isso o código tem de ter sido validado antes.
 const valorDe = (mapa, expr) => { const e = Object.entries(mapa); return e.slice(0, -1).reduceRight((resto, [k, v]) => `if(equals(${expr},'${k}'),${v},${resto})`, String(e[e.length - 1][1])); };
 const recursoGuardar = {
   gatilho: gatilhoApp([
     ['Token', 'Testemunho de sessão'], ['RecursoId', 'GUID do recurso a alterar, ou vazio para criar'], ['Nome', 'Nome, 2 a 160 carateres'],
-    ['Codigo', 'Código da etiqueta QR, único, até 20 carateres sem espaços'], ['Tipo', 'sala, equipamento ou consumivel'],
+    ['Codigo', 'Ignorado (o código da etiqueta é gerado pelo fluxo)'], ['Tipo', 'sala, equipamento ou consumivel'],
     ['Capacidade', 'Lugares (só salas), inteiro, ou vazio'], ['NumeroSerie', 'N.º de série (só equipamentos), ou vazio'],
     ['Estado', 'disponivel, manutencao ou inativo'], ['PrecoHora', 'Preço por hora (salas e equipamentos), com ponto decimal, ou vazio'],
     ['Stock', 'Stock (só consumíveis), inteiro, ou vazio'], ['StockMinimo', 'Stock mínimo (só consumíveis), inteiro, ou vazio'],
@@ -185,10 +195,9 @@ const recursoGuardar = {
       So_gestor: se({ not: { equals: [`@${QUEM}?['${c('perfil')}']`, PERFIL.gestor] } }, { Quem_inativo: ['Succeeded'] }, recusar('Só o Gestor cria e altera recursos.', 'so_gestor')),
       Validar: {
         runAfter: { So_gestor: ['Succeeded'] }, type: 'Switch',
-        expression: `@if(or(less(length(${LIMPA(2)}),2),greater(length(${LIMPA(2)}),160)),'nome',if(or(empty(${R_CODIGO}),greater(length(${R_CODIGO}),20),contains(${R_CODIGO},' ')),'codigo',if(not(contains(createArray('sala','equipamento','consumivel'),${R_TIPO})),'tipo',if(not(contains(createArray('disponivel','manutencao','inativo'),${R_ESTADO})),'estado',if(${intForaDe(5, 0, 100000)},'capacidade',if(greater(length(${LIMPA(6)}),60),'serie',if(${decForaDe(8, 0, 1000000)},'preco',if(or(${intForaDe(9, 0, 1000000)},${intForaDe(10, 0, 1000000)}),'stock','ok'))))))))`,
+        expression: `@if(or(less(length(${LIMPA(2)}),2),greater(length(${LIMPA(2)}),160)),'nome',if(not(contains(createArray('sala','equipamento','consumivel'),${R_TIPO})),'tipo',if(not(contains(createArray('disponivel','manutencao','inativo'),${R_ESTADO})),'estado',if(${intForaDe(5, 0, 100000)},'capacidade',if(greater(length(${LIMPA(6)}),60),'serie',if(${decForaDe(8, 0, 1000000)},'preco',if(or(${intForaDe(9, 0, 1000000)},${intForaDe(10, 0, 1000000)}),'stock','ok')))))))`,
         cases: {
           nome: { case: 'nome', ...recusar('Escreve o nome do recurso (2 a 160 carateres).', 'nome') },
-          codigo: { case: 'codigo', ...recusar('Escreve o código da etiqueta (até 20 carateres, sem espaços).', 'codigo') },
           tipo: { case: 'tipo', ...recusar('Escolhe o tipo: sala, equipamento ou consumível.', 'tipo') },
           estado: { case: 'estado', ...recusar('Escolhe o estado: disponível, em manutenção ou inativo.', 'estado') },
           capacidade: { case: 'capacidade', ...recusar('A capacidade é um número inteiro de lugares, entre 0 e 100 000.', 'capacidade') },
@@ -198,10 +207,8 @@ const recursoGuardar = {
         },
         default: { actions: {} },
       },
-      Procurar_codigo: dv('ListRecords', { entityName: REC, $top: 1, $select: c('recursoid'), $filter: `${c('codigo')} eq '@{${aspas(R_CODIGO)}}'` }, { Validar: ['Succeeded'] }),
-      Codigo_repetido: se(repetido('Procurar_codigo', 'recursoid', LIMPA(1)), { Procurar_codigo: ['Succeeded'] }, recusar('Já existe outro recurso com este código. Cada etiqueta QR tem um código único.', 'codigo_repetido')),
       Gravar: gravar(REC, 'recursoid', LIMPA(1), {
-        [c('nome')]: `@{${LIMPA(2)}}`, [c('codigo')]: `@{${R_CODIGO}}`,
+        [c('nome')]: `@{${LIMPA(2)}}`,
         [c('tipo')]: `@${valorDe(TIPO_RECURSO, R_TIPO)}`, [c('estado')]: `@${valorDe(ESTADO_RECURSO, R_ESTADO)}`,
         // Só se grava o que faz sentido para o tipo: o resto fica vazio
         [c('capacidade')]: ouNulo(`and(equals(${R_TIPO},'sala'),not(empty(${LIMPA(5)})))`, INTEIRO(5)),
@@ -209,9 +216,10 @@ const recursoGuardar = {
         [c('precohora')]: ouNulo(`and(not(equals(${R_TIPO},'consumivel')),not(empty(${LIMPA(8)})))`, DECIMAL(8)),
         [c('stock')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(9)})))`, INTEIRO(9)),
         [c('stockminimo')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(10)})))`, INTEIRO(10)),
-      }, 'Recurso', (o) => `Recurso @{${R_CODIGO}} ${o}.`, `Código @{${R_CODIGO}}, @{${LIMPA(2)}}`, { Codigo_repetido: ['Succeeded'] }),
+      }, 'Recurso', (o) => (o === 'criado' ? `Recurso criado com o código @{outputs('Criar')?['body/${c('codigo')}']}.` : `Recurso @{${LIMPA(2)}} alterado.`), `@{${LIMPA(2)}}`,
+        { Validar: ['Succeeded'] }, gerarCodigo, { [c('codigo')]: NOVO_CODIGO }),
     }),
-    ...erroTecnico('Não foi possível gravar o recurso. Confirma que o código não está repetido e que o recurso ainda existe, e tenta de novo.'),
+    ...erroTecnico('Não foi possível gravar o recurso. Confirma que ainda existe e tenta de novo. Se estavas a criar, outra pessoa pode ter criado um recurso do mesmo tipo ao mesmo tempo: tenta outra vez.'),
   },
 };
 
