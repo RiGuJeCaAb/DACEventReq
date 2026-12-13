@@ -450,7 +450,8 @@ Screens:
                               BorderThickness: =1
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
-                              FillPortions: =1
+                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
+                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 600, Parent.Height - 32)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
@@ -606,7 +607,7 @@ Screens:
                                     FocusedBorderColor: =evVerde
                                     FocusedBorderThickness: =2
                                     Height: =48
-                                    HintText: ="Pesquisar pelo início do nome"
+                                    HintText: ="Pesquisar nome"
                                     HoverBorderColor: =evVerde
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
@@ -713,7 +714,8 @@ Screens:
                               BorderThickness: =1
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
-                              FillPortions: =1
+                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
+                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 760, Parent.Height - 32)
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =10
                               LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
@@ -925,11 +927,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTerraTexto
                                     FocusedBorderThickness: =2
                                     Height: =40
                                     Size: =evTamMeta
                                     Text: ="Esta é a tua conta. As decisões sobre ela são de outro Gestor."
+                                    VerticalAlign: =VerticalAlign.Top
                                     Visible: =!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid
                               - lblUtilPerfilRot:
                                   Control: Label@2.5.1
@@ -998,12 +1002,14 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTexto
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
                                     Size: =evTamCorpo
                                     Text: ="Motivo (obrigatório para recusar ou bloquear)"
+                                    VerticalAlign: =VerticalAlign.Top
                               - txtUtilMotivo:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
@@ -1257,11 +1263,13 @@ Screens:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =2
                                     Height: =40
                                     Size: =evTamMeta
                                     Text: ="Aprovar envia um e-mail à pessoa. Bloquear e mudar o perfil terminam as sessões abertas dessa conta."
+                                    VerticalAlign: =VerticalAlign.Top
       - tmrUtilizadoresSessao:
           Control: Timer@2.1.1
           Properties:

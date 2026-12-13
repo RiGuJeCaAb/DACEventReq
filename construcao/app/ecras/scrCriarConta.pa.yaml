@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =868
+                        Height: =868 + If(lblCriarContaSub.Visible, lblCriarContaSub.Height - 44, 0) + If(lblCriarPerfilAjuda.Visible, lblCriarPerfilAjuda.Height - 40, 0) + If(lblCriarContador.Visible, lblCriarContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -160,6 +160,7 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTextoSuave
                               FocusedBorderThickness: =2
                               Height: =44
@@ -257,12 +258,14 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTextoSuave
                               FocusedBorderThickness: =2
                               Height: =40
                               Size: =evTamMeta
                               Text: |-
                                 =If(drpCriarPerfil.Selected.Value = "Funcionário", "Funcionário: regista reservas, saídas e devoluções. O Gestor confirma o perfil.", "Cliente: faz pedidos e acompanha o estado dos seus. O Gestor associa-te ao teu cliente.")
+                              VerticalAlign: =VerticalAlign.Top
                         - lblCriarPasswordRot:
                             Control: Label@2.5.1
                             Properties:
@@ -297,11 +300,13 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =If(Len(txtCriarPassword.Text) >= evMinPassword && Len(txtCriarPassword.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)
                               FocusedBorderThickness: =2
                               Height: =40
                               Size: =evTamMeta
                               Text: =If(Len(txtCriarPassword.Text) < evMinPassword, If(evMinPassword - Len(txtCriarPassword.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len(txtCriarPassword.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len(txtCriarPassword.Text) > evMaxPassword, "Passa " & (Len(txtCriarPassword.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))
+                              VerticalAlign: =VerticalAlign.Top
                         - lblCriarConfirmarRot:
                             Control: Label@2.5.1
                             Properties:
