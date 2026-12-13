@@ -534,7 +534,8 @@ def ecra_painel():
     est = "'Estado da conta (Utilizadores)'"
     conta = lambda e: f"CountRows(Filter(Utilizadores, 'Estado da conta' = {est}.{e}))"
     # As contagens leem-se uma vez, depois da guarda, e só para o Gestor (os outros perfis não precisam da tabela)
-    contar = f'If({gestor}, UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
+    # Refresh: uma conta pedida noutro ecrã ou dispositivo só aparece depois de reler a tabela
+    contar = f'If({gestor}, IfError(Refresh(Utilizadores), false); UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
     pequeno = 'conPainelKpis.Width < 4 * 180 + 3 * 12'  # os quatro cartões não cabem lado a lado
     ola_estreito = 'Self.Width < 260 + 12 + 340'
     kpis = [
@@ -733,7 +734,8 @@ def ecra_utilizadores():
     }, [lista_painel, detalhe])
     # Só o Gestor abre este ecrã: os outros perfis voltam ao painel (a função de segurança também não lhes dá escrita)
     return ecra_sessao('scrUtilizadores', 'Utilizadores', conteudo, 'locFiltro: "Pendentes", locUtil: Blank()', voltar='scrPainel',
-                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='utilizadores')
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='utilizadores',
+                       depois='IfError(Refresh(Utilizadores), false)')
 
 
 # scrConta («A minha conta»): dados da conta e mudança da palavra-passe (todos os perfis)
