@@ -223,6 +223,7 @@ for (const p of rec5) {
   }
 }
 assert.ok(r5.log.includes('recurso já existe: Sala Tejo'));
+assert.ok(r5.log.includes('cliente já existe: Recursos Humanos'), 'o INT-RH continua na lista, só não se repete');
 assert.ok(r5.log.includes('cliente Aurora Eventos, Lda.: já existe (criado entretanto)'), r5.log.join('\n'));
 
 // Verificações de cada definição
