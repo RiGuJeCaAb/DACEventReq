@@ -44,6 +44,12 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
     if (u.includes('workflows?')) return json({ value: [] });
+    // 05: clientes e recursos de exemplo, com um recurso SL-0003 que já existia de antes
+    if (u.startsWith('gev_clientes?') || u.startsWith('gev_recursos?')) {
+      if (u.includes("startswith(gev_codigo,'SL-')")) return json({ value: [{ gev_codigo: 'SL-0003' }, { gev_codigo: 'SL-X' }] });
+      if (u.includes("gev_nome eq 'Sala Tejo'") || u.includes("gev_nif eq 'INT-RH'")) return json({ value: [{ id: 1 }] });
+      return json({ value: [] });
+    }
     return json({}, 404);
   }
   // Metadados criados numa execução anterior que não chegou a publicar: o GET dá 404 mas o POST responde que já existe.
@@ -181,6 +187,23 @@ const r4b = await correr('04_recursos_reservas.js');
 assert.equal(pedidos.slice(antes4b).filter((p) => p.metodo === 'PUT').length, 0);
 assert.ok(pedidos.slice(antes4b).some((p) => p.url === 'PublishXml'), 'publica sempre');
 assert.ok(r4b.log.includes('nome já certo gev_recurso.gev_estado: Estado do recurso'), r4b.log.join('\n'));
+
+// 05 · dados de exemplo
+const antes5 = pedidos.length;
+const r5 = await correr('05_dados_exemplo.js');
+const p5 = pedidos.slice(antes5).filter((p) => p.metodo === 'POST');
+const cli5 = p5.filter((p) => p.url === 'gev_clientes');
+const rec5 = p5.filter((p) => p.url === 'gev_recursos');
+assert.equal(cli5.length, 11, 'o cliente que já existe não se repete');
+assert.equal(rec5.length, 29, 'o recurso que já existe não se repete');
+assert.equal(new Set(cli5.map((p) => p.corpo.gev_nif)).size, 11);
+const cod5 = rec5.map((p) => p.corpo.gev_codigo);
+assert.equal(new Set(cod5).size, 29);
+assert.equal(cod5[0], 'SL-0004', 'continua depois do maior código que já existe');
+assert.ok(cod5.includes('EQ-0001') && cod5.includes('CN-0010'));
+for (const p of cli5) assert.ok(!p.corpo.gev_email || p.corpo.gev_email.endsWith('.example'), 'só e-mails do domínio reservado');
+rec5.forEach((p, i) => assert.equal(p.corpo.gev_stock === null, i < 19, `${p.corpo.gev_nome}: stock só nos consumíveis`));
+assert.ok(r5.log.includes('recurso já existe: Sala Tejo'));
 
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');

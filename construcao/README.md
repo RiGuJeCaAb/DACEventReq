@@ -282,3 +282,16 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T10 | Entrar como Cliente com reservas | Em Os meus pedidos vê só as suas, sem botões de alterar |
 
 Antes do B-T06, confirma que o cliente da reserva tem um e-mail teu, de teste. O e-mail sai mesmo.
+
+# Dados de exemplo (`05_dados_exemplo.js`)
+
+Corre na consola, depois do 04. Cria 12 clientes (4 departamentos internos e 8 externos), 10 salas, 10 equipamentos e 10
+consumíveis, todos inventados. Uma sala e um equipamento ficam Em manutenção, e as Pilhas AA ficam abaixo do stock mínimo,
+para testar os alertas mais tarde. Os códigos seguem a regra do fluxo (SL-, EQ-, CN- e o número seguinte ao maior que já
+existe). Correr outra vez não duplica nada: um cliente com o mesmo NIF ou um recurso com o mesmo nome fica como está.
+
+Os e-mails usam o domínio reservado `.example`, que não entrega mensagens. Para receberes os e-mails de confirmação e
+rejeição, muda em Clientes o e-mail de um deles para um teu, de teste.
+
+O script não cria contas da app. Para testar como Cliente, regista uma conta nova na app, e depois o Gestor aprova-a em
+Utilizadores com o perfil Cliente e associa-a a um destes clientes.
