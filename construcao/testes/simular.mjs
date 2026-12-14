@@ -44,10 +44,15 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
     if (u.includes('workflows?')) return json({ value: [] });
-    // 05: clientes e recursos de exemplo, com um recurso SL-0003 que já existia de antes
+    // 05: clientes e recursos de exemplo. Já existiam SL-0003 (e códigos fora da regra), CN-0002 e, numa segunda página, CN-0007.
     if (u.startsWith('gev_clientes?') || u.startsWith('gev_recursos?')) {
-      if (u.includes("startswith(gev_codigo,'SL-')")) return json({ value: [{ gev_codigo: 'SL-0003' }, { gev_codigo: 'SL-X' }] });
+      if (u.includes("startswith(gev_codigo,'SL-')")) return json({ value: [{ gev_codigo: 'SL-0003' }, { gev_codigo: 'SL-X' }, { gev_codigo: 'SL-12a' }] });
+      if (u.includes("startswith(gev_codigo,'CN-')")) {
+        return u.includes('$skiptoken') ? json({ value: [{ gev_codigo: 'CN-0007' }] })
+          : json({ value: [{ gev_codigo: 'CN-0002' }], '@odata.nextLink': 'https://org.example.crm4.dynamics.com/api/data/v9.2/gev_recursos?$select=gev_codigo&$filter=startswith(gev_codigo,\'CN-\')&$skiptoken=2' });
+      }
       if (u.includes("gev_nome eq 'Sala Tejo'") || u.includes("gev_nif eq 'INT-RH'")) return json({ value: [{ id: 1 }] });
+      if (u.includes("gev_nif eq '509812376'") && estado.corrida === 'criado') return json({ value: [{ id: 2 }] });
       return json({ value: [] });
     }
     return json({}, 404);
@@ -68,13 +73,18 @@ function responder(metodo, url, corpo) {
     estado.nomesEstado[u.match(/EntityDefinitions\(LogicalName='([^']+)'\)/)[1]] = corpo.DisplayName.LocalizedLabels[0].Label;
     return json({});
   }
+  // 05: outra execução criou este cliente entre a verificação e o POST (chave NIF duplicada)
+  if (metodo === 'POST' && u === 'gev_clientes' && corpo.gev_nif === '509812376') {
+    estado.corrida = 'criado';
+    return json({ error: { code: '0x80060892', message: 'A record with matching key values already exists.' } }, 412);
+  }
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
 }
 const estado = {};
 globalThis.fetch = async (url, o = {}) => {
-  const u = String(url).replace('/api/data/v9.2/', '');
+  const u = String(url).replace(/^.*?\/api\/data\/v9\.2\//, '');
   const corpo = o.body ? JSON.parse(o.body) : undefined;
   pedidos.push({ metodo: o.method || 'GET', url: u, corpo, cabecalhos: o.headers });
   return responder(o.method || 'GET', u, corpo);
@@ -196,14 +206,24 @@ const cli5 = p5.filter((p) => p.url === 'gev_clientes');
 const rec5 = p5.filter((p) => p.url === 'gev_recursos');
 assert.equal(cli5.length, 11, 'o cliente que já existe não se repete');
 assert.equal(rec5.length, 29, 'o recurso que já existe não se repete');
-assert.equal(new Set(cli5.map((p) => p.corpo.gev_nif)).size, 11);
+assert.deepEqual(cli5.map((p) => p.corpo.gev_nif).sort(), ['504127969', '506398714', '507643186', '509812376', '512745307', '513274650',
+  '515682039', '518930246', 'INT-COMERCIAL', 'INT-FINANCEIRA', 'INT-MARKETING'], 'os NIF esperados, sem o INT-RH que já existia');
 const cod5 = rec5.map((p) => p.corpo.gev_codigo);
 assert.equal(new Set(cod5).size, 29);
-assert.equal(cod5[0], 'SL-0004', 'continua depois do maior código que já existe');
-assert.ok(cod5.includes('EQ-0001') && cod5.includes('CN-0010'));
+const doPrefixo = (px) => cod5.filter((x) => x.startsWith(px));
+assert.deepEqual([doPrefixo('SL-')[0], doPrefixo('SL-').at(-1)], ['SL-0004', 'SL-0012'], 'continua depois de SL-0003 e ignora SL-X e SL-12a');
+assert.deepEqual([doPrefixo('EQ-')[0], doPrefixo('EQ-').at(-1)], ['EQ-0001', 'EQ-0010'], 'sem códigos EQ começa no 1');
+assert.deepEqual([doPrefixo('CN-')[0], doPrefixo('CN-').at(-1)], ['CN-0008', 'CN-0017'], 'lê a segunda página (CN-0007)');
 for (const p of cli5) assert.ok(!p.corpo.gev_email || p.corpo.gev_email.endsWith('.example'), 'só e-mails do domínio reservado');
-rec5.forEach((p, i) => assert.equal(p.corpo.gev_stock === null, i < 19, `${p.corpo.gev_nome}: stock só nos consumíveis`));
+for (const p of rec5) {
+  const consumivel = p.corpo.gev_codigo.startsWith('CN-');
+  for (const k of ['gev_stock', 'gev_stockminimo']) {
+    assert.equal(Number.isInteger(p.corpo[k]), consumivel, `${p.corpo.gev_nome}: ${k} só nos consumíveis`);
+    if (!consumivel) assert.equal(p.corpo[k], null);
+  }
+}
 assert.ok(r5.log.includes('recurso já existe: Sala Tejo'));
+assert.ok(r5.log.includes('cliente Aurora Eventos, Lda.: já existe (criado entretanto)'), r5.log.join('\n'));
 
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');

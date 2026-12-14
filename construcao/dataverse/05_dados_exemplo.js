@@ -8,17 +8,30 @@
 // Os códigos das etiquetas seguem a regra do fluxo EvReq_Recurso_Guardar: SL-, EQ- ou CN- e o número seguinte ao maior que
 // já existe com esse prefixo. Não cria contas da app nem reservas: as contas de Cliente criam-se pelo registo e o Gestor
 // associa-as a um destes clientes em Utilizadores.
+// Corre uma execução de cada vez. Se duas criarem o mesmo registo, a segunda vê que já existe e segue. Se a chave do código
+// recusar um código repetido, o script para com o erro: volta a corrê-lo e continua do número seguinte.
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
 const API = '/api/data/v9.2/';
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0', Accept: 'application/json', Prefer: 'return=representation' };
 const log = [];
-const get = (u) => fetch(API + u, { headers: { Accept: 'application/json' } }).then(async (r) => { if (!r.ok) throw new Error(`GET ${u} ${r.status} ${(await r.text()).slice(0, 300)}`); return r.json(); });
+// u pode ser relativo à API ou o @odata.nextLink absoluto de uma página anterior
+const get = (u) => fetch(/^https?:/.test(u) ? u : API + u, { headers: { Accept: 'application/json' } }).then(async (r) => { if (!r.ok) throw new Error(`GET ${u} ${r.status} ${(await r.text()).slice(0, 300)}`); return r.json(); });
 async function chamar(metodo, p, b) {
   const r = await fetch(API + p, { method: metodo, headers: H, body: b ? JSON.stringify(b) : undefined });
   const t = await r.text();
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
+}
+// Todas as páginas de uma consulta (o Dataverse devolve no máximo 5000 registos por página e indica a seguinte em @odata.nextLink)
+async function todos(u) {
+  const out = [];
+  for (let r = await get(u); ; r = await get(r['@odata.nextLink'])) { out.push(...r.value); if (!r['@odata.nextLink']) return out; }
+}
+// Cria o registo. Se o POST falhar mas o registo já existir (outra execução ao mesmo tempo criou-o), regista e segue.
+async function criar(conjunto, corpo, existe, texto) {
+  try { await chamar('POST', conjunto, corpo); log.push(`${texto} criado`); }
+  catch (e) { if (!(await existe())) throw e; log.push(`${texto} já existe (criado entretanto)`); }
 }
 
 // 0 · Prefixo, valores das escolhas e conjuntos de entidades (lidos do ambiente) -----------------------------------------
@@ -53,13 +66,12 @@ const CLIENTES = [
   ['Hotel Miradouro', '512745307', 'externo', 'reservas@hotel-miradouro.example', '289 100 208', 'Estrada da Praia, 21, 8200-385 Albufeira'],
 ];
 for (const [nome, nif, tipo, email, telefone, morada] of CLIENTES) {
-  const ex = (await get(`${CLI}?$select=${c('clienteid')}&$filter=${c('nif')} eq '${aspas(nif)}'`)).value[0];
-  if (ex) { log.push(`cliente já existe: ${nome}`); continue; }
-  await chamar('POST', CLI, {
+  const existe = async () => (await get(`${CLI}?$select=${c('clienteid')}&$filter=${c('nif')} eq '${aspas(nif)}'`)).value.length > 0;
+  if (await existe()) { log.push(`cliente já existe: ${nome}`); continue; }
+  await criar(CLI, {
     [c('nome')]: nome, [c('nif')]: nif, [c('tipo')]: TIPO_CLIENTE[tipo], [c('email')]: email || null,
     [c('telefone')]: telefone, [c('moradafaturacao')]: morada || null,
-  });
-  log.push(`cliente criado: ${nome}`);
+  }, existe, `cliente ${nome}:`);
 }
 
 // 2 · Recursos ------------------------------------------------------------------------------------------------------------
@@ -89,17 +101,17 @@ const RECURSOS = {
 };
 for (const [tipo, [prefixo, lista]] of Object.entries(RECURSOS)) {
   // maior número já usado com este prefixo, como no fluxo
-  const codigos = (await get(`${REC}?$select=${c('codigo')}&$filter=startswith(${c('codigo')},'${prefixo}-')`)).value.map((r) => r[c('codigo')]);
-  let maior = Math.max(0, ...codigos.map((x) => parseInt(String(x).slice(prefixo.length + 1), 10)).filter((n) => Number.isInteger(n)));
+  // só contam os sufixos só com algarismos (SL-12a ou SL-X ficam de fora)
+  const codigos = (await todos(`${REC}?$select=${c('codigo')}&$filter=startswith(${c('codigo')},'${prefixo}-')`)).map((r) => String(r[c('codigo')]));
+  let maior = Math.max(0, ...codigos.map((x) => x.slice(prefixo.length + 1)).filter((n) => /^\d+$/.test(n)).map(Number));
   for (const [nome, estado, capacidade, serie, preco, stock, stockMinimo] of lista) {
-    const ex = (await get(`${REC}?$select=${c('recursoid')}&$filter=${c('nome')} eq '${aspas(nome)}'`)).value[0];
-    if (ex) { log.push(`recurso já existe: ${nome}`); continue; }
+    const existe = async () => (await get(`${REC}?$select=${c('recursoid')}&$filter=${c('nome')} eq '${aspas(nome)}'`)).value.length > 0;
+    if (await existe()) { log.push(`recurso já existe: ${nome}`); continue; }
     const codigo = `${prefixo}-${String(++maior).padStart(4, '0')}`;
-    await chamar('POST', REC, {
+    await criar(REC, {
       [c('nome')]: nome, [c('codigo')]: codigo, [c('tipo')]: TIPO_RECURSO[tipo], [c('estado')]: ESTADO_RECURSO[estado],
       [c('capacidade')]: capacidade, [c('numeroserie')]: serie, [c('precohora')]: preco, [c('stock')]: stock ?? null, [c('stockminimo')]: stockMinimo ?? null,
-    });
-    log.push(`recurso criado: ${codigo} ${nome}`);
+    }, existe, `recurso ${codigo} ${nome}:`);
   }
 }
 
