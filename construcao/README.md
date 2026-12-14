@@ -230,3 +230,55 @@ Correr outra vez não muda nada que já esteja certo.
 A disponibilidade com reservas só se testa a sério na entrega B, quando houver reservas.
 
 No teste A-T01, escolhe depois um equipamento com preço e confirma que o detalhe mostra o preço e o n.º de série. Se aparecerem vazios, avisa antes de gravar.
+
+# Entrega B · reservas, validação e os meus pedidos
+
+Âmbito acordado a 12/12: registar reservas (RF05), validá-las ou rejeitá-las com e-mail ao cliente (RF11), cancelar, e a
+área «Os meus pedidos» do Cliente. O «Novo pedido» do próprio Cliente chega com os ficheiros.
+
+| Ecrã | Quem abre | O que faz | Escreve por |
+|---|---|---|---|
+| `scrReservas` | Funcionário, Gestor | lista, detalhe, nova reserva, validar, rejeitar, cancelar | `EvReq_Reserva_Criar`, `EvReq_Reserva_Decidir` |
+| `scrPedidos` | Cliente | as reservas do próprio cliente, só leitura | nada |
+
+Regras:
+
+- Ocupam o recurso as reservas **Por validar**, **Confirmada** e **Em uso**. O fluxo procura conflitos ao registar e volta a
+  procurar ao validar, sem contar a própria reserva.
+- Todas as linhas têm o início e o fim da reserva. Salas e equipamentos levam 1 unidade, os consumíveis não entram nos
+  conflitos e a quantidade não pode passar o stock.
+- Valor estimado = horas × preço/hora das salas e equipamentos. O tipo de pedido é Sala se houver pelo menos uma sala.
+- Funcionário e Gestor registam. Só o Gestor valida ou rejeita, e a rejeição pede motivo. O Funcionário cancela só as Por
+  validar que registou, o Gestor cancela qualquer uma antes de Em uso. O cancelamento pede confirmação (dois toques).
+- Se a reserva mudou de estado desde que a abriste, o fluxo recusa e pede para atualizar.
+- Na validação e na rejeição o cliente recebe um e-mail pela ligação Outlook do 03, se tiver e-mail.
+
+## B1. Script `04_recursos_reservas.js` outra vez
+
+Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da entrega A ficam como estão.
+
+## B2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`.
+2. Confirma em **Dados** que tens Reservas, Linhas de reserva, Clientes, Recursos e Utilizadores.
+3. Cola primeiro os ecrãs novos, `scrReservas` e `scrPedidos`. Depois substitui `scrPainel`, `scrUtilizadores`, `scrConta`,
+   `scrRecursos`, `scrClientes` e `scrDisponibilidade`, porque a barra lateral e o painel passaram a abrir Reservas e Os meus
+   pedidos: elimina cada um e cola a versão nova.
+4. Guardar, fechar, abrir, Verificador de aplicações e publicar.
+
+## B3. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| B-T01 | Funcionário regista uma reserva amanhã, 10:00–12:00, uma sala com preço | Aparece em Por validar com número R-… e valor = 2 × preço |
+| B-T02 | Outra reserva para a mesma sala, 11:00–13:00 | Recusada: «já está reservado nesse período (R-…)» |
+| B-T03 | Reserva com um consumível acima do stock | Recusada com a quantidade disponível |
+| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 aparece ocupada |
+| B-T05 | Funcionário abre a reserva de B-T01 | Vê Cancelar, não vê Validar nem Rejeitar |
+| B-T06 | Gestor valida a reserva de B-T01 | Passa a Confirmada, o cliente recebe o e-mail de confirmação |
+| B-T07 | Gestor rejeita outra reserva sem motivo, depois com motivo | Primeiro recusa, depois Rejeitada e e-mail com o motivo |
+| B-T08 | Funcionário tenta cancelar uma Confirmada | Sem botão Cancelar (o fluxo também recusaria) |
+| B-T09 | Gestor cancela uma Confirmada | Passa a Cancelada, a sala volta a aparecer livre |
+| B-T10 | Entrar como Cliente com reservas | Em Os meus pedidos vê só as suas, sem botões de alterar |
+
+Antes do B-T06, confirma que o cliente da reserva tem um e-mail teu, de teste. O e-mail sai mesmo.

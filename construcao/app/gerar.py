@@ -426,14 +426,14 @@ MOSAICOS = [
     ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por dia, hora, tipo e capacidade.', 'Funcionário,Gestor', 2, 'CalendarBlank', True),
     ('recursos', 'Recursos', 'Salas, equipamentos e consumíveis, com o código da etiqueta.', 'Funcionário,Gestor', 2, 'DetailList', True),
     ('clientes', 'Clientes', 'Clientes internos e externos e os contactos para os avisos.', 'Funcionário,Gestor', 2, 'AddUser', True),
-    ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', False),
-    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', False),
+    ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', True),
+    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
     ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', False),
     ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', False),
     ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', False),
 ]
 ECRA_DA_AREA = {'inicio': 'scrPainel', 'utilizadores': 'scrUtilizadores', 'conta': 'scrConta', 'disponibilidade': 'scrDisponibilidade',
-                'recursos': 'scrRecursos', 'clientes': 'scrClientes'}
+                'recursos': 'scrRecursos', 'clientes': 'scrClientes', 'reservas': 'scrReservas', 'pedidos': 'scrPedidos'}
 ABRIR_AREA = 'Switch(ThisItem.id, ' + ', '.join(f'"{i}", Navigate({e}, ScreenTransition.None)' for i, e in ECRA_DA_AREA.items()) + ')'
 
 
@@ -862,10 +862,10 @@ def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
     ]
 
 
-def campo(p, n, rot, controlo, visivel=None, base=None):
+def campo(p, n, rot, controlo, visivel=None, base=None, altura=None):
     """Rótulo e controlo, juntos numa caixa para aparecerem e desaparecerem juntos. base: só se vê com um registo escolhido ou novo."""
     (nome_c, corpo_c), = controlo.items()
-    altura = f'Max(48, {nome_c}.Height)' if corpo_c.get('Properties', {}).get('AutoHeight') == '=true' else ('120' if n == 'Morada' else '48')
+    altura = altura or (f'Max(48, {nome_c}.Height)' if corpo_c.get('Properties', {}).get('AutoHeight') == '=true' else ('120' if n == 'Morada' else '48'))
     o = {'FillPortions': '=0', 'Height': f'=24 + 4 + {altura}', 'LayoutGap': '=4'}
     conds = [f'({c})' for c in (base, visivel) if c]
     if conds:
@@ -1243,6 +1243,297 @@ def ecra_disponibilidade():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Reservas (entrega B): scrReservas para a equipa e scrPedidos para o Cliente
+R_EST = "'Estado da reserva (Reservas)'"
+HORAS = '=ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))'
+ATIVAS_RES = f"('Estado da reserva' = {R_EST}.'Por validar' || 'Estado da reserva' = {R_EST}.Confirmada || 'Estado da reserva' = {R_EST}.'Em uso')"
+
+
+def minutos(d):
+    return f'(Value(Left({d}.Selected.Value, 2)) * 60 + Value(Right({d}.Selected.Value, 2)))'
+
+
+def cores_estado_reserva(x):
+    fundo = f"Switch({x}, {R_EST}.'Por validar', evTerraFundo, {R_EST}.Confirmada, evVerdeFundo, {R_EST}.'Em uso', evAguaFundo, {R_EST}.Rejeitada, evFogoFundo, evSuperficie)"
+    cor = f"Switch({x}, {R_EST}.'Por validar', evTerraTexto, {R_EST}.Confirmada, evVerdeEscuro, {R_EST}.'Em uso', evAgua, {R_EST}.Rejeitada, evFogoTexto, evMetalTexto)"
+    return '=' + fundo, '=' + cor
+
+
+def periodo_reserva(r, ano=True):
+    f = 'dd/mm/yyyy hh:mm' if ano else 'dd/mm hh:mm'
+    return (f"Text({r}.'Início', \"{f}\") & \" – \" & If(Text({r}.'Início', \"yyyymmdd\") = Text({r}.Fim, \"yyyymmdd\"), "
+            f"Text({r}.Fim, \"hh:mm\"), Text({r}.Fim, \"{f}\"))")
+
+
+def par_reserva(p, n, rot, valor, visivel):
+    """Rótulo à esquerda e valor à direita; o valor quebra linha e a altura acompanha-o."""
+    return caixa(f'con{p}Det{n}', {'FillPortions': '=0', 'Height': f'=Max(28, lbl{p}Det{n}.Height)', 'LayoutGap': '=12', 'Visible': '=' + visivel}, [
+        etiqueta(f'lbl{p}Det{n}Rot', f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold', Height='=28', Size='=evTamMeta',
+                 VerticalAlign='=VerticalAlign.Middle', Width='=120'),
+        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, auto=True, FillPortions='=1', Height='=28'),
+    ], 'Horizontal')
+
+
+def detalhe_reserva(p, var, ver, equipa):
+    """Dados de uma reserva, só de leitura, e os recursos dela. Serve à equipa (scrReservas) e ao Cliente (scrPedidos)."""
+    pares = [
+        ('Estado', 'Estado', f"=Text({var}.'Estado da reserva')", ver),
+        ('Periodo', 'Período', '=' + periodo_reserva(var), ver),
+        ('Tipo', 'Tipo de pedido', f"=Text({var}.'Tipo de pedido')", ver),
+        ('Origem', 'Origem', f'=Text({var}.Origem)', ver),
+        ('Valor', 'Valor estimado', f"=If(IsBlank({var}.'Valor estimado (€)'), \"—\", Text({var}.'Valor estimado (€)', \"#,##0.00\", \"pt-PT\") & \" €\")", ver),
+        ('Obs', 'Observações', f'={var}.\'Observações\'', f"{ver} && !IsBlank({var}.'Observações')"),
+        ('Motivo', 'Motivo da rejeição', f"={var}.'Motivo da rejeição'", f"{ver} && !IsBlank({var}.'Motivo da rejeição')"),
+    ]
+    if equipa:
+        pares.insert(0, ('Cliente', 'Cliente', f'={var}.Cliente.Nome', ver))
+        pares.append(('Registada', 'Registada por', f"={var}.'Registada por'.Nome", ver))
+        pares.append(('Validada', 'Decidida por', f"={var}.'Validada por'.Nome", f"{ver} && !IsBlank({var}.'Validada por')"))
+    filhos = [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares]
+    galeria = ctl(f'gal{p}Linhas', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Recursos da reserva"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': f'=Max(1, gal{p}Linhas.AllItemsCount) * 52',
+        # o GUID sai do registo antes do Filter, para o Studio enviar ao Dataverse uma comparação com um valor já calculado
+        'Items': f"=With({{g: {var}.Reserva}}, Filter('Linhas de reserva', Reserva.Reserva = g))",
+        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
+    }, [
+        ctl(f'ico{p}LIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': '=Icon.DetailList', 'Width': '=20', 'X': '=4', 'Y': '=16'}),
+        etiqueta(f'lbl{p}LNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=2'),
+        etiqueta(f'lbl{p}LCodigo', "=ThisItem.Recurso.'Código'", esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
+                 Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=26'),
+        ctl(f'rec{p}LLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ], 'Vertical')
+    return filhos + [
+        etiqueta(f'lbl{p}LinhasTitulo', '="Recursos"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver, VerticalAlign='=VerticalAlign.Middle'),
+        galeria,
+    ]
+
+
+def linha_reserva_galeria(p, titulo):
+    fundo, cor = cores_estado_reserva("ThisItem.'Estado da reserva'")
+    info = '=' + periodo_reserva('ThisItem', ano=False) + " & \"  ·  \" & Text(ThisItem.'Tipo de pedido')"
+    return linha_galeria(p, titulo, info, "=Text(ThisItem.'Estado da reserva')", fundo, cor)
+
+
+# scrReservas (Funcionário e Gestor): lista, registo de reservas novas, validação, rejeição e cancelamento
+def decidir_reserva(acao, motivo=False):
+    q = chr(34)
+    verificacao = f'    Len(Trim(txtResMotivo.Text)) < 3, {ERRO % (q + "Escreve o motivo da rejeição (vai no e-mail ao cliente)." + q)},\n' if motivo else ''
+    return (
+        'If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'{verificacao}'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        # EstadoVisto: o estado que o ecrã mostrava; se outra pessoa decidiu entretanto, o fluxo recusa
+        f"        {{r: IfError(EvReq_Reserva_Decidir.Run(gblSessao.token, Text(locRes.Reserva), \"{acao}\", Trim(txtResMotivo.Text), Text(locRes.'Estado da reserva')), {FALHA_ID})}},\n"
+        '        UpdateContext({locAOcupado: false, locConfirmar: ""});\n'
+        '        IfError(Refresh(Reservas), false);\n'
+        '        UpdateContext({locRes: With({g: locRes.Reserva}, LookUp(Reservas, Reserva = g))});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            Reset(txtResMotivo);\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+
+
+def ecra_reservas():
+    p = 'Res'
+    E = "'Estado do recurso (Recursos)'"
+    T = "'Tipo (Recursos)'"
+    gestor = 'gblSessao.perfil = "Gestor"'
+    procura = "StartsWith('Número', txtResPesquisa.Text)"
+    filtro = lambda e: f"Sort(Filter(Reservas, 'Estado da reserva' = {R_EST}.{e}, {procura}), 'Início')"
+    itens = (f'=If({EQUIPA}, Switch(\n    locFiltro,\n'
+             f'    "Por validar", {filtro(chr(39) + "Por validar" + chr(39))},\n'
+             f'    "Confirmadas", {filtro("Confirmada")},\n'
+             f"    Sort(Filter(Reservas, {procura}), 'Início', SortOrder.Descending)\n))")
+    form = ['drpResCliente', 'drpResOrigem', 'dpkResData', 'drpResInicio', 'drpResFim', 'drpResRecurso', 'txtResQtd', 'txtResObs']
+    limpar_form = 'Clear(colResLinhas); ' + '; '.join(f'Reset({n})' for n in form)
+    galeria = ctl('galResLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Reservas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': '=UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Reset(txtResMotivo)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & ThisItem.Cliente.Nome"), 'Vertical')
+    seps = [separador(f'btnResSep{n}', t, 'locFiltro', t, w, ', locRes: Blank(), locNovo: false, locConfirmar: ""') for n, t, w in
+            [('PorValidar', 'Por validar', 120), ('Confirmadas', 'Confirmadas', 130), ('Todas', 'Todas', 90)]]
+    lista_painel = painel_branco('conResLista', {'LayoutGap': '=12'}, [
+        caixa('conResListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+            etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
+        ], 'Horizontal'),
+        caixa('conResSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 356, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        entrada('txtResPesquisa', 'Pesquisar pelo início do número', 'Pesquisar número (R-0001)', DelayOutput='=true'),
+        galeria,
+        etiqueta('lblResVazio', '="Não há reservas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galResLista.AllItems)'),
+    ])
+
+    # --- detalhe de uma reserva escolhida
+    ver = '!locNovo && !IsBlank(locRes)'
+    pv = f"locRes.'Estado da reserva' = {R_EST}.'Por validar'"
+    conf = f"locRes.'Estado da reserva' = {R_EST}.Confirmada"
+    meu = "Text(locRes.'Registada por'.Utilizador) = gblSessao.utilizadorid"
+    decide = f'{ver} && {gestor} && {pv}'
+    cancela = f'{ver} && (({gestor} && ({pv} || {conf})) || (gblSessao.perfil = "Funcionário" && {pv} && {meu}))'
+    ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+    cancelar = '=If(locConfirmar <> "cancelar", UpdateContext({locConfirmar: "cancelar", locMsg: ""}), ' + decidir_reserva('cancelar') + ')'
+    ver_filhos = detalhe_reserva(p, 'locRes', ver, True) + [
+        rotulo('lblResMotivoRot', 'Motivo (obrigatório para rejeitar)', Visible='=' + decide),
+        entrada('txtResMotivo', 'Motivo da rejeição', 'Vai no e-mail ao cliente', Mode='=TextMode.MultiLine', Height='=72', MaxLength='=2000', DisplayMode=ocupado, Visible='=' + decide),
+        caixa('conResDecidir', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+                                'LayoutDirection': '=If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + decide}, [
+            botao('btnResValidar', '=If(locAOcupado, "A gravar…", "Validar")', '=' + decidir_reserva('validar'), DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
+                  Width='=If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)'),
+            botao('btnResRejeitar', '="Rejeitar"', '=' + decidir_reserva('rejeitar', motivo=True), 'perigo', DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
+                  Width='=If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)'),
+        ], 'Horizontal'),
+        botao('btnResCancelarReserva', '=If(locConfirmar = "cancelar", "Confirmar o cancelamento", "Cancelar reserva")', cancelar, 'perigo',
+              AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible='=' + cancela, Width='=Min(240, Parent.Width - 42)'),
+        etiqueta('lblResNotaVer', f'=If({decide}, "Validar confirma a reserva e avisa o cliente por e-mail. Rejeitar também avisa, com o motivo. Os conflitos voltam a verificar-se ao validar.", "Só o Gestor valida e rejeita. O Funcionário cancela as reservas Por validar que registou.")',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
+    ]
+
+    # --- registo de uma reserva nova
+    novo = 'locNovo'
+    cons = f"drpResRecurso.Selected.Tipo = {T}.'Consumível'"
+    q = chr(34)
+    juntar = (
+        '=If(\n'
+        f'    IsBlank(drpResRecurso.Selected.Recurso), {ERRO % (q + "Escolhe o recurso a juntar." + q)},\n'
+        f'    !IsBlank(LookUp(colResLinhas, recurso = drpResRecurso.Selected.Recurso)), {ERRO % (q + "Este recurso já está na reserva." + q)},\n'
+        f'    CountRows(colResLinhas) >= 20, {ERRO % (q + "Uma reserva tem no máximo 20 recursos." + q)},\n'
+        f'    {cons} && (!IsMatch(Trim(txtResQtd.Text), "\\d{{1,6}}") || Value(Trim(txtResQtd.Text)) < 1), {ERRO % (q + "Indica a quantidade (número inteiro, 1 ou mais)." + q)},\n'
+        f'    {cons} && Value(Trim(txtResQtd.Text)) > Coalesce(drpResRecurso.Selected.Stock, 0), {ERRO % (q + "Só há " + q + " & Coalesce(drpResRecurso.Selected.Stock, 0) & " + q + " em stock." + q)},\n'
+        "    Collect(colResLinhas, {recurso: drpResRecurso.Selected.Recurso, nome: drpResRecurso.Selected.Nome, codigo: drpResRecurso.Selected.'Código', "
+        f"consumivel: {cons}, quantidade: If({cons}, Value(Trim(txtResQtd.Text)), 1), preco: If({cons}, 0, Coalesce(drpResRecurso.Selected.'Preço por hora (€)', 0))}});\n"
+        '    Reset(drpResRecurso); Reset(txtResQtd); UpdateContext({locMsg: ""})\n'
+        ')'
+    )
+    i, f = minutos('drpResInicio'), minutos('drpResFim')
+    horas_txt = f'(({f} - {i}) / 60)'
+    registar = (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    IsBlank(drpResCliente.Selected.Cliente), {ERRO % (q + "Escolhe o cliente." + q)},\n'
+        f'    IsBlank(dpkResData.SelectedDate), {ERRO % (q + "Escolhe o dia." + q)},\n'
+        f'    {f} <= {i}, {ERRO % (q + "A hora de fim tem de ser depois da hora de início." + q)},\n'
+        f'    DateAdd(dpkResData.SelectedDate, {i}, TimeUnit.Minutes) < Now(), {ERRO % (q + "O início já passou: escolhe outra hora ou outro dia." + q)},\n'
+        f'    IsEmpty(colResLinhas), {ERRO % (q + "Junta pelo menos um recurso." + q)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        '        {r: IfError(EvReq_Reserva_Criar.Run(gblSessao.token, Text(drpResCliente.Selected.Cliente), Substitute(Lower(drpResOrigem.Selected.Value), "-", ""), '
+        # as horas vão em UTC (ISO 8601), seja qual for o fuso do browser
+        f'Text(DateAdd(dpkResData.SelectedDate, {i}, TimeUnit.Minutes), DateTimeFormat.UTC), Text(DateAdd(dpkResData.SelectedDate, {f}, TimeUnit.Minutes), DateTimeFormat.UTC), '
+        f'JSON(ForAll(colResLinhas, {{recurso: Text(recurso), quantidade: quantidade}}), JSONFormat.Compact), Trim(txtResObs.Text)), {FALHA_ID})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            IfError(Refresh(Reservas), false);\n'
+        '            Clear(colResLinhas);\n'
+        '            UpdateContext({locNovo: false, locFiltro: "Por validar", locRes: With({g: GUID(r.id)}, LookUp(Reservas, Reserva = g))});\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    modo = ocupado
+    horas_campo = lambda n, rot, d, padrao: caixa(f'conResCampo{n}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48', 'LayoutGap': '=4', 'LayoutMinWidth': '=0'}, [
+        rotulo(f'lblRes{n}Rot', rot), lista(d, rot, HORAS, padrao, DisplayMode=modo)])
+    novas = ctl('galResNovas', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Recursos da reserva nova"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=Max(1, galResNovas.AllItemsCount) * 52',
+        'Items': '=colResLinhas', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + novo,
+    }, [
+        etiqueta('lblResNNome', '=ThisItem.nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 56', Wrap='=false', X='=4', Y='=2'),
+        etiqueta('lblResNInfo', '=ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades", If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))',
+                 esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 56', Wrap='=false', X='=4', Y='=26'),
+        ctl('icoResNTirar', 'Classic/Icon@2.5.0', {'AccessibleLabel': '="Tirar " & ThisItem.nome & " da reserva"', 'Color': '=evFogo', 'Height': '=44', 'Icon': '=Icon.Cancel',
+                                                  'OnSelect': '=Remove(colResLinhas, ThisItem)', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 48', 'Y': '=4'}),
+        ctl('recResNLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ], 'Vertical')
+    valor = f'Sum(colResLinhas, preco) * Max(0, {horas_txt})'
+    novo_filhos = [
+        campo(p, 'Cliente', 'Cliente', lista('drpResCliente', 'Cliente da reserva', f'=If({EQUIPA}, Sort(Clientes, Nome))', '=""',
+                                             **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+        campo(p, 'Origem', 'Origem do pedido', lista('drpResOrigem', 'Origem do pedido', '=["Telefone", "E-mail", "Presencial"]', '="Telefone"', DisplayMode=modo), base=novo),
+        campo(p, 'Data', 'Dia', ctl('dpkResData', 'Classic/DatePicker@2.6.0', dict(sorted({
+            'AccessibleLabel': '="Dia da reserva"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
+            'DisplayMode': modo, 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}.items()))), base=novo),
+        caixa('conResHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+            horas_campo('Inicio', 'Das', 'drpResInicio', '="09:00"'), horas_campo('Fim', 'Às', 'drpResFim', '="18:00"')], 'Horizontal'),
+        campo(p, 'Recurso', 'Juntar recurso', lista('drpResRecurso', 'Recurso a juntar', f"=If({EQUIPA}, Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome))", '=""',
+                                                   **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+        etiqueta('lblResRecursoInfo', f"=If(IsBlank(drpResRecurso.Selected.Recurso), \"Só aparecem os recursos disponíveis. Os conflitos verificam-se ao registar.\", drpResRecurso.Selected.'Código' & \"  ·  \" & If({cons}, \"stock \" & Coalesce(drpResRecurso.Selected.Stock, 0) & \" unidades\", If(IsBlank(drpResRecurso.Selected.'Preço por hora (€)'), \"sem preço por hora\", Text(drpResRecurso.Selected.'Preço por hora (€)', \"#,##0.00\", \"pt-PT\") & \" € por hora\")))",
+                 auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
+        caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+            entrada('txtResQtd', 'Quantidade do consumível', 'Quantidade', Visible='=' + cons, Width='=120', FillPortions='=0', AlignInContainer='=AlignInContainer.Center', Height='=44', DisplayMode=modo),
+            botao('btnResJuntar', '="Juntar à reserva"', juntar, 'secundario', DisplayMode=modo, FillPortions='=1', LayoutMinWidth='=0'),
+        ], 'Horizontal'),
+        etiqueta('lblResNovasTitulo', '="Recursos da reserva (" & CountRows(colResLinhas) & ")"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + novo, VerticalAlign='=VerticalAlign.Middle'),
+        novas,
+        etiqueta('lblResNovasVazio', '="Ainda sem recursos: escolhe um em cima e carrega em «Juntar à reserva»."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta',
+                 Visible=f'={novo} && IsEmpty(colResLinhas)'),
+        etiqueta('lblResValor', f'="Valor estimado: " & Text({valor}, "#,##0.00", "pt-PT") & " € (" & Text(Max(0, {horas_txt}), "0.#", "pt-PT") & " h × preço por hora das salas e equipamentos; os consumíveis não entram)"',
+                 auto=True, FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamMeta', Visible='=' + novo),
+        campo(p, 'Obs', 'Observações', entrada('txtResObs', 'Observações da reserva', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo), base=novo, altura='96'),
+        caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+                              'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+            botao('btnResRegistar', '=If(locAOcupado, "A registar…", "Registar reserva")', registar, DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
+                  Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)'),
+            botao('btnResCancelarNova', '="Cancelar"', '=UpdateContext({locNovo: false, locMsg: ""}); ' + limpar_form, 'secundario', DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
+                  Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)'),
+        ], 'Horizontal'),
+    ]
+    detalhe = painel_branco('conResDetalhe', {'altura': 900, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblResDetTitulo', "=If(locNovo, \"Nova reserva\", IsBlank(locRes), \"Escolhe uma reserva na lista\", locRes.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblResDetSub', '=If(locNovo, "Fica Por validar até o Gestor a confirmar. Todos os recursos ficam com o mesmo dia e as mesmas horas.", IsBlank(locRes), "Escolhe uma reserva para ver os recursos e decidir, ou carrega em Nova reserva.", "")',
+                 auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=locNovo || IsBlank(locRes)'),
+    ] + ver_filhos + novo_filhos)
+    conteudo = conteudo_lista_detalhe(p, 'scrReservas', lista_painel, detalhe)
+    return ecra_sessao('scrReservas', 'Reservas', conteudo, 'locFiltro: "Por validar", locRes: Blank(), locNovo: false, locConfirmar: ""', voltar='scrPainel',
+                       guarda_extra=SO_EQUIPA, ativo='reservas', depois='Clear(colResLinhas)')
+
+
+# scrPedidos (Cliente): as reservas do cliente da conta, só de leitura
+def ecra_pedidos():
+    p = 'Ped'
+    cliente = 'gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)'
+    meus = "Filter(Reservas, Cliente.Cliente = g"
+    itens = (f'=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Switch(\n    locFiltro,\n'
+             f"    \"Em curso\", Sort({meus}, {ATIVAS_RES}), 'Início'),\n"
+             f"    Sort({meus}), 'Início', SortOrder.Descending)\n)))")
+    galeria = ctl('galPedLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Os meus pedidos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': '=UpdateContext({locPed: ThisItem})',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
+    }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & Text(ThisItem.'Tipo de pedido')"), 'Vertical')
+    seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank()') for n, t, w in [('Curso', 'Em curso', 110), ('Todos', 'Todos', 90)]]
+    lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
+        etiqueta('lblPedTitulo', '="Os meus pedidos"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, seps, 'Horizontal'),
+        galeria,
+        etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")',
+                 auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPedLista.AllItems)'),
+    ])
+    ver = '!IsBlank(locPed)'
+    detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada: vê o motivo em baixo.")',
+                 auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+    ] + detalhe_reserva(p, 'locPed', ver, False) + [
+        etiqueta('lblPedNota', '="Para um pedido novo ou para mudar um pedido, contacta a GesEventos por e-mail ou telefone. O registo de pedidos na app chega numa próxima versão, com o envio de ficheiros."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrPedidos', lista_painel, detalhe)
+    return ecra_sessao('scrPedidos', 'Os meus pedidos', conteudo, 'locFiltro: "Em curso", locPed: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos')
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # YAML com o aspeto do Studio
 SIMPLES = re.compile(r'^[^\n]*$')
 
@@ -1292,6 +1583,8 @@ ECRAS = {
     'scrRecursos.pa.yaml': ecra_recursos,
     'scrClientes.pa.yaml': ecra_clientes,
     'scrDisponibilidade.pa.yaml': ecra_disponibilidade,
+    'scrReservas.pa.yaml': ecra_reservas,
+    'scrPedidos.pa.yaml': ecra_pedidos,
 }
 
 def para_pt(formula: str) -> str:
