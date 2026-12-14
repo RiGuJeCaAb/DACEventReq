@@ -412,3 +412,28 @@ def test_fluxos_so_usam_funcoes_que_existem():
                 if nome not in wdl:
                     erros.add(f'{f}: {nome}')
     assert not erros, sorted(erros)
+
+
+def test_listas_pendentes_mostram_coluna_pelo_nome_logico():
+    """O Studio só aceita o nome lógico em Items.Value. Com o nome a mostrar («Nome») ignorava-o e escolhia outra coluna:
+    a Nova reserva mostrava o e-mail dos clientes (vazio) e o código dos recursos."""
+    erros = [nome for nome, corpo in todos() if corpo and 'Items.Value' in corpo.get('Properties', {})
+             and not re.match(r'^=gev_[a-z]+$', corpo['Properties']['Items.Value'])]
+    assert not erros, erros
+
+
+def test_campos_dentro_de_contentores_podem_encolher():
+    """Sem LayoutMinWidth, o Studio dá 328 px às listas pendentes num contentor, e em colunas estreitas a seta ficava cortada."""
+    def andar(no, dentro=False, erros=None):
+        erros = [] if erros is None else erros
+        for item in no or []:
+            for nome, corpo in item.items():
+                if corpo['Control'].startswith(('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')) and dentro and 'LayoutMinWidth' not in corpo['Properties']:
+                    erros.append(nome)
+                andar(corpo.get('Children'), dentro or corpo['Control'].startswith('GroupContainer'), erros)
+        return erros
+    erros = []
+    for d in ficheiros().values():
+        for ecra in (d.get('Screens') or {}).values():
+            erros += andar(ecra.get('Children'))
+    assert not erros, erros

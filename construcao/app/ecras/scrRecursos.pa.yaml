@@ -625,12 +625,22 @@ Screens:
                                     Height: =48
                                     HintText: ="Pesquisar nome ou código"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
                                     RadiusTopLeft: =10
                                     RadiusTopRight: =10
                                     Size: =evTamCorpo
                                     TabIndex: =0
+                              - lblRecursoVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: ="Não há recursos neste separador."
+                                    Visible: =IsEmpty(galRecursoLista.AllItems)
                               - galRecursoLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -712,15 +722,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblRecursoVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Não há recursos neste separador."
-                                    Visible: =IsEmpty(galRecursoLista.AllItems)
                         - conRecursoDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -802,6 +803,7 @@ Screens:
                                           HintText: |-
                                             ="Ex.: Sala Atlântico"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =160
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -877,6 +879,7 @@ Screens:
                                           Height: =48
                                           HoverFill: =evVerdeFundo
                                           Items: =["Sala", "Equipamento", "Consumível"]
+                                          LayoutMinWidth: =0
                                           PressedColor: =Color.White
                                           PressedFill: =evVerde
                                           SelectionColor: =Color.White
@@ -919,6 +922,7 @@ Screens:
                                           HintText: |-
                                             ="Ex.: 40"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
                                           RadiusTopLeft: =10
@@ -960,6 +964,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Opcional"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =60
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -1003,6 +1008,7 @@ Screens:
                                           HintText: |-
                                             ="Ex.: 25,50"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
                                           RadiusTopLeft: =10
@@ -1045,6 +1051,7 @@ Screens:
                                           HintText: |-
                                             ="Ex.: 200"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
                                           RadiusTopLeft: =10
@@ -1086,6 +1093,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Avisa abaixo disto"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
                                           RadiusTopLeft: =10
@@ -1127,6 +1135,7 @@ Screens:
                                           Height: =48
                                           HoverFill: =evVerdeFundo
                                           Items: =["Disponível", "Em manutenção", "Inativo"]
+                                          LayoutMinWidth: =0
                                           PressedColor: =Color.White
                                           PressedFill: =evVerde
                                           SelectionColor: =Color.White
@@ -1140,7 +1149,8 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)
+                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
+                                    LayoutAlignItems: =LayoutAlignItems.Start
                                     LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =8
                                     Visible: =gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec))

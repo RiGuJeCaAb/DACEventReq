@@ -615,12 +615,22 @@ Screens:
                                     Height: =48
                                     HintText: ="Pesquisar nome ou NIF"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
                                     RadiusTopLeft: =10
                                     RadiusTopRight: =10
                                     Size: =evTamCorpo
                                     TabIndex: =0
+                              - lblCliVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: ="Não há clientes neste separador."
+                                    Visible: =IsEmpty(galCliLista.AllItems)
                               - galCliLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -701,15 +711,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblCliVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Não há clientes neste separador."
-                                    Visible: =IsEmpty(galCliLista.AllItems)
                         - conCliDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -790,6 +791,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Empresa ou pessoa"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =160
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -833,6 +835,7 @@ Screens:
                                           HintText: |-
                                             ="Ex.: 500000000"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =20
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -875,6 +878,7 @@ Screens:
                                           Height: =48
                                           HoverFill: =evVerdeFundo
                                           Items: =["Externo", "Interno"]
+                                          LayoutMinWidth: =0
                                           PressedColor: =Color.White
                                           PressedFill: =evVerde
                                           SelectionColor: =Color.White
@@ -916,6 +920,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Opcional"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =100
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -958,6 +963,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Opcional"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =30
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -1000,6 +1006,7 @@ Screens:
                                           Height: =120
                                           HintText: ="Opcional"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           MaxLength: =500
                                           Mode: =TextMode.MultiLine
                                           RadiusBottomLeft: =10
@@ -1015,7 +1022,8 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)
+                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
+                                    LayoutAlignItems: =LayoutAlignItems.Start
                                     LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                     LayoutGap: =8
                                     Visible: =locNovo || !IsBlank(locCli)

@@ -954,7 +954,7 @@ Screens:
                                     AccessibleLabel: ="Disponibilidade dos recursos"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
-                                    Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0))), 0) * 132)
+                                    Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount)), 0) * 132)
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
                                           Switch(
@@ -968,7 +968,7 @@ Screens:
                                     TabIndex: =0
                                     TemplatePadding: =0
                                     TemplateSize: =132
-                                    WrapCount: =Max(1, Min(3, RoundDown(Self.Width / 340, 0)))
+                                    WrapCount: =Max(1, Min(3, RoundDown(Self.Width / 340, 0), Self.AllItemsCount))
                                   Children:
                                     - btnDispGFundo:
                                         Control: Classic/Button@2.2.0

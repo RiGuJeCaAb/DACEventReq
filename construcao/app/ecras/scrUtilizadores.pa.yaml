@@ -609,12 +609,22 @@ Screens:
                                     Height: =48
                                     HintText: ="Pesquisar nome"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
                                     RadiusTopLeft: =10
                                     RadiusTopRight: =10
                                     Size: =evTamCorpo
                                     TabIndex: =0
+                              - lblUtilVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: ="Não há contas neste separador."
+                                    Visible: =IsEmpty(galUtilLista.AllItems)
                               - galUtilLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -697,15 +707,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblUtilVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Não há contas neste separador."
-                                    Visible: =IsEmpty(galUtilLista.AllItems)
                         - conUtilDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -959,6 +960,7 @@ Screens:
                                     Height: =48
                                     HoverFill: =evVerdeFundo
                                     Items: =["Cliente", "Funcionário", "Gestor"]
+                                    LayoutMinWidth: =0
                                     PressedColor: =Color.White
                                     PressedFill: =evVerde
                                     SelectionColor: =Color.White
@@ -990,7 +992,8 @@ Screens:
                                     Height: =48
                                     HoverFill: =evVerdeFundo
                                     Items: =Sort(Clientes, Nome)
-                                    Items.Value: =Nome
+                                    Items.Value: =gev_nome
+                                    LayoutMinWidth: =0
                                     PressedColor: =Color.White
                                     PressedFill: =evVerde
                                     SelectionColor: =Color.White
@@ -1024,6 +1027,7 @@ Screens:
                                     Height: =72
                                     HintText: ="Explica a decisão em poucas palavras"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     Mode: =TextMode.MultiLine
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10

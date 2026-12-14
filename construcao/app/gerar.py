@@ -72,9 +72,18 @@ def ctl(nome, controlo, props, filhos=None, variante=None):
     return {nome: corpo}
 
 
+# Dentro de um contentor, o Studio dá a estes controlos uma largura mínima por omissão (328 px nas listas pendentes) e eles
+# não encolhem abaixo dela: numa coluna estreita ou num telemóvel ficavam cortados à direita (setas de Das e Às nas Reservas).
+ENCOLHEM = ('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')
+
+
 def caixa(nome, props, filhos, direcao='Vertical'):
     p = {'DropShadow': '=DropShadow.None', 'LayoutDirection': f'=LayoutDirection.{direcao}'}
     p.update(props)
+    for filho in filhos or []:
+        (corpo,) = filho.values()
+        if corpo['Control'].startswith(ENCOLHEM) and 'LayoutMinWidth' not in corpo['Properties']:
+            corpo['Properties'] = dict(sorted({**corpo['Properties'], 'LayoutMinWidth': '=0'}.items()))
     return ctl(nome, 'GroupContainer@1.5.0', dict(sorted(p.items())), filhos, 'AutoLayout')
 
 
@@ -538,7 +547,11 @@ def ecra_painel():
     # As contagens leem-se uma vez, depois da guarda, e só para o Gestor (os outros perfis não precisam da tabela)
     # Refresh: uma conta pedida noutro ecrã ou dispositivo só aparece depois de reler a tabela
     contar = f'If({gestor}, If(IsError(Refresh(Utilizadores)), UpdateContext({{locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. Os números podem estar desatualizados: volta a abrir o ecrã."}})); UpdateContext({{locPendentes: {conta("Pendente")}, locAtivas: {conta("Ativa")}, locBloqueadas: {conta("Bloqueada")}}}))'
-    pequeno = 'conPainelKpis.Width < 4 * 180 + 3 * 12 + 2'  # os quatro cartões não cabem lado a lado
+    # Cartões dos números: quatro lado a lado só com 230 px cada (o rótulo «Áreas do teu perfil» e o valor «Funcionário» cabem
+    # numa linha), senão dois por linha, e um por linha no telemóvel. Duas filas de dois cartões, que se põem lado a lado ou
+    # uma por baixo da outra.
+    quatro = 'conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2'
+    um = 'conPainelKpis.Width < 2 * 200 + 12 + 2'
     ola_estreito = 'Self.Width < 260 + 12 + 342'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
@@ -550,8 +563,8 @@ def ecra_painel():
          f'If({gestor}, "Sem acesso à app", "Outras em breve")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
         ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois, entra de novo"', 'evTexto'),
     ]
-    cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': f'=If({pequeno}, 0, 180)'}, [
-        etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13'),
+    cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({um}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': '=0'}, [
+        etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13', Wrap='=false'),
         # O perfil («Funcionário») é texto e não cabe a 32 num cartão estreito
         etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size=f'=If({gestor} || "{n}" = "Sessao", 32, 24)', Wrap='=false'),
         etiqueta(f'lblPainelKpi{n}Leg', '=' + l, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
@@ -564,8 +577,8 @@ def ecra_painel():
     colunas = 'Max(1, Min(3, RoundDown(Self.Width / 300, 0)))'
     galeria = ctl('galPainelMosaicos', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': f'=RoundUp(galPainelMosaicos.AllItemsCount / {colunas}, 0) * (176 + 8) + 8',
-        'Items': '=Sort(' + tabela_areas() + ', If(pronto, 0, incremento))', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=176',
+        'Height': f'=RoundUp(galPainelMosaicos.AllItemsCount / {colunas}, 0) * (196 + 8) + 8',
+        'Items': '=Sort(' + tabela_areas() + ', If(pronto, 0, incremento))', 'OnSelect': '=' + abrir, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=8', 'TemplateSize': '=196',
         'WrapCount': '=' + colunas,
     }, [
         ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
@@ -584,7 +597,7 @@ def ecra_painel():
              X='=Parent.TemplateWidth - 16 - 20 - Self.Width', Y='=28'),
         etiqueta('lblPainelMosTitulo', '=ThisItem.titulo', esticar=False, cor=f'=If({disponivel}, evTexto, evMetalTexto)', FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold',
                  Height='=28', OnSelect='=Select(Parent)', Size='=evTamSeccao', Width='=Parent.TemplateWidth - 56', X='=20', Y='=78'),
-        etiqueta('lblPainelMosTexto', '=ThisItem.texto', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=48', OnSelect='=Select(Parent)',
+        etiqueta('lblPainelMosTexto', '=ThisItem.texto', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=70', OnSelect='=Select(Parent)',
                  Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top', Width='=Parent.TemplateWidth - 56', X='=20', Y='=106'),
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
@@ -603,8 +616,11 @@ def ecra_painel():
                 botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
             ], 'Horizontal'),
         ], 'Horizontal'),
-        caixa('conPainelKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({pequeno.replace("conPainelKpis.", "Self.")}, 4 * 124 + 3 * 12, 124)', 'LayoutDirection': f'=If({pequeno.replace("conPainelKpis.", "Self.")}, LayoutDirection.Vertical, LayoutDirection.Horizontal)',
-                                'LayoutGap': '=12', 'PaddingRight': '=2'}, cartoes, 'Horizontal'),
+        caixa('conPainelKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({quatro.replace("conPainelKpis.", "Self.")}, 124, {um.replace("conPainelKpis.", "Self.")}, 4 * 124 + 3 * 12, 2 * 124 + 12) + 2',
+                                'LayoutDirection': f'=If({quatro.replace("conPainelKpis.", "Self.")}, LayoutDirection.Horizontal, LayoutDirection.Vertical)', 'LayoutGap': '=12', 'PaddingRight': '=2'}, [
+            caixa(f'conPainelKpis{fila}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({quatro}, 1, 0)', 'Height': f'=If({um}, 2 * 124 + 12, 124)',
+                                         'LayoutDirection': f'=If({um}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12', 'LayoutMinWidth': '=0'}, par, 'Horizontal')
+            for fila, par in (('A', cartoes[:2]), ('B', cartoes[2:]))], 'Horizontal'),
         caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=28 + lblPainelAreasSub.Height', 'LayoutGap': '=0'}, [
             etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
             etiqueta('lblPainelAreasSub', '="As marcadas «Em breve» chegam nas próximas versões."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
@@ -681,8 +697,8 @@ def ecra_utilizadores():
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 560, 140, 92)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
         entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar nome', DelayOutput='=true'),
-        galeria,
         etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
+        galeria,
     ])
     sel = '!IsBlank(locUtil)'
     perfil_sel = 'Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente")'
@@ -717,7 +733,7 @@ def ecra_utilizadores():
         lista('drpUtilPerfil', 'Perfil da conta', '=["Cliente", "Funcionário", "Gestor"]', '=If(IsBlank(locUtil), "Cliente", Text(locUtil.Perfil))', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
         etiqueta('lblUtilClienteRot', '="Cliente associado"', FontWeight='=FontWeight.Semibold', Height='=24', Visible='=drpUtilPerfil.Selected.Value = "Cliente"'),
         lista('drpUtilCliente', 'Cliente associado à conta', '=Sort(Clientes, Nome)', '=If(IsBlank(locUtil.Cliente), Blank(), locUtil.Cliente.Nome)',
-              **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
+              **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
         rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)', auto=True),
         entrada('txtUtilMotivo', 'Motivo da decisão', 'Explica a decisão em poucas palavras', Mode='=TextMode.MultiLine', Height='=72', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
         caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, [
@@ -943,8 +959,8 @@ def ecra_recursos():
         ], 'Horizontal'),
         caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 452, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar nome ou código', DelayOutput='=true'),
-        galeria,
         etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
+        galeria,
     ])
     # O Gestor edita o recurso escolhido ou o novo. O Funcionário vê os mesmos campos só para leitura.
     editar = f'{gestor} && (locNovo || !IsBlank(locRec))'
@@ -983,7 +999,7 @@ def ecra_recursos():
         campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Avisa abaixo disto', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"', base='locNovo || !IsBlank(locRec)'),
         campo(p, 'Estado', 'Estado', lista('drpRecursoEstado', 'Estado do recurso', '=["Disponível", "Em manutenção", "Inativo"]',
                                            "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo), base='locNovo || !IsBlank(locRec)'),
-        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
                                  'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnRecursoGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))', guardar,
                   DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
@@ -1026,8 +1042,8 @@ def ecra_clientes():
                  auto=True, cor='=evTextoSuave', FillPortions='=0', Height='=40', Size='=evTamMeta'),
         caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 336, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar nome ou NIF', DelayOutput='=true'),
-        galeria,
         etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
+        galeria,
     ])
     editar = 'locNovo || !IsBlank(locCli)'
     modo = f'=If({editar}, If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)'
@@ -1051,7 +1067,7 @@ def ecra_clientes():
         campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30'), base='locNovo || !IsBlank(locCli)'),
         campo(p, 'Morada', 'Morada de faturação', entrada('txtCliMorada', 'Morada de faturação', 'Opcional', Default="=locCli.'Morada de faturação'", DisplayMode=modo,
                                                          MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120'), base='locNovo || !IsBlank(locCli)'),
-        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
                                  'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnCliGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))', guardar,
                   DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
@@ -1123,7 +1139,8 @@ def ecra_disponibilidade():
                "Text(o.inicio, \"hh:mm\") & \"–\" & Text(o.fim, \"hh:mm\"), Text(o.inicio, \"dd/mm hh:mm\") & \"–\" & Text(o.fim, \"dd/mm hh:mm\")) "
                "& If(n > 1, \" (e mais \" & (n - 1) & \")\", \"\")))")
     # Grelha de cartões, como os mosaicos do painel: colunas pelo tamanho do ecrã (WrapCount não se lê de fora da galeria)
-    colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0)))'
+    # com menos recursos do que colunas, os cartões ocupam a largura toda (um cartão sozinho ficava a meia largura)
+    colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount))'
     largo = 'Parent.TemplateWidth >= 360'
     galeria = ctl('galDispLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
@@ -1368,8 +1385,8 @@ def ecra_reservas():
         ], 'Horizontal'),
         caixa('conResSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 356, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         entrada('txtResPesquisa', 'Pesquisar pelo início do número', 'Pesquisar número (R-0001)', DelayOutput='=true'),
-        galeria,
         etiqueta('lblResVazio', '="Não há reservas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galResLista.AllItems)'),
+        galeria,
     ])
 
     # --- detalhe de uma reserva escolhida
@@ -1442,11 +1459,11 @@ def ecra_reservas():
         ')'
     )
     modo = ocupado
-    horas_campo = lambda n, rot, d, padrao: caixa(f'conResCampo{n}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48', 'LayoutGap': '=4', 'LayoutMinWidth': '=0'}, [
+    horas_campo = lambda n, rot, d, padrao: caixa(f'conResCampo{n}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=4', 'LayoutMinWidth': '=0'}, [
         rotulo(f'lblRes{n}Rot', rot), lista(d, rot, HORAS, padrao, DisplayMode=modo)])
     novas = ctl('galResNovas', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Recursos da reserva nova"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=Max(1, galResNovas.AllItemsCount) * 52',
-        'Items': '=colResLinhas', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + novo,
+        'AccessibleLabel': '="Recursos da reserva nova"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=CountRows(colResLinhas) * 52',
+        'Items': '=colResLinhas', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': f'={novo} && !IsEmpty(colResLinhas)',
     }, [
         etiqueta('lblResNNome', '=ThisItem.nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 56', Wrap='=false', X='=4', Y='=2'),
         etiqueta('lblResNInfo', '=ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades", If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))',
@@ -1458,18 +1475,18 @@ def ecra_reservas():
     valor = f'Sum(colResLinhas, preco) * Max(0, {horas_txt})'
     novo_filhos = [
         campo(p, 'Cliente', 'Cliente', lista('drpResCliente', 'Cliente da reserva', f'=If({EQUIPA}, Sort(Clientes, Nome))', '=""',
-                                             **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
         campo(p, 'Origem', 'Origem do pedido', lista('drpResOrigem', 'Origem do pedido', '=["Telefone", "E-mail", "Presencial"]', '="Telefone"', DisplayMode=modo), base=novo),
         campo(p, 'Data', 'Dia', ctl('dpkResData', 'Classic/DatePicker@2.6.0', dict(sorted({
             'AccessibleLabel': '="Dia da reserva"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
             'DisplayMode': modo, 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}.items()))), base=novo),
-        caixa('conResHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+        caixa('conResHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             horas_campo('Inicio', 'Das', 'drpResInicio', '="09:00"'), horas_campo('Fim', 'Às', 'drpResFim', '="18:00"')], 'Horizontal'),
         campo(p, 'Recurso', 'Juntar recurso', lista('drpResRecurso', 'Recurso a juntar', f"=If({EQUIPA}, Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome))", '=""',
-                                                   **{'Items.Value': '=Nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+                                                   **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
         etiqueta('lblResRecursoInfo', f"=If(IsBlank(drpResRecurso.Selected.Recurso), \"Só aparecem os recursos disponíveis. Os conflitos verificam-se ao registar.\", drpResRecurso.Selected.'Código' & \"  ·  \" & If({cons}, \"stock \" & Coalesce(drpResRecurso.Selected.Stock, 0) & \" unidades\", If(IsBlank(drpResRecurso.Selected.'Preço por hora (€)'), \"sem preço por hora\", Text(drpResRecurso.Selected.'Preço por hora (€)', \"#,##0.00\", \"pt-PT\") & \" € por hora\")))",
                  auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
-        caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+        caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             entrada('txtResQtd', 'Quantidade do consumível', 'Quantidade', Visible='=' + cons, Width='=120', FillPortions='=0', AlignInContainer='=AlignInContainer.Center', Height='=44', DisplayMode=modo),
             botao('btnResJuntar', '="Juntar à reserva"', juntar, 'secundario', DisplayMode=modo, FillPortions='=1', LayoutMinWidth='=0'),
         ], 'Horizontal'),
@@ -1480,7 +1497,7 @@ def ecra_reservas():
         etiqueta('lblResValor', f'="Valor estimado: " & Text({valor}, "#,##0.00", "pt-PT") & " € (" & Text(Max(0, {horas_txt}), "0.#", "pt-PT") & " h × preço por hora das salas e equipamentos; os consumíveis não entram)"',
                  auto=True, FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamMeta', Visible='=' + novo),
         campo(p, 'Obs', 'Observações', entrada('txtResObs', 'Observações da reserva', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo), base=novo, altura='96'),
-        caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
+        caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
                               'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             botao('btnResRegistar', '=If(locAOcupado, "A registar…", "Registar reserva")', registar, DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
                   Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)'),
@@ -1515,9 +1532,9 @@ def ecra_pedidos():
     lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
         etiqueta('lblPedTitulo', '="Os meus pedidos"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, seps, 'Horizontal'),
-        galeria,
         etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPedLista.AllItems)'),
+        galeria,
     ])
     ver = '!IsBlank(locPed)'
     detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [

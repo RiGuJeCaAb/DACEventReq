@@ -528,6 +528,17 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Todos"
                                           Width: =90
+                              - lblPedVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: =If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")
+                                    VerticalAlign: =VerticalAlign.Top
+                                    Visible: =IsEmpty(galPedLista.AllItems)
                               - galPedLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -604,17 +615,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblPedVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    AutoHeight: =true
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: =If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")
-                                    VerticalAlign: =VerticalAlign.Top
-                                    Visible: =IsEmpty(galPedLista.AllItems)
                         - conPedDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout

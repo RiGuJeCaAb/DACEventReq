@@ -827,6 +827,7 @@ Screens:
                                           Height: =48
                                           HintText: ="A que usas para entrar"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -857,6 +858,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Pelo menos 15 carateres"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -898,6 +900,7 @@ Screens:
                                           Height: =48
                                           HintText: ="A mesma palavra-passe"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
