@@ -437,7 +437,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 260 + 12 + 342, conPainelOlaTexto.Height + 12 + 44, conPainelOlaTexto.Height)
+                              Height: =If(Self.Width < 260 + 12 + 342, (22 + 40 + lblPainelPerfil.Height + 4) + 12 + 44, (22 + 40 + lblPainelPerfil.Height + 4))
                               LayoutAlignItems: =If(Self.Width < 260 + 12 + 342, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
                               LayoutDirection: =If(Self.Width < 260 + 12 + 342, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =12

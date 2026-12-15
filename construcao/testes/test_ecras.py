@@ -437,3 +437,21 @@ def test_campos_dentro_de_contentores_podem_encolher():
         for ecra in (d.get('Screens') or {}).values():
             erros += andar(ecra.get('Children'))
     assert not erros, erros
+
+
+def test_pilulas_das_listas_tem_largura_pelo_texto():
+    # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome):
+            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + 32', nome
+            assert 'Self.Width' in c['Properties']['X'], nome
+
+
+def test_altura_do_bloco_da_saudacao_nao_le_o_contentor_de_dentro():
+    # O contentor de dentro estica para a altura do de fora: ler a altura dele prendia o valor e cortava o subtítulo
+    for nome, c in todos():
+        if nome == 'conPainelOla':
+            assert 'conPainelOlaTexto.Height' not in c['Properties']['Height']
+            assert 'lblPainelPerfil.Height' in c['Properties']['Height']
+            return
+    raise AssertionError('conPainelOla não encontrado')

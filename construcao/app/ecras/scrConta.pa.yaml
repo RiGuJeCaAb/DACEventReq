@@ -516,6 +516,7 @@ Screens:
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =14
+                                          PaddingRight: =2
                                         Children:
                                           - btnContaAvatar:
                                               Control: Classic/Button@2.2.0
@@ -579,7 +580,7 @@ Screens:
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
-                                                Width: =96
+                                                Width: =Len(Self.Text) * 9 + 32
                                     - conContaSep1:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout

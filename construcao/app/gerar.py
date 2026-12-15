@@ -408,7 +408,12 @@ def cabecalho(s, nome_ecra, titulo, voltar=None):
                                 'PaddingLeft': '=12', 'PaddingRight': '=12', 'Visible': f'={nome_ecra}.Size < ScreenSize.Large'}, filhos, 'Horizontal')
 
 
-def chip(nome, texto, fundo, cor, largura, **o):
+# Largura das pílulas pelo texto: 9 px por caráter no tamanho evTamMeta em seminegrito, mais 16 de margem de cada lado
+# (confirmado no Studio a 15/12: «Em manutenção» cabe numa linha e «Inativo» deixa de ocupar o espaço de 150 px).
+PILULA = '=Len(Self.Text) * 9 + 32'
+
+
+def chip(nome, texto, fundo, cor, largura=PILULA, **o):
     """Etiqueta em forma de pílula (botão só de leitura, porque o Rectangle clássico não tem cantos redondos)."""
     p = {'BorderThickness': '=0', 'Color': cor, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo,
          'FontWeight': '=FontWeight.Semibold', 'Height': '=28', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
@@ -553,6 +558,9 @@ def ecra_painel():
     quatro = 'conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2'
     um = 'conPainelKpis.Width < 2 * 200 + 12 + 2'
     ola_estreito = 'Self.Width < 260 + 12 + 342'
+    # A altura do bloco da saudação soma a das etiquetas e não lê conPainelOlaTexto.Height: esse contentor estica para a
+    # altura deste, e o Studio ficava preso no valor antigo (100), cortando a segunda linha do subtítulo (visto a 15/12).
+    ola_altura = '(22 + 40 + lblPainelPerfil.Height + 4)'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
@@ -602,7 +610,7 @@ def ecra_painel():
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
     conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
-        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, conPainelOlaTexto.Height + 12 + 44, conPainelOlaTexto.Height)', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
+        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, {ola_altura} + 12 + 44, {ola_altura})', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
                                'LayoutDirection': f'=If({ola_estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
             # num contentor vertical a largura mínima valeria para a altura
             caixa('conPainelOlaTexto', {'FillPortions': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 1)', 'Height': '=22 + 40 + lblPainelPerfil.Height + 4', 'LayoutMinWidth': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 260)'}, [
@@ -680,13 +688,13 @@ def ecra_utilizadores():
         'OnSelect': '=UpdateContext({locUtil: ThisItem, locMsg: ""}); Reset(drpUtilPerfil); Reset(drpUtilCliente); Reset(txtUtilMotivo)',
         'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72',
     }, [
-        etiqueta('lblUtilGNome', '=ThisItem.Nome', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 150', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta('lblUtilGEmail', "=ThisItem.'E-mail' & \"  ·  \" & Text(ThisItem.Perfil)", esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 150', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta('lblUtilGNome', '=ThisItem.Nome', esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - btnUtilGEstado.Width - 48', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta('lblUtilGEmail', "=ThisItem.'E-mail' & \"  ·  \" & Text(ThisItem.Perfil)", esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - btnUtilGEstado.Width - 48', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
         ctl('btnUtilGEstado', 'Classic/Button@2.2.0', {
             'BorderThickness': '=0', 'Color': '=' + texto_cor("ThisItem.'Estado da conta'"), 'DisabledColor': '=' + texto_cor("ThisItem.'Estado da conta'"),
             'DisabledFill': '=' + fundo("ThisItem.'Estado da conta'"), 'DisplayMode': '=DisplayMode.Disabled', 'Fill': '=' + fundo("ThisItem.'Estado da conta'"),
             'FontWeight': '=FontWeight.Semibold', 'Height': '=28', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
-            'Size': '=evTamMeta', 'Text': "=Text(ThisItem.'Estado da conta')", 'Width': '=110', 'X': '=Parent.TemplateWidth - 126', 'Y': '=22'}),
+            'Size': '=evTamMeta', 'Text': "=Text(ThisItem.'Estado da conta')", 'Width': PILULA, 'X': '=Parent.TemplateWidth - 16 - Self.Width', 'Y': '=22'}),
         ctl('recUtilGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     lista_painel = caixa('conUtilLista', {
@@ -789,7 +797,7 @@ def ecra_conta():
 
     est = "'Estado da conta (Utilizadores)'"
     dados = cartao('conContaDados', {'FillPortions': f'=If({pequeno}, 0, 1)', 'Height': '=440 + lblContaDadosNota.Height - 44', 'LayoutGap': '=6', 'LayoutMinWidth': f'=If({pequeno}, 0, 300)'}, [
-        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14'}, [
+        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14', 'PaddingRight': '=2'}, [
             ctl('btnContaAvatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                        'FontWeight': '=FontWeight.Bold', 'Height': '=52', 'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
                                                        'Size': '=evTamSeccao', 'Text': '=Upper(Left(gblSessao.nome, 1))', 'Width': '=52'}),
@@ -798,7 +806,7 @@ def ecra_conta():
                 etiqueta('lblContaPerfilTexto', '=gblSessao.perfil', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
             ]),
             chip('btnContaEstado', "=If(IsBlank(locEu), \"—\", Text(locEu.'Estado da conta'))",
-                 f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeFundo, evTerraFundo)", f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeEscuro, evTerraTexto)", '=96'),
+                 f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeFundo, evTerraFundo)", f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeEscuro, evTerraTexto)"),
         ], 'Horizontal'),
         linha_sep('conContaSep1'),
         etiqueta('lblContaDadosTitulo', '="Os teus dados"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
@@ -871,9 +879,10 @@ def altura_empilhado(altura):
 def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor):
     """Modelo de linha das listas: nome, uma linha de detalhe e o estado numa pílula à direita."""
     return [
-        etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width='=Parent.TemplateWidth - 190', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=Parent.TemplateWidth - 190', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
-        chip(f'btn{p}GEstado', chip_texto, chip_fundo, chip_cor, '=150', X='=Parent.TemplateWidth - 166', Y='=22'),
+        # o nome e o detalhe vão até à pílula, que tem a largura do texto (com 150 fixos cortavam «50 lugares» e os nomes)
+        etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)', Width=f'=Parent.TemplateWidth - btn{p}GEstado.Width - 48', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width=f'=Parent.TemplateWidth - btn{p}GEstado.Width - 48', X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
+        chip(f'btn{p}GEstado', chip_texto, chip_fundo, chip_cor, X='=Parent.TemplateWidth - 16 - Self.Width', Y='=22'),
         ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ]
 
@@ -1157,11 +1166,11 @@ def ecra_disponibilidade():
             'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=24', 'Y': '=24'}),
         ctl('icoDispGIcone', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=22', 'Icon': icone, 'Width': '=22', 'X': '=35', 'Y': '=35'}),
         etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Tooltip='=ThisItem.Nome',
-                 Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 156, 16)', Wrap='=false', X='=80', Y='=20'),
+                 Size='=evTamSeccao', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', Wrap='=false', X='=80', Y='=20'),
         etiqueta('lblDispGDados', dados, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
-                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, 156, 16)', Wrap='=false', X='=80', Y='=46'),
+                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', Wrap='=false', X='=80', Y='=46'),
         # em cartões estreitos a pílula sai: o ícone, a cor e a linha de baixo já dizem o estado
-        chip('btnDispGEstado', estado, fundo, cor, '=140', Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
+        chip('btnDispGEstado', estado, fundo, cor, Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
         ctl('recDispGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth - 16 - 32', 'X': '=24', 'Y': '=80'}),
         etiqueta('lblDispGDetalhe', detalhe, esticar=False, cor=cor, FocusedBorderThickness='=0', Height='=28', Size='=evTamMeta',
                  Width='=Parent.TemplateWidth - 16 - 32', Wrap='=false', X='=24', Y='=88'),

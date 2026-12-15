@@ -649,7 +649,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnResGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -662,7 +662,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & Text(ThisItem.'Tipo de pedido')
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnResGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -683,8 +683,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da reserva')
-                                          Width: =150
-                                          X: =Parent.TemplateWidth - 166
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recResGLinha:
                                         Control: Rectangle@2.3.0

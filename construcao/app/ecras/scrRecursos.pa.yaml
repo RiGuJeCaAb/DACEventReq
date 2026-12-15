@@ -676,7 +676,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnRecursoGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -689,7 +689,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =ThisItem.'Código' & "  ·  " & Text(ThisItem.Tipo) & Switch(ThisItem.Tipo, 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", 'Tipo (Recursos)'.'Consumível', "  ·  stock " & ThisItem.Stock, "")
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnRecursoGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -710,8 +710,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), "Stock baixo", Text(ThisItem.'Estado do recurso'))
-                                          Width: =150
-                                          X: =Parent.TemplateWidth - 166
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recRecursoGLinha:
                                         Control: Rectangle@2.3.0

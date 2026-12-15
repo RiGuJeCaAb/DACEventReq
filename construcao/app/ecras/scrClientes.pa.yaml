@@ -665,7 +665,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -678,7 +678,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: ="NIF " & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), "", "  ·  " & ThisItem.'E-mail')
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -699,8 +699,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.Tipo)
-                                          Width: =150
-                                          X: =Parent.TemplateWidth - 166
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recCliGLinha:
                                         Control: Rectangle@2.3.0

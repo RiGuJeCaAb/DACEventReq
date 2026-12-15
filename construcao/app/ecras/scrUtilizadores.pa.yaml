@@ -661,7 +661,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 150
+                                          Width: =Parent.TemplateWidth - btnUtilGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -674,7 +674,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =ThisItem.'E-mail' & "  ·  " & Text(ThisItem.Perfil)
-                                          Width: =Parent.TemplateWidth - 150
+                                          Width: =Parent.TemplateWidth - btnUtilGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -695,8 +695,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da conta')
-                                          Width: =110
-                                          X: =Parent.TemplateWidth - 126
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recUtilGLinha:
                                         Control: Rectangle@2.3.0
