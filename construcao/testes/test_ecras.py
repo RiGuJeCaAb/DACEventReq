@@ -498,3 +498,49 @@ def test_tamanhos_de_letra_acompanham_a_largura_e_nunca_crescem():
     for nome, telemovel, tablet, computador in gerar.TAMANHOS:
         assert telemovel <= tablet <= computador, nome
         assert re.search(rf'^{nome} = If\(App\.Width <= 600, {telemovel}, ', formulas, re.M), nome
+
+
+def _luminancia(rgb):
+    lin = [c / 255 / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contraste(a, b):
+    la, lb = sorted((_luminancia(a), _luminancia(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def test_paleta_oklch_cumpre_os_contrastes_wcag():
+    """A paleta vem de OKLCH: os pares de texto e fundo da app têm de dar 4,5 para 1 e os contornos dos campos 3 para 1."""
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    c = {n: _rgb(h) for n, h in gerar.CORES.items()}
+    branco = (255, 255, 255)
+    pares = [('evTexto', 'branco'), ('evTexto', 'evFundo'), ('evTextoSuave', 'branco'), ('evTextoSuave', 'evFundo'), ('evMetalTexto', 'evSuperficie'),
+             ('branco', 'evVerde'), ('branco', 'evVerdeEscuro'), ('evVerde', 'branco'), ('evVerdeEscuro', 'evVerdeFundo'), ('evTerraTexto', 'evTerraFundo'),
+             ('evFogo', 'branco'), ('evFogoTexto', 'evFogoFundo'), ('evAgua', 'evAguaFundo'), ('evNavTexto', 'evVerdeEscuro'), ('evVerdeEscuro', 'evTerra')]
+    for a, b in pares:
+        ca, cb = (branco if x == 'branco' else c[x] for x in (a, b))
+        assert _contraste(ca, cb) >= 4.5, (a, b, round(_contraste(ca, cb), 2))
+    # contornos com alpha: compostos sobre o branco e sobre o fundo
+    for nome, base, alpha in gerar.BORDAS:
+        for fundo in (branco, c['evFundo']):
+            composto = tuple(round(alpha / 100 * x + (1 - alpha / 100) * y) for x, y in zip(c[base], fundo))
+            if nome == 'evBorda':
+                assert _contraste(composto, fundo) >= 3, (nome, round(_contraste(composto, fundo), 2))
+            else:
+                assert _contraste(composto, fundo) >= 1.2, nome
+
+
+def test_raios_dos_cartoes_sao_concentricos_com_o_que_tem_dentro():
+    """Raio de fora = raio de dentro + distância ao canto (cartões 10 + 18, listas 10 + 16, mosaicos 12 + 20)."""
+    for ficheiro, nome, raio in [('scrPainel', 'btnPainelMosFundo', 32), ('scrPainel', 'btnPainelMosIcone', 12), ('scrDisponibilidade', 'btnDispGFundo', 28),
+                                 ('scrDisponibilidade', 'conDispFiltros', 28), ('scrDisponibilidade', 'conDispVazio', 10), ('scrRecursos', 'conRecursoLista', 26)]:
+        texto = open(os.path.join(ECRAS, f'{ficheiro}.pa.yaml'), encoding='utf-8').read()
+        bloco = texto[texto.index(f'- {nome}:'):]
+        bloco = bloco[:bloco.index('\n', bloco.index('RadiusTopLeft'))]
+        assert f'RadiusTopLeft: ={raio}' in bloco, (nome, raio)

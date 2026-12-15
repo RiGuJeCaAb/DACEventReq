@@ -587,10 +587,10 @@ Screens:
                                           PaddingLeft: =18
                                           PaddingRight: =18
                                           PaddingTop: =18
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =28
+                                          RadiusBottomRight: =28
+                                          RadiusTopLeft: =28
+                                          RadiusTopRight: =28
                                         Children:
                                           - lblPainelKpiPendentesRot:
                                               Control: Label@2.5.1
@@ -641,10 +641,10 @@ Screens:
                                           PaddingLeft: =18
                                           PaddingRight: =18
                                           PaddingTop: =18
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =28
+                                          RadiusBottomRight: =28
+                                          RadiusTopLeft: =28
+                                          RadiusTopRight: =28
                                         Children:
                                           - lblPainelKpiAtivasRot:
                                               Control: Label@2.5.1
@@ -707,10 +707,10 @@ Screens:
                                           PaddingLeft: =18
                                           PaddingRight: =18
                                           PaddingTop: =18
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =28
+                                          RadiusBottomRight: =28
+                                          RadiusTopLeft: =28
+                                          RadiusTopRight: =28
                                         Children:
                                           - lblPainelKpiBloqueadasRot:
                                               Control: Label@2.5.1
@@ -761,10 +761,10 @@ Screens:
                                           PaddingLeft: =18
                                           PaddingRight: =18
                                           PaddingTop: =18
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =28
+                                          RadiusBottomRight: =28
+                                          RadiusTopLeft: =28
+                                          RadiusTopRight: =28
                                         Children:
                                           - lblPainelKpiSessaoRot:
                                               Control: Label@2.5.1
@@ -871,10 +871,10 @@ Screens:
                                     HoverFill: =If(ThisItem.pronto, evVerdeFundo, evSuperficie)
                                     OnSelect: =Select(Parent)
                                     PressedFill: =If(ThisItem.pronto, evVerdeFundo, evSuperficie)
-                                    RadiusBottomLeft: =14
-                                    RadiusBottomRight: =14
-                                    RadiusTopLeft: =14
-                                    RadiusTopRight: =14
+                                    RadiusBottomLeft: =32
+                                    RadiusBottomRight: =32
+                                    RadiusTopLeft: =32
+                                    RadiusTopRight: =32
                                     TabIndex: =0
                                     Text: =ThisItem.titulo
                                     Width: =Parent.TemplateWidth - 16
@@ -983,10 +983,10 @@ Screens:
             PaddingLeft: =16
             PaddingRight: =8
             PaddingTop: =8
-            RadiusBottomLeft: =12
-            RadiusBottomRight: =12
-            RadiusTopLeft: =12
-            RadiusTopRight: =12
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2

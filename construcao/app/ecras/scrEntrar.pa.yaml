@@ -140,10 +140,10 @@ Screens:
                         PaddingLeft: =32
                         PaddingRight: =32
                         PaddingTop: =32
-                        RadiusBottomLeft: =16
-                        RadiusBottomRight: =16
-                        RadiusTopLeft: =16
-                        RadiusTopRight: =16
+                        RadiusBottomLeft: =28
+                        RadiusBottomRight: =28
+                        RadiusTopLeft: =28
+                        RadiusTopRight: =28
                         Width: =Min(460, Parent.Width - 32)
                       Children:
                         - lblEntrarTitulo:
@@ -371,10 +371,10 @@ Screens:
             PaddingLeft: =16
             PaddingRight: =8
             PaddingTop: =8
-            RadiusBottomLeft: =12
-            RadiusBottomRight: =12
-            RadiusTopLeft: =12
-            RadiusTopRight: =12
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2

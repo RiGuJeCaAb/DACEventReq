@@ -489,10 +489,10 @@ Screens:
                               PaddingLeft: =18
                               PaddingRight: =18
                               PaddingTop: =18
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =28
+                              RadiusBottomRight: =28
+                              RadiusTopLeft: =28
+                              RadiusTopRight: =28
                             Children:
                               - conDispSeparadores:
                                   Control: GroupContainer@1.5.0
@@ -826,10 +826,10 @@ Screens:
                               PaddingLeft: =18
                               PaddingRight: =18
                               PaddingTop: =18
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =28
+                              RadiusBottomRight: =28
+                              RadiusTopLeft: =28
+                              RadiusTopRight: =28
                             Children:
                               - conDispResCabeca:
                                   Control: GroupContainer@1.5.0
@@ -983,10 +983,10 @@ Screens:
                                           DisplayMode: =DisplayMode.View
                                           Fill: =Color.White
                                           Height: =Parent.TemplateHeight - 16
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =28
+                                          RadiusBottomRight: =28
+                                          RadiusTopLeft: =28
+                                          RadiusTopRight: =28
                                           Text: =""
                                           Width: =Parent.TemplateWidth - 16
                                           X: =8
@@ -1107,10 +1107,10 @@ Screens:
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
                                     LayoutJustifyContent: =LayoutJustifyContent.Center
-                                    RadiusBottomLeft: =12
-                                    RadiusBottomRight: =12
-                                    RadiusTopLeft: =12
-                                    RadiusTopRight: =12
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
                                     Visible: =!locVer || IsEmpty(galDispLista.AllItems)
                                   Children:
                                     - conDispVazioIcone:
@@ -1229,10 +1229,10 @@ Screens:
             PaddingLeft: =16
             PaddingRight: =8
             PaddingTop: =8
-            RadiusBottomLeft: =12
-            RadiusBottomRight: =12
-            RadiusTopLeft: =12
-            RadiusTopRight: =12
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2

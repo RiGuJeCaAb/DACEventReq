@@ -15,6 +15,7 @@ Convenções (iguais às da APP DAC2627):
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 
@@ -28,15 +29,67 @@ CABECALHO = """# ***************************************************************
 """
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Tokens (Guia visual dos mockups v3, contrastes WCAG 2.2 medidos lá)
-TOKENS = [
-    ('Madeira: ação principal (contraste 6.3 para 1 com branco)', [('evVerde', '#2F6B4F'), ('evVerdeEscuro', '#1F4A36'), ('evVerdeHover', '#2A5A44'), ('evVerdeFundo', '#E3EEE7')]),
-    ('Terra: marca e destaques (sem texto claro por cima)', [('evTerra', '#E9C27A'), ('evTerraFundo', '#F6EBD6'), ('evTerraTexto', '#7A4E0E')]),
-    ('Água: texto e informação', [('evTexto', '#1C2B33'), ('evTextoSuave', '#5B6770'), ('evAgua', '#24507A'), ('evAguaFundo', '#E3ECF5')]),
-    ('Metal: fundos e linhas e contornos', [('evFundo', '#F6F4EF'), ('evSuperficie', '#EFECE6'), ('evLinha', '#E2DED5'), ('evBorda', '#8C969D'), ('evMetalTexto', '#3F4A51'), ('evDesativado', '#A6A6A6')]),
-    ('Fogo: só erros e bloqueios e rejeições', [('evFogo', '#9A3624'), ('evFogoTexto', '#7E2C1D'), ('evFogoFundo', '#F8E6E1'), ('evFogoBorda', '#D9B3AA')]),
-    ('Barra lateral e cabeçalho escuro', [('evNavTexto', '#D6E4DC'), ('evNavSuave', '#A9C4B5')]),
+# Tokens. A paleta é escolhida em OKLCH (luminosidade L percebida, croma C e tom h) e convertida para hex, porque o
+# Power Apps não lê OKLCH. Cada família tem um só tom, e os fundos, hovers e textos variam só L e C: os degraus ficam
+# iguais à vista e o contraste muda de forma previsível. Os contrastes WCAG 2.2 são verificados nos testes.
+PALETA = [  # (nome, L, C, h)
+    ('Madeira: ação principal', [('evVerde', 0.479, 0.078, 161), ('evVerdeEscuro', 0.372, 0.060, 161), ('evVerdeHover', 0.425, 0.068, 161),
+                                 ('evVerdeFundo', 0.939, 0.016, 161)]),
+    ('Terra: marca e destaques (sem texto claro por cima)', [('evTerra', 0.833, 0.101, 82), ('evTerraFundo', 0.943, 0.030, 82), ('evTerraTexto', 0.463, 0.094, 70)]),
+    ('Água: texto e informação', [('evTexto', 0.279, 0.025, 235), ('evTextoSuave', 0.507, 0.021, 235), ('evAgua', 0.421, 0.086, 250), ('evAguaFundo', 0.939, 0.016, 250)]),
+    ('Metal: fundos', [('evFundo', 0.967, 0.007, 86), ('evSuperficie', 0.944, 0.009, 86), ('evMetalTexto', 0.402, 0.018, 235), ('evDesativado', 0.725, 0.004, 86)]),
+    ('Fogo: só erros e bloqueios e rejeições', [('evFogo', 0.474, 0.137, 33), ('evFogoTexto', 0.412, 0.117, 33), ('evFogoFundo', 0.938, 0.021, 33)]),
+    ('Barra lateral e cabeçalho escuro', [('evNavTexto', 0.905, 0.018, 161), ('evNavSuave', 0.795, 0.036, 161)]),
 ]
+# Contornos com transparência: a cor do texto (ou do fogo) com alpha, em vez de um cinzento sólido. Sobre o branco e sobre
+# o fundo creme a linha fica do mesmo peso, porque deixa ver o que está por baixo. Alpha em percentagem inteira (o Studio
+# em português escreve 0,12 e o YAML 0.12, por isso evitam-se decimais).
+BORDAS = [  # (nome, cor base, alpha %)
+    ('evLinha', 'evTexto', 13),      # divisórias e contornos de cartões
+    ('evBorda', 'evTexto', 55),      # contorno dos campos: pelo menos 3 para 1 com o branco e com o fundo (WCAG 1.4.11)
+    ('evFogoBorda', 'evFogo', 35),   # contorno de avisos e cartões ocupados
+]
+
+
+def _oklch_para_rgb(L: float, C: float, h: float) -> tuple:
+    """OKLCH para sRGB 0–255 (Björn Ottosson, 2020). Fora da gama, baixa o croma até caber, para manter L e h."""
+    def converter(c):
+        a, b = c * math.cos(math.radians(h)), c * math.sin(math.radians(h))
+        l_, m_, s_ = L + 0.3963377774 * a + 0.2158037573 * b, L - 0.1055613458 * a - 0.0638541728 * b, L - 0.0894841775 * a - 1.2914855480 * b
+        l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
+        lin = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+               -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+        return [12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055 for x in lin]
+    while True:
+        rgb = converter(C)
+        if all(-0.0005 <= x <= 1.0005 for x in rgb) or C <= 0:
+            return tuple(round(min(1, max(0, x)) * 255) for x in rgb)
+        C -= 0.002
+
+
+def cor_hex(L: float, C: float, h: float) -> str:
+    return '#%02X%02X%02X' % _oklch_para_rgb(L, C, h)
+
+
+CORES = {n: cor_hex(L, C, h) for _, grupo in PALETA for n, L, C, h in grupo}
+# Compatibilidade: a lista (título, [(nome, hex)]) que o resto do gerador e os testes usam
+TOKENS = [(titulo, [(n, CORES[n]) for n, *_ in grupo]) for titulo, grupo in PALETA]
+
+# Raios concêntricos: um elemento dentro de outro tem raio = raio de fora − distância ao canto. Fixa-se o raio dos
+# componentes (campos e botões 10, mosaicos de ícone 12) e os contentores ganham raio = interior + margem interior.
+RAIO_CAMPO = 10
+RAIO_ICONE = 12
+
+
+def raios(r: int) -> dict:
+    return {f'Radius{c}': f'={r}' for c in ('TopLeft', 'TopRight', 'BottomLeft', 'BottomRight')}
+
+
+def concentrico(interior: int, margem: int) -> dict:
+    """Raios de um contentor cujo filho mais perto do canto tem raio `interior` e está a `margem` px dele."""
+    return raios(interior + margem)
+
+
 # Tamanhos de letra que acompanham a largura da app: telemóvel (até 600), tablet (até 1199) e computador.
 # Só descem abaixo do computador, por isso as alturas fixas e as larguras pelo texto (9 px por carácter) continuam a chegar.
 # Confirmado no Studio a 15/12: uma fórmula com nome que lê App.Width recalcula quando o tamanho do ecrã muda.
@@ -57,6 +110,10 @@ def app_yaml() -> dict:
     for titulo, cores in TOKENS:
         linhas.append(f'// {titulo}')
         linhas += [f'{n} = ColorValue("{h}");' for n, h in cores]
+    linhas.append('// Contornos com transparência (a cor de base com alpha): o mesmo peso sobre o branco e sobre o fundo')
+    for n, base, alpha in BORDAS:
+        r, g, b = (int(CORES[base][i:i + 2], 16) for i in (1, 3, 5))
+        linhas.append(f'{n} = RGBA({r}, {g}, {b}, {alpha}/100);')
     linhas.append('// Tamanhos de letra (Open Sans), mais pequenos no telemóvel e no tablet')
     linhas += [f'{n} = {tamanho_formula(*v)};' for n, *v in TAMANHOS]
     linhas.append('// Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)')
@@ -173,7 +230,7 @@ def mensagens(ecra: str, y='76') -> list:
             'DropShadow': '=DropShadow.Regular', 'Fill': '=If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)',
             'Height': f'=Max(56, lbl{s}Mensagem.Height + 16)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12',
             'PaddingBottom': '=8', 'PaddingLeft': '=16', 'PaddingRight': '=8', 'PaddingTop': '=8',
-            'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12',
+            'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
             'Visible': '=!IsBlank(locMsg)', 'Width': '=Min(600, Parent.Width - 32)', 'X': '=(Parent.Width - Self.Width) / 2', 'Y': f'={y}',
         }, [
             ctl(f'ico{s}MsgIcone', 'Classic/Icon@2.5.0', {
@@ -232,7 +289,7 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
     cartao = caixa(f'con{s}Cartao', {
         'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=0', 'Height': f'={altura_cartao}',
         'LayoutGap': '=12', 'PaddingBottom': '=32', 'PaddingLeft': '=32', 'PaddingRight': '=32', 'PaddingTop': '=32',
-        'RadiusBottomLeft': '=16', 'RadiusBottomRight': '=16', 'RadiusTopLeft': '=16', 'RadiusTopRight': '=16',
+        'RadiusBottomLeft': '=28', 'RadiusBottomRight': '=28', 'RadiusTopLeft': '=28', 'RadiusTopRight': '=28',
         'Width': f'=Min(460, Parent.Width - 32)',
     }, cartao_filhos)
     principal = caixa(f'con{s}Principal', {
@@ -545,9 +602,9 @@ def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='
 
 
 def cartao(nome, props, filhos, direcao='Vertical'):
-    """Cartão branco dos mockups: contorno fino, cantos de 14 e 18 de margem interior."""
+    """Cartão branco: contorno fino, 18 de margem interior e cantos concêntricos com os campos (10 + 18 = 28)."""
     p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'PaddingBottom': '=18', 'PaddingLeft': '=18', 'PaddingRight': '=18', 'PaddingTop': '=18',
-         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
+         'RadiusBottomLeft': '=28', 'RadiusBottomRight': '=28', 'RadiusTopLeft': '=28', 'RadiusTopRight': '=28'}
     p.update(props)
     return caixa(nome, p, filhos, direcao)
 
@@ -605,8 +662,8 @@ def ecra_painel():
         ctl('btnPainelMosFundo', 'Classic/Button@2.2.0', {
             'BorderColor': f'=If({disponivel}, evLinha, evSuperficie)', 'BorderThickness': '=1', 'Fill': f'=If({disponivel}, Color.White, evSuperficie)',
             'Height': '=Parent.TemplateHeight - 16', 'HoverBorderColor': f'=If({disponivel}, evVerde, evBorda)', 'HoverFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)',
-            'OnSelect': '=Select(Parent)', 'PressedFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14',
-            'RadiusTopLeft': '=14', 'RadiusTopRight': '=14', 'TabIndex': '=0', 'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0',
+            'OnSelect': '=Select(Parent)', 'PressedFill': f'=If({disponivel}, evVerdeFundo, evSuperficie)', 'RadiusBottomLeft': '=32', 'RadiusBottomRight': '=32',
+            'RadiusTopLeft': '=32', 'RadiusTopRight': '=32', 'TabIndex': '=0', 'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth - 16', 'X': '=0', 'Y': '=0',
             # o texto do botão é o nome da área para o leitor de ecrã; a cor transparente deixa ver as etiquetas por cima
             'Color': '=Color.Transparent', 'HoverColor': '=Color.Transparent', 'PressedColor': '=Color.Transparent'}),
         ctl('btnPainelMosIcone', 'Classic/Button@2.2.0', {
@@ -718,7 +775,7 @@ def ecra_utilizadores():
     lista_painel = caixa('conUtilLista', {
         'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', **altura_empilhado(600), 'LayoutGap': '=12',
         'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)', 'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
-        'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+        'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
     }, [
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         # 5 separadores de 104 com 8 de intervalo: as filas contam-se pela largura (com 140 fixos sobrava uma fila vazia, visto a 15/12)
@@ -745,7 +802,7 @@ def ecra_utilizadores():
     detalhe = caixa('conUtilDetalhe', {
         'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', **altura_empilhado(760), 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
         'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=16', 'PaddingLeft': '=20', 'PaddingRight': '=20', 'PaddingTop': '=16',
-        'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+        'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
     }, [
         etiqueta('lblUtilDetTitulo', '=If(IsBlank(locUtil), "Escolhe uma conta na lista", locUtil.Nome)', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         par('Email', 'E-mail', "=locUtil.'E-mail'"),
@@ -882,7 +939,7 @@ def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
 def painel_branco(nome, props, filhos):
     p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
          'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
-         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14'}
+         'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26'}
     p.update(props)
     p.update(altura_empilhado(p.pop('altura', 560)))
     return caixa(nome, p, filhos)
@@ -1179,7 +1236,7 @@ def ecra_disponibilidade():
         # fundo do cartão: botão só de leitura, porque o Rectangle clássico não tem cantos redondos
         ctl('btnDispGFundo', 'Classic/Button@2.2.0', {
             'BorderColor': borda, 'BorderThickness': '=1', 'DisabledBorderColor': borda, 'DisabledFill': '=Color.White', 'DisplayMode': '=DisplayMode.View', 'Fill': '=Color.White',
-            'Height': '=Parent.TemplateHeight - 16', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
+            'Height': '=Parent.TemplateHeight - 16', 'RadiusBottomLeft': '=28', 'RadiusBottomRight': '=28', 'RadiusTopLeft': '=28', 'RadiusTopRight': '=28',
             'Text': '=""', 'Width': '=Parent.TemplateWidth - 16', 'X': '=8', 'Y': '=8'}),
         ctl('btnDispGIcone', 'Classic/Button@2.2.0', {
             'BorderThickness': '=0', 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'Height': '=44',
@@ -1261,8 +1318,8 @@ def ecra_disponibilidade():
     ], 'Horizontal')
     # Estado vazio: antes da primeira consulta (e no editor) e quando nenhum recurso cumpre os critérios
     vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176 - 40 + lblDispVazioTexto.Height', 'LayoutAlignItems': '=LayoutAlignItems.Center',
-                                    'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12',
-                                    'RadiusTopRight': '=12', 'Visible': '=!locVer || IsEmpty(galDispLista.AllItems)'}, [
+                                    'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10',
+                                    'RadiusTopRight': '=10', 'Visible': '=!locVer || IsEmpty(galDispLista.AllItems)'}, [
         caixa('conDispVazioIcone', {'AlignInContainer': '=AlignInContainer.Center', 'Fill': '=evVerdeFundo', 'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                     'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=24', 'RadiusBottomRight': '=24', 'RadiusTopLeft': '=24', 'RadiusTopRight': '=24', 'Width': '=48'}, [
             ctl('icoDispVazio', 'Classic/Icon@2.5.0', {'AlignInContainer': '=AlignInContainer.Center', 'Color': '=evVerde', 'FillPortions': '=0', 'Height': '=24', 'Icon': '=Icon.CalendarBlank', 'Width': '=24'}),
