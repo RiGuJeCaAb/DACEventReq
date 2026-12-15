@@ -1306,24 +1306,24 @@ def ecra_disponibilidade():
     ocupados = (f"CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> {E}.'Em manutenção', "
                 '!IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))')
     contagens = f'With({{n: galDispLista.AllItemsCount, m: {em_manut}, oc: {ocupados}}}, '
-    cab_estreito = 'conDispResCabeca.Width < 620'
-    resumo_chip = lambda n, texto, curto, fundo_c, cor_c, largura: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {cab_estreito}, {curto}, {texto}))',
-                                                                      '=' + fundo_c, '=' + cor_c, f'={largura}', FillPortions=f'=If({cab_estreito}, 1, 0)')
+    # Contagens por baixo do título, sempre: o cabeçalho que trocava de direção (lado a lado ou empilhado) ficava, no telemóvel,
+    # com a altura antiga e a galeria tapava as pílulas (visto a 15/12 a 430 e 600 px). Num cabeçalho estreito vão as palavras curtas.
+    curto = 'conDispResCabeca.Width < 460'
+    resumo_chip = lambda n, texto, curto_txt, fundo_c, cor_c: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {curto}, {curto_txt}, {texto}))',
+                                                                 '=' + fundo_c, '=' + cor_c, FillPortions='=0')
     periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
                ', "Ainda sem consulta")')
-    # Se o texto e as contagens não cabem lado a lado, empilham e as pílulas repartem a largura
-    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 620 && locVer, 52 + 8 + 28, 52)', 'LayoutAlignItems': '=If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
-                                        'LayoutDirection': '=If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=8'}, [
-        caixa('conDispResTexto', {'FillPortions': f'=If({cab_estreito}, 0, 1)', 'Height': '=52', 'LayoutMinWidth': f'=If({cab_estreito}, 0, 220)'}, [
+    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(locVer, 52 + 8 + 28, 52)', 'LayoutGap': '=8'}, [
+        caixa('conDispResTexto', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=52', 'LayoutMinWidth': '=0'}, [
             etiqueta('lblDispResumo', '=If(locTipo = "Equipamentos", "Equipamentos", "Salas")', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao', **fixo),
             etiqueta('lblDispPeriodo', periodo, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Wrap='=false', **fixo),
         ]),
-        caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.SetByContainer', 'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'Visible': '=locVer', 'Width': f'=If({cab_estreito}, Parent.Width, 96 + 116 + 150 + 2 * 8)'}, [
-            resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro', 96),
-            resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto', 116),
-            resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto', 150),
+        caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'Visible': '=locVer'}, [
+            resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro'),
+            resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto'),
+            resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto'),
         ], 'Horizontal'),
-    ], 'Horizontal')
+    ])
     # Estado vazio: antes da primeira consulta (e no editor) e quando nenhum recurso cumpre os critérios
     vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176 - 40 + lblDispVazioTexto.Height', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                     'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10',

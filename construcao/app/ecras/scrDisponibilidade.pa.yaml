@@ -842,20 +842,20 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 620 && locVer, 52 + 8 + 28, 52)
-                                    LayoutAlignItems: =If(Self.Width < 620, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
-                                    LayoutDirection: =If(Self.Width < 620, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                    Height: =If(locVer, 52 + 8 + 28, 52)
+                                    LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
                                   Children:
                                     - conDispResTexto:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =If(conDispResCabeca.Width < 620, 0, 1)
+                                          FillPortions: =0
                                           Height: =52
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutMinWidth: =If(conDispResCabeca.Width < 620, 0, 220)
+                                          LayoutMinWidth: =0
                                         Children:
                                           - lblDispResumo:
                                               Control: Label@2.5.1
@@ -883,14 +883,14 @@ Screens:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
-                                          AlignInContainer: =AlignInContainer.SetByContainer
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
                                           Height: =28
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          LayoutMinWidth: =0
                                           Visible: =locVer
-                                          Width: =If(conDispResCabeca.Width < 620, Parent.Width, 96 + 116 + 150 + 2 * 8)
                                         Children:
                                           - btnDispResumoLivres:
                                               Control: Classic/Button@2.2.0
@@ -901,7 +901,7 @@ Screens:
                                                 DisabledFill: =evVerdeFundo
                                                 DisplayMode: =DisplayMode.View
                                                 Fill: =evVerdeFundo
-                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
@@ -911,8 +911,8 @@ Screens:
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, (n - m - oc) & " livres", (n - m - oc) & " livres"))
-                                                Width: =96
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
+                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -922,7 +922,7 @@ Screens:
                                                 DisabledFill: =evFogoFundo
                                                 DisplayMode: =DisplayMode.View
                                                 Fill: =evFogoFundo
-                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
@@ -932,8 +932,8 @@ Screens:
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, oc & " ocup.", oc & " ocupados"))
-                                                Width: =116
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
+                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -943,7 +943,7 @@ Screens:
                                                 DisabledFill: =evTerraFundo
                                                 DisplayMode: =DisplayMode.View
                                                 Fill: =evTerraFundo
-                                                FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
+                                                FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
@@ -953,8 +953,8 @@ Screens:
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 620, m & " manut.", m & " em manutenção"))
-                                                Width: =150
+                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
+                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
