@@ -488,3 +488,13 @@ def test_contentores_de_largura_fixa_em_filas_que_mudam_de_direcao_dizem_como_al
         if f.startswith('scr') and f.endswith('.pa.yaml'):
             for ecra in yaml.safe_load(open(os.path.join(ECRAS, f), encoding='utf-8'))['Screens'].values():
                 ver(ecra.get('Children'), None)
+
+
+def test_tamanhos_de_letra_acompanham_a_largura_e_nunca_crescem():
+    # Pedido do Ricardo (15/12): a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    formulas = gerar.app_yaml()['App']['Properties']['Formulas']
+    for nome, telemovel, tablet, computador in gerar.TAMANHOS:
+        assert telemovel <= tablet <= computador, nome
+        assert re.search(rf'^{nome} = If\(App\.Width <= 600, {telemovel}, ', formulas, re.M), nome

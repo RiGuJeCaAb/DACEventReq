@@ -37,7 +37,18 @@ TOKENS = [
     ('Fogo: só erros e bloqueios e rejeições', [('evFogo', '#9A3624'), ('evFogoTexto', '#7E2C1D'), ('evFogoFundo', '#F8E6E1'), ('evFogoBorda', '#D9B3AA')]),
     ('Barra lateral e cabeçalho escuro', [('evNavTexto', '#D6E4DC'), ('evNavSuave', '#A9C4B5')]),
 ]
-TAMANHOS = [('evTamTitulo', 26), ('evTamSeccao', 16), ('evTamCorpo', 14), ('evTamMeta', 12)]
+# Tamanhos de letra que acompanham a largura da app: telemóvel (até 600), tablet (até 1199) e computador.
+# Só descem abaixo do computador, por isso as alturas fixas e as larguras pelo texto (9 px por carácter) continuam a chegar.
+# Confirmado no Studio a 15/12: uma fórmula com nome que lê App.Width recalcula quando o tamanho do ecrã muda.
+TAMANHOS = [('evTamTitulo', 22, 24, 26), ('evTamSeccao', 15, 16, 16), ('evTamCorpo', 13, 14, 14), ('evTamMeta', 11, 12, 12)]
+
+
+def tamanho_formula(telemovel: int, tablet: int, computador: int) -> str:
+    if telemovel == tablet == computador:
+        return str(computador)
+    if tablet == computador:
+        return f'If(App.Width <= 600, {telemovel}, {computador})'
+    return f'If(App.Width <= 600, {telemovel}, App.Width < 1200, {tablet}, {computador})'
 VERSAO = '0.1.0'
 
 
@@ -46,8 +57,8 @@ def app_yaml() -> dict:
     for titulo, cores in TOKENS:
         linhas.append(f'// {titulo}')
         linhas += [f'{n} = ColorValue("{h}");' for n, h in cores]
-    linhas.append('// Tamanhos de letra (Open Sans)')
-    linhas += [f'{n} = {v};' for n, v in TAMANHOS]
+    linhas.append('// Tamanhos de letra (Open Sans), mais pequenos no telemóvel e no tablet')
+    linhas += [f'{n} = {tamanho_formula(*v)};' for n, *v in TAMANHOS]
     linhas.append('// Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)')
     linhas.append('evMinPassword = 15;')
     linhas.append('evMaxPassword = 128;')
@@ -1158,7 +1169,8 @@ def ecra_disponibilidade():
     # Grelha de cartões, como os mosaicos do painel: colunas pelo tamanho do ecrã (WrapCount não se lê de fora da galeria)
     # com menos recursos do que colunas, os cartões ocupam a largura toda (um cartão sozinho ficava a meia largura)
     colunas = 'Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount))'
-    largo = 'Parent.TemplateWidth >= 360'
+    # a pílula só aparece com folga: abaixo de 460 (duas colunas a 900 px) cortava o nome e os dados do recurso
+    largo = 'Parent.TemplateWidth >= 460'
     galeria = ctl('galDispLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Disponibilidade dos recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
         'Height': f'=If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / {colunas}, 0) * 132)', 'Items': itens, 'ShowScrollbar': '=false',
@@ -1191,11 +1203,12 @@ def ecra_disponibilidade():
     mudou = '=UpdateContext({locVer: false})'
     sem_equip = 'locTipo <> "Equipamentos"'
     colunas_f = [  # nome, rótulo, proporção, largura mínima, visível
-        ('Data', 'Dia', 3, 120, None), ('Inicio', 'Das', 2, 76, None), ('Fim', 'Às', 2, 76, None),
-        ('Capacidade', 'Lugares (mínimo)', 2, 175, sem_equip), ('Acao', '', 3, 180, None)]
+        # mínimos medidos no Studio: com 120 e 76 o dia («15/12/20…») e as horas («09:0…») ficavam cortados no tablet
+        ('Data', 'Dia', 3, 150, None), ('Inicio', 'Das', 2, 96, None), ('Fim', 'Às', 2, 96, None),
+        ('Capacidade', 'Lugares (mínimo)', 2, 160, sem_equip), ('Acao', '', 3, 180, None)]
     # Empilha no telemóvel e sempre que a linha não cabe (senão o botão ficava de fora). Empilhados, as proporções passam a 0:
     # num contentor vertical valeriam para a altura.
-    precisa = 'If(locTipo = "Equipamentos", 120 + 76 + 76 + 180 + 3 * 12, 120 + 76 + 76 + 175 + 180 + 4 * 12)'
+    precisa = 'If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
     medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
