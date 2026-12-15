@@ -1662,6 +1662,9 @@ def escrever_app_pt():
     caminho = os.path.join(SAIDA, 'App.pt.txt')
     with open(caminho, 'w', encoding='utf-8', newline='\n') as f:
         f.write(texto)
+    # Só a propriedade Formulas, sem cabeçalhos: copia-se o ficheiro inteiro (Ctrl+A) sem risco de levar outros blocos
+    with open(os.path.join(SAIDA, 'App.Formulas.pt.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(para_pt(p['Formulas'][1:]) + '\n')
     return caminho
 
 
