@@ -442,9 +442,13 @@ def test_campos_dentro_de_contentores_podem_encolher():
 def test_pilulas_das_listas_tem_largura_pelo_texto():
     # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
     for nome, c in todos():
-        if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome):
-            assert c['Properties']['Width'] == '=Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)', nome
+        if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado':  # a dos cartões da Disponibilidade sai quando é estreito
+            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)', nome
             assert 'Self.Width' in c['Properties']['X'], nome
+            # numa lista estreita a pílula desce para a linha do detalhe e o nome fica com a largura toda
+            assert 'Parent.TemplateWidth < 520' in c['Properties']['Y'], nome
+            # na linha escolhida (fundo verde-claro) a pílula fica branca, senão desaparecia
+            assert c['Properties']['Fill'].startswith('=If(!IsBlank(loc') and 'Color.White' in c['Properties']['Fill'], nome
 
 
 def test_altura_do_bloco_da_saudacao_nao_le_o_contentor_de_dentro():
@@ -567,3 +571,43 @@ def test_campos_da_disponibilidade_numa_fila_que_quebra_sem_proporcoes():
     for filho in campos['Children']:
         (nome, c), = filho.items()
         assert c['Properties']['FillPortions'] == '=0' and 'Parent.Width' in c['Properties']['Width'], nome
+
+
+def test_pilulas_e_separadores_com_cantos_dos_campos():
+    # Regra dos raios concêntricos: dentro dos painéis (26 = 10 + 16) e cartões (28 = 10 + 18) tudo tem raio 10, também as pílulas
+    for nome, c in todos():
+        if isinstance(nome, str) and (re.match(r'btn\w+(GEstado|Sep\w+)$', nome) or nome.startswith('btnDispResumo')):
+            assert c['Properties']['RadiusTopLeft'] == '=10', nome
+
+
+def test_lista_e_detalhe_numa_fila_que_quebra_sem_trocar_de_direcao():
+    # Ao rodar o telemóvel, a fila que trocava de direção com painéis por proporções deixava os painéis cortados em baixo
+    vistos = set()
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'con\w+Paineis$', nome):
+            vistos.add(nome)
+            p = c['Properties']
+            assert p['LayoutWrap'] == '=true' and p['LayoutDirection'] == '=LayoutDirection.Horizontal', nome
+            for filho in c['Children']:
+                (n, f), = filho.items()
+                assert f['Properties']['FillPortions'] == '=0' and 'Parent.Width' in f['Properties']['Width'], n
+                assert 'LayoutDirection.Vertical, LayoutDirection.Horizontal' not in str(f['Properties']), n
+    assert {'conUtilPaineis', 'conRecursoPaineis', 'conCliPaineis', 'conResPaineis', 'conPedPaineis'} <= vistos
+    for nome, c in todos():
+        if nome == 'conContaCartoes':
+            assert c['Properties']['LayoutWrap'] == '=true' and 'If(' not in c['Properties']['LayoutDirection']
+
+
+def test_dados_das_fichas_quebram_linha_por_baixo_do_rotulo():
+    # Com o rótulo à esquerda e o valor numa linha só, o e-mail ficava cortado no telemóvel
+    pares = {n: c for n, c in todos() if isinstance(n, str) and re.match(r'con(Util|Conta)Det(Email|Perfil|Estado|Cliente|Acesso|Motivo|Sessao)$', n)}
+    assert len(pares) >= 11
+    for nome, c in pares.items():
+        assert c['Properties']['LayoutDirection'] == '=LayoutDirection.Vertical', nome
+        valor = list(c['Children'][1].values())[0]['Properties']
+        assert 'RoundUp(Len(Self.Text)' in valor['Height'] and valor.get('Wrap') != '=false', nome
+
+
+def test_disponibilidade_so_mostra_os_livres():
+    gal = next(c for n, c in todos() if n == 'galDispLista')
+    assert "'Em manutenção'" in gal['Properties']['Items'] and 'IsBlank(LookUp(colDispOcupacoes' in gal['Properties']['Items']

@@ -395,10 +395,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: =gblSessao.perfil
                               Width: =110
@@ -414,10 +414,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: ="Sessão até " & Text(gblSessao.expira, "hh:mm")
                               Width: =150
@@ -437,8 +437,8 @@ Screens:
                       Properties:
                         DropShadow: =DropShadow.None
                         FillPortions: =1
-                        LayoutDirection: =If(Self.Width < 2 * 320 + 16 + 32, LayoutDirection.Vertical, LayoutDirection.Horizontal)
-                        LayoutGap: =16
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =0
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
                         PaddingBottom: =16
@@ -446,671 +446,689 @@ Screens:
                         PaddingRight: =16
                         PaddingTop: =16
                       Children:
-                        - conCliLista:
+                        - conCliPaineis:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
-                              BorderColor: =evLinha
-                              BorderThickness: =1
+                              AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
-                              Fill: =Color.White
-                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
-                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 560, Parent.Height - 32)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =12
-                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
-                              PaddingBottom: =16
-                              PaddingLeft: =16
-                              PaddingRight: =16
-                              PaddingTop: =16
-                              RadiusBottomLeft: =26
-                              RadiusBottomRight: =26
-                              RadiusTopLeft: =26
-                              RadiusTopRight: =26
+                              FillPortions: =0
+                              Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 820, conCliConteudo.Height - 32 < 560, 820, conCliConteudo.Height - 32)
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =16
+                              LayoutWrap: =true
+                              PaddingRight: =2
                             Children:
-                              - conCliListaTopo:
+                              - conCliLista:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
                                     DropShadow: =DropShadow.None
+                                    Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =44
-                                    LayoutAlignItems: =LayoutAlignItems.Center
-                                    LayoutDirection: =LayoutDirection.Horizontal
-                                    LayoutGap: =8
+                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16 || conCliConteudo.Height - 32 < 560, 560, Parent.Height)
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =12
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =16
+                                    PaddingLeft: =16
+                                    PaddingRight: =16
+                                    PaddingTop: =16
+                                    RadiusBottomLeft: =26
+                                    RadiusBottomRight: =26
+                                    RadiusTopLeft: =26
+                                    RadiusTopRight: =26
+                                    Width: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
-                                    - lblCliTitulo:
+                                    - conCliListaTopo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =44
+                                          LayoutAlignItems: =LayoutAlignItems.Center
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                        Children:
+                                          - lblCliTitulo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =32
+                                                Size: =evTamSeccao
+                                                Text: ="Clientes"
+                                          - btnCliNovo:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evVerde
+                                                BorderThickness: =1
+                                                Color: =Color.White
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =evVerde
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =Color.White
+                                                HoverFill: =evVerdeEscuro
+                                                OnSelect: |-
+                                                  =UpdateContext({locCli: Blank(), locNovo: true, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Novo cliente"
+                                                Width: =150
+                                    - lblCliAjuda:
                                         Control: Label@2.5.1
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FillPortions: =0
+                                          FocusedBorderThickness: =2
+                                          Height: =40
+                                          Size: =evTamMeta
+                                          Text: |-
+                                            ="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."
+                                          VerticalAlign: =VerticalAlign.Top
+                                    - conCliSeparadores:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =If(Self.Width < 336, 92, 44)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          LayoutWrap: =true
+                                        Children:
+                                          - btnCliSepTodos:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Todos", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Todos", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Todos", evVerde, Color.White)
+                                                Height: =40
+                                                HoverColor: =If(locFiltro = "Todos", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Todos", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Todos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                Size: =evTamMeta
+                                                TabIndex: =0
+                                                Text: ="Todos"
+                                                Width: =104
+                                          - btnCliSepInternos:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Internos", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Internos", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Internos", evVerde, Color.White)
+                                                Height: =40
+                                                HoverColor: =If(locFiltro = "Internos", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Internos", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Internos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                Size: =evTamMeta
+                                                TabIndex: =0
+                                                Text: ="Internos"
+                                                Width: =104
+                                          - btnCliSepExternos:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Externos", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Externos", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Externos", evVerde, Color.White)
+                                                Height: =40
+                                                HoverColor: =If(locFiltro = "Externos", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Externos", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Externos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                Size: =evTamMeta
+                                                TabIndex: =0
+                                                Text: ="Externos"
+                                                Width: =104
+                                    - txtCliPesquisa:
+                                        Control: Classic/TextInput@2.3.2
+                                        Properties:
+                                          AccessibleLabel: ="Pesquisar pelo início do nome ou do NIF"
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          BorderColor: =evBorda
                                           Color: =evTexto
+                                          Default: =""
+                                          DelayOutput: =true
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =2
+                                          Height: =48
+                                          HintText: ="Pesquisar nome ou NIF"
+                                          HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
+                                          RadiusBottomLeft: =10
+                                          RadiusBottomRight: =10
+                                          RadiusTopLeft: =10
+                                          RadiusTopRight: =10
+                                          Size: =evTamCorpo
+                                          TabIndex: =0
+                                    - lblCliVazio:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =32
+                                          Text: ="Não há clientes neste separador."
+                                          Visible: =IsEmpty(galCliLista.AllItems)
+                                    - galCliLista:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Clientes"
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           FillPortions: =1
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Items: |-
+                                            =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
+                                                Switch(
+                                                    locFiltro,
+                                                    "Internos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Interno, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
+                                                    "Externos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Externo, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
+                                                    Filter(Clientes, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text))
+                                                ),
+                                                Nome
+                                            ))
+                                          LayoutMinHeight: =120
+                                          OnSelect: |-
+                                            =UpdateContext({locCli: ThisItem, locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                          TabIndex: =0
+                                          TemplateFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)
+                                          TemplatePadding: =0
+                                          TemplateSize: =72
+                                          Visible: =!IsEmpty(Self.AllItems)
+                                        Children:
+                                          - lblCliGNome:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                OnSelect: =Select(Parent)
+                                                Text: =ThisItem.Nome
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnCliGEstado.Width - 48)
+                                                Wrap: =false
+                                                X: =16
+                                                Y: =8
+                                          - lblCliGInfo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =0
+                                                Height: =24
+                                                OnSelect: =Select(Parent)
+                                                Size: =evTamMeta
+                                                Text: ="NIF " & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), "", "  ·  " & ThisItem.'E-mail')
+                                                Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
+                                                Wrap: =false
+                                                X: =16
+                                                Y: =38
+                                          - btnCliGEstado:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderThickness: =0
+                                                Color: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
+                                                DisabledColor: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
+                                                DisabledFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, Color.White, If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo))
+                                                DisplayMode: =DisplayMode.View
+                                                Fill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, Color.White, If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo))
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                LayoutMinWidth: =0
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamMeta
+                                                Text: =Text(ThisItem.Tipo)
+                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                                X: =Parent.TemplateWidth - 16 - Self.Width
+                                                Y: =If(Parent.TemplateWidth < 520, 36, 22)
+                                          - recCliGLinha:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =evLinha
+                                                Height: =1
+                                                OnSelect: =Select(Parent)
+                                                Width: =Parent.TemplateWidth
+                                                X: =0
+                                                Y: =Parent.TemplateHeight - 1
+                              - conCliDetalhe:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16 || conCliConteudo.Height - 32 < 560, 820, Parent.Height)
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =10
+                                    LayoutJustifyContent: =LayoutJustifyContent.Start
+                                    LayoutMinWidth: =0
+                                    LayoutOverflowY: =LayoutOverflow.Scroll
+                                    PaddingBottom: =16
+                                    PaddingLeft: =20
+                                    PaddingRight: =20
+                                    PaddingTop: =16
+                                    RadiusBottomLeft: =26
+                                    RadiusBottomRight: =26
+                                    RadiusTopLeft: =26
+                                    RadiusTopRight: =26
+                                    Width: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
+                                  Children:
+                                    - lblCliDetTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =32
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamSeccao
-                                          Text: ="Clientes"
-                                    - btnCliNovo:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          BorderColor: =evVerde
-                                          BorderThickness: =1
-                                          Color: =Color.White
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          Fill: =evVerde
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =Color.White
-                                          HoverFill: =evVerdeEscuro
-                                          OnSelect: |-
-                                            =UpdateContext({locCli: Blank(), locNovo: true, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Novo cliente"
-                                          Width: =150
-                              - lblCliAjuda:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    AutoHeight: =true
-                                    Color: =evTextoSuave
-                                    FillPortions: =0
-                                    FocusedBorderThickness: =2
-                                    Height: =40
-                                    Size: =evTamMeta
-                                    Text: |-
-                                      ="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."
-                                    VerticalAlign: =VerticalAlign.Top
-                              - conCliSeparadores:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =If(Self.Width < 336, 92, 44)
-                                    LayoutDirection: =LayoutDirection.Horizontal
-                                    LayoutGap: =8
-                                    LayoutWrap: =true
-                                  Children:
-                                    - btnCliSepTodos:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          BorderColor: =If(locFiltro = "Todos", evVerde, evLinha)
-                                          BorderThickness: =1
-                                          Color: =If(locFiltro = "Todos", Color.White, evTexto)
-                                          Fill: =If(locFiltro = "Todos", evVerde, Color.White)
-                                          Height: =40
-                                          HoverColor: =If(locFiltro = "Todos", Color.White, evTexto)
-                                          HoverFill: =If(locFiltro = "Todos", evVerdeEscuro, evSuperficie)
-                                          OnSelect: |-
-                                            =UpdateContext({locFiltro: "Todos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =20
-                                          RadiusBottomRight: =20
-                                          RadiusTopLeft: =20
-                                          RadiusTopRight: =20
-                                          Size: =evTamMeta
-                                          TabIndex: =0
-                                          Text: ="Todos"
-                                          Width: =104
-                                    - btnCliSepInternos:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          BorderColor: =If(locFiltro = "Internos", evVerde, evLinha)
-                                          BorderThickness: =1
-                                          Color: =If(locFiltro = "Internos", Color.White, evTexto)
-                                          Fill: =If(locFiltro = "Internos", evVerde, Color.White)
-                                          Height: =40
-                                          HoverColor: =If(locFiltro = "Internos", Color.White, evTexto)
-                                          HoverFill: =If(locFiltro = "Internos", evVerdeEscuro, evSuperficie)
-                                          OnSelect: |-
-                                            =UpdateContext({locFiltro: "Internos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =20
-                                          RadiusBottomRight: =20
-                                          RadiusTopLeft: =20
-                                          RadiusTopRight: =20
-                                          Size: =evTamMeta
-                                          TabIndex: =0
-                                          Text: ="Internos"
-                                          Width: =104
-                                    - btnCliSepExternos:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          BorderColor: =If(locFiltro = "Externos", evVerde, evLinha)
-                                          BorderThickness: =1
-                                          Color: =If(locFiltro = "Externos", Color.White, evTexto)
-                                          Fill: =If(locFiltro = "Externos", evVerde, Color.White)
-                                          Height: =40
-                                          HoverColor: =If(locFiltro = "Externos", Color.White, evTexto)
-                                          HoverFill: =If(locFiltro = "Externos", evVerdeEscuro, evSuperficie)
-                                          OnSelect: |-
-                                            =UpdateContext({locFiltro: "Externos", locCli: Blank(), locNovo: false}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =20
-                                          RadiusBottomRight: =20
-                                          RadiusTopLeft: =20
-                                          RadiusTopRight: =20
-                                          Size: =evTamMeta
-                                          TabIndex: =0
-                                          Text: ="Externos"
-                                          Width: =104
-                              - txtCliPesquisa:
-                                  Control: Classic/TextInput@2.3.2
-                                  Properties:
-                                    AccessibleLabel: ="Pesquisar pelo início do nome ou do NIF"
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    BorderColor: =evBorda
-                                    Color: =evTexto
-                                    Default: =""
-                                    DelayOutput: =true
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =2
-                                    Height: =48
-                                    HintText: ="Pesquisar nome ou NIF"
-                                    HoverBorderColor: =evVerde
-                                    LayoutMinWidth: =0
-                                    RadiusBottomLeft: =10
-                                    RadiusBottomRight: =10
-                                    RadiusTopLeft: =10
-                                    RadiusTopRight: =10
-                                    Size: =evTamCorpo
-                                    TabIndex: =0
-                              - lblCliVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Não há clientes neste separador."
-                                    Visible: =IsEmpty(galCliLista.AllItems)
-                              - galCliLista:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Clientes"
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    FillPortions: =1
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Items: |-
-                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
-                                          Switch(
-                                              locFiltro,
-                                              "Internos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Interno, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
-                                              "Externos", Filter(Clientes, Tipo = 'Tipo (Clientes)'.Externo, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text)),
-                                              Filter(Clientes, StartsWith(Nome, txtCliPesquisa.Text) || StartsWith(NIF, txtCliPesquisa.Text))
-                                          ),
-                                          Nome
-                                      ))
-                                    LayoutMinHeight: =120
-                                    OnSelect: |-
-                                      =UpdateContext({locCli: ThisItem, locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                    TabIndex: =0
-                                    TemplateFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)
-                                    TemplatePadding: =0
-                                    TemplateSize: =72
-                                    Visible: =!IsEmpty(Self.AllItems)
-                                  Children:
-                                    - lblCliGNome:
+                                          Text: =If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)
+                                          VerticalAlign: =VerticalAlign.Top
+                                    - lblCliDetSub:
                                         Control: Label@2.5.1
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =28
-                                          OnSelect: =Select(Parent)
-                                          Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
-                                          Wrap: =false
-                                          X: =16
-                                          Y: =8
-                                    - lblCliGInfo:
-                                        Control: Label@2.5.1
-                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTextoSuave
-                                          FocusedBorderThickness: =0
-                                          Height: =24
-                                          OnSelect: =Select(Parent)
+                                          FocusedBorderThickness: =2
+                                          Height: =40
                                           Size: =evTamMeta
-                                          Text: ="NIF " & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), "", "  ·  " & ThisItem.'E-mail')
-                                          Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
-                                          Wrap: =false
-                                          X: =16
-                                          Y: =38
-                                    - btnCliGEstado:
-                                        Control: Classic/Button@2.2.0
+                                          Text: ="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."
+                                          VerticalAlign: =VerticalAlign.Top
+                                    - conCliCampoNome:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
                                         Properties:
-                                          BorderThickness: =0
-                                          Color: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
-                                          DisabledColor: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
-                                          DisabledFill: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo)
-                                          DisplayMode: =DisplayMode.View
-                                          Fill: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo)
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =28
-                                          LayoutMinWidth: =0
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
-                                          Size: =evTamMeta
-                                          Text: =Text(ThisItem.Tipo)
-                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
-                                          X: =Parent.TemplateWidth - 16 - Self.Width
-                                          Y: =22
-                                    - recCliGLinha:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evLinha
-                                          Height: =1
-                                          OnSelect: =Select(Parent)
-                                          Width: =Parent.TemplateWidth
-                                          X: =0
-                                          Y: =Parent.TemplateHeight - 1
-                        - conCliDetalhe:
-                            Control: GroupContainer@1.5.0
-                            Variant: AutoLayout
-                            Properties:
-                              BorderColor: =evLinha
-                              BorderThickness: =1
-                              DropShadow: =DropShadow.None
-                              Fill: =Color.White
-                              FillPortions: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 1)
-                              Height: =If(Parent.Width < 2 * 320 + 16 + 32, 820, Parent.Height - 32)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =10
-                              LayoutJustifyContent: =LayoutJustifyContent.Start
-                              LayoutMinWidth: =If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)
-                              LayoutOverflowY: =LayoutOverflow.Scroll
-                              PaddingBottom: =16
-                              PaddingLeft: =20
-                              PaddingRight: =20
-                              PaddingTop: =16
-                              RadiusBottomLeft: =26
-                              RadiusBottomRight: =26
-                              RadiusTopLeft: =26
-                              RadiusTopRight: =26
-                            Children:
-                              - lblCliDetTitulo:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: =If(locNovo, "Novo cliente", IsBlank(locCli), "Escolhe um cliente na lista", locCli.Nome)
-                              - lblCliDetSub:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    AutoHeight: =true
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =40
-                                    Size: =evTamMeta
-                                    Text: ="Só os dados precisos para as reservas e a faturação. O e-mail recebe os avisos de confirmação e rejeição."
-                                    VerticalAlign: =VerticalAlign.Top
-                              - conCliCampoNome:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 48
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliNomeRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Nome"
-                                    - txtCliNome:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="Nome do cliente"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locCli.Nome
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =48
-                                          HintText: ="Empresa ou pessoa"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          MaxLength: =160
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliCampoNif:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 48
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliNifRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="NIF"
-                                    - txtCliNif:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="NIF do cliente"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locCli.NIF
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =48
-                                          HintText: |-
-                                            ="Ex.: 500000000"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          MaxLength: =20
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliCampoTipo:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 48
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliTipoRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Tipo"
-                                    - drpCliTipo:
-                                        Control: Classic/DropDown@2.3.1
-                                        Properties:
-                                          AccessibleLabel: ="Tipo de cliente"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          ChevronBackground: =evVerde
-                                          ChevronFill: =Color.White
-                                          Color: =evTexto
-                                          Default: =If(IsBlank(locCli), "Externo", Text(locCli.Tipo))
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          Height: =48
-                                          HoverFill: =evVerdeFundo
-                                          Items: =["Externo", "Interno"]
-                                          LayoutMinWidth: =0
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerde
-                                          SelectionColor: =Color.White
-                                          SelectionFill: =evVerde
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliCampoEmail:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 48
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliEmailRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="E-mail para os avisos"
-                                    - txtCliEmail:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="E-mail do cliente"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locCli.'E-mail'
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =48
-                                          HintText: ="Opcional"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          MaxLength: =100
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliCampoTelefone:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 48
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliTelefoneRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Telefone"
-                                    - txtCliTelefone:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="Telefone do cliente"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locCli.Telefone
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =48
-                                          HintText: ="Opcional"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          MaxLength: =30
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliCampoMorada:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =24 + 4 + 120
-                                    LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =4
-                                    Visible: =(locNovo || !IsBlank(locCli))
-                                  Children:
-                                    - lblCliMoradaRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Morada de faturação"
-                                    - txtCliMorada:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="Morada de faturação"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =locCli.'Morada de faturação'
-                                          DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =120
-                                          HintText: ="Opcional"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          MaxLength: =500
-                                          Mode: =TextMode.MultiLine
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                              - conCliAcoes:
-                                  Control: GroupContainer@1.5.0
-                                  Variant: AutoLayout
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    DropShadow: =DropShadow.None
-                                    FillPortions: =0
-                                    Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
-                                    LayoutAlignItems: =LayoutAlignItems.Start
-                                    LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
-                                    LayoutGap: =8
-                                    Visible: =locNovo || !IsBlank(locCli)
-                                  Children:
-                                    - btnCliGuardar:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          BorderColor: =evVerde
-                                          BorderThickness: =1
-                                          Color: =Color.White
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                          Fill: =evVerde
+                                          DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =Color.White
-                                          HoverFill: =evVerdeEscuro
-                                          LayoutMinWidth: =0
-                                          OnSelect: |-
-                                            =If(
-                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                Len(Trim(txtCliNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do cliente (pelo menos 2 carateres)."}),
-                                                Len(Substitute(Trim(txtCliNif.Text), " ", "")) < 5 || Len(Substitute(Trim(txtCliNif.Text), " ", "")) > 20, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O NIF tem entre 5 e 20 carateres."}),
-                                                !IsBlank(Trim(txtCliEmail.Text)) && !IsMatch(Trim(txtCliEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O e-mail não parece válido."}),
-                                                UpdateContext({locAOcupado: true, locMsg: ""});
-                                                With(
-                                                    {r: IfError(EvReq_Cliente_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locCli.Cliente)), Trim(txtCliNome.Text), Upper(Substitute(Trim(txtCliNif.Text), " ", "")), Lower(drpCliTipo.Selected.Value), Lower(Trim(txtCliEmail.Text)), Trim(txtCliTelefone.Text), Trim(txtCliMorada.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
-                                                    UpdateContext({locAOcupado: false});
-                                                    If(
-                                                        r.resultado = "ok",
-                                                        IfError(Refresh(Clientes), false);
-                                                        UpdateContext({locNovo: false, locCli: With({g: GUID(r.id)}, LookUp(Clientes, Cliente = g))});
-                                                        UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                        UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                    )
-                                                )
-                                            )
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))
-                                          Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)
-                                    - btnCliCancelar:
-                                        Control: Classic/Button@2.2.0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliNomeRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Nome"
+                                          - txtCliNome:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Nome do cliente"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCli.Nome
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: ="Empresa ou pessoa"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =160
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliCampoNif:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
                                         Properties:
-                                          BorderColor: =evBorda
-                                          BorderThickness: =1
-                                          Color: =evTexto
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                          Fill: =Color.White
+                                          DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =evTexto
-                                          HoverFill: =evSuperficie
-                                          LayoutMinWidth: =0
-                                          OnSelect: |-
-                                            =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
-                                          PressedColor: =evTexto
-                                          PressedFill: =evSuperficie
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Cancelar"
-                                          Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliNifRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="NIF"
+                                          - txtCliNif:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="NIF do cliente"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCli.NIF
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: |-
+                                                  ="Ex.: 500000000"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =20
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliCampoTipo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliTipoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Tipo"
+                                          - drpCliTipo:
+                                              Control: Classic/DropDown@2.3.1
+                                              Properties:
+                                                AccessibleLabel: ="Tipo de cliente"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
+                                                Color: =evTexto
+                                                Default: =If(IsBlank(locCli), "Externo", Text(locCli.Tipo))
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                Height: =48
+                                                HoverFill: =evVerdeFundo
+                                                Items: =["Externo", "Interno"]
+                                                LayoutMinWidth: =0
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliCampoEmail:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliEmailRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="E-mail para os avisos"
+                                          - txtCliEmail:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="E-mail do cliente"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCli.'E-mail'
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =100
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliCampoTelefone:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliTelefoneRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Telefone"
+                                          - txtCliTelefone:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Telefone do cliente"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCli.Telefone
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =30
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliCampoMorada:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 120
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locNovo || !IsBlank(locCli))
+                                        Children:
+                                          - lblCliMoradaRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Morada de faturação"
+                                          - txtCliMorada:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Morada de faturação"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCli.'Morada de faturação'
+                                                DisplayMode: =If(locNovo || !IsBlank(locCli), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =120
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =500
+                                                Mode: =TextMode.MultiLine
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conCliAcoes:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
+                                          LayoutAlignItems: =LayoutAlignItems.Start
+                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                          LayoutGap: =8
+                                          Visible: =locNovo || !IsBlank(locCli)
+                                        Children:
+                                          - btnCliGuardar:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evVerde
+                                                BorderThickness: =1
+                                                Color: =Color.White
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =evVerde
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =Color.White
+                                                HoverFill: =evVerdeEscuro
+                                                LayoutMinWidth: =0
+                                                OnSelect: |-
+                                                  =If(
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Len(Trim(txtCliNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do cliente (pelo menos 2 carateres)."}),
+                                                      Len(Substitute(Trim(txtCliNif.Text), " ", "")) < 5 || Len(Substitute(Trim(txtCliNif.Text), " ", "")) > 20, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O NIF tem entre 5 e 20 carateres."}),
+                                                      !IsBlank(Trim(txtCliEmail.Text)) && !IsMatch(Trim(txtCliEmail.Text), Match.Email), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O e-mail não parece válido."}),
+                                                      UpdateContext({locAOcupado: true, locMsg: ""});
+                                                      With(
+                                                          {r: IfError(EvReq_Cliente_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locCli.Cliente)), Trim(txtCliNome.Text), Upper(Substitute(Trim(txtCliNif.Text), " ", "")), Lower(drpCliTipo.Selected.Value), Lower(Trim(txtCliEmail.Text)), Trim(txtCliTelefone.Text), Trim(txtCliMorada.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                          UpdateContext({locAOcupado: false});
+                                                          If(
+                                                              r.resultado = "ok",
+                                                              IfError(Refresh(Clientes), false);
+                                                              UpdateContext({locNovo: false, locCli: With({g: GUID(r.id)}, LookUp(Clientes, Cliente = g))});
+                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                          )
+                                                      )
+                                                  )
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))
+                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)
+                                          - btnCliCancelar:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =Color.White
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                LayoutMinWidth: =0
+                                                OnSelect: |-
+                                                  =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Cancelar"
+                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)
       - tmrClientesSessao:
           Control: Timer@2.1.1
           Properties:
