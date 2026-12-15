@@ -1333,7 +1333,7 @@ def ecra_disponibilidade():
         ], 'Horizontal'),
     ])
     # Estado vazio: antes da primeira consulta (e no editor) e quando nenhum recurso cumpre os critérios
-    vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176 - 40 + lblDispVazioTexto.Height', 'LayoutAlignItems': '=LayoutAlignItems.Center',
+    vazio = caixa('conDispVazio', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evFundo', 'FillPortions': '=0', 'Height': '=176 - 40 - 26 + lblDispVazioTitulo.Height + lblDispVazioTexto.Height', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                     'LayoutGap': '=6', 'LayoutJustifyContent': '=LayoutJustifyContent.Center', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10',
                                     'RadiusTopRight': '=10', 'Visible': '=!locVer || IsEmpty(galDispLista.AllItems)'}, [
         caixa('conDispVazioIcone', {'AlignInContainer': '=AlignInContainer.Center', 'Fill': '=evVerdeFundo', 'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center',
@@ -1341,7 +1341,8 @@ def ecra_disponibilidade():
             ctl('icoDispVazio', 'Classic/Icon@2.5.0', {'AlignInContainer': '=AlignInContainer.Center', 'Color': '=evVerde', 'FillPortions': '=0', 'Height': '=24', 'Icon': '=Icon.CalendarBlank', 'Width': '=24'}),
         ]),
         etiqueta('lblDispVazioTitulo', '=If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso com estes critérios")', Align='=Align.Center', FontWeight='=FontWeight.Semibold',
-                 Height='=26', Size='=evTamSeccao', **fixo),
+                 # no telemóvel o título quebra em duas linhas e tapava o texto de baixo: altura pelas linhas (10 px por letra a 15–16)
+                 Height='=4 + 24 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top', **fixo),
         etiqueta('lblDispVazioTexto', '=If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")',
                  Align='=Align.Center', auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamCorpo', **fixo),
     ])

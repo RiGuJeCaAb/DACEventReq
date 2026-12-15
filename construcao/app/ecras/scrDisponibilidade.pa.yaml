@@ -1122,7 +1122,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =evFundo
                                     FillPortions: =0
-                                    Height: =176 - 40 + lblDispVazioTexto.Height
+                                    Height: =176 - 40 - 26 + lblDispVazioTitulo.Height + lblDispVazioTexto.Height
                                     LayoutAlignItems: =LayoutAlignItems.Center
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
@@ -1169,9 +1169,10 @@ Screens:
                                           FillPortions: =0
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =26
+                                          Height: =4 + 24 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamSeccao
                                           Text: =If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso com estes critérios")
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblDispVazioTexto:
                                         Control: Label@2.5.1
                                         Properties:
