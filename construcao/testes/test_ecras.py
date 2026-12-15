@@ -455,3 +455,21 @@ def test_altura_do_bloco_da_saudacao_nao_le_o_contentor_de_dentro():
             assert 'lblPainelPerfil.Height' in c['Properties']['Height']
             return
     raise AssertionError('conPainelOla não encontrado')
+
+
+def test_listas_vazias_escondem_a_galeria():
+    # No Studio uma galeria vazia mostra uma linha fantasma (ponto, traço e pílula vazia) e empurra o aviso para o fundo
+    listas = {n: c for n, c in todos() if isinstance(n, str) and re.match(r'gal\w+Lista$', n)}
+    assert {'galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'} <= set(listas)
+    for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
+        assert listas[nome]['Properties']['Visible'] == '=!IsEmpty(Self.AllItems)', nome
+
+
+def test_subtitulo_do_painel_tem_altura_pelas_linhas():
+    # O AutoHeight media uma linha com o texto em duas, e o bloco da saudação cortava a segunda
+    for nome, c in todos():
+        if nome == 'lblPainelPerfil':
+            assert 'AutoHeight' not in c['Properties']
+            assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height']
+            return
+    raise AssertionError('lblPainelPerfil não encontrado')

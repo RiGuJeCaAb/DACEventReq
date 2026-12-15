@@ -639,6 +639,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblResGNome:
                                         Control: Label@2.5.1

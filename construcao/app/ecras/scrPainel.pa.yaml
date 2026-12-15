@@ -475,10 +475,9 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
-                                          Height: =26
+                                          Height: =10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamCorpo
                                           Text: =Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")
                                           VerticalAlign: =VerticalAlign.Top
@@ -835,7 +834,7 @@ Screens:
                               AccessibleLabel: ="Áreas da app"
                               AlignInContainer: =AlignInContainer.Stretch
                               FillPortions: =0
-                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Max(1, Min(3, RoundDown(Self.Width / 300, 0))), 0) * (196 + 8) + 8
+                              Height: =RoundUp(galPainelMosaicos.AllItemsCount / Max(1, Min(3, RoundDown(Self.Width / 300, 0))), 0) * (230 + 8) + 8
                               Items: |-
                                 =Sort(Filter(
                                     Table(
@@ -857,7 +856,7 @@ Screens:
                               ShowScrollbar: =false
                               TabIndex: =0
                               TemplatePadding: =8
-                              TemplateSize: =196
+                              TemplateSize: =230
                               WrapCount: =Max(1, Min(3, RoundDown(Self.Width / 300, 0)))
                             Children:
                               - btnPainelMosFundo:
@@ -945,7 +944,7 @@ Screens:
                                   Properties:
                                     Color: =evTextoSuave
                                     FocusedBorderThickness: =0
-                                    Height: =70
+                                    Height: =100
                                     OnSelect: =Select(Parent)
                                     Size: =evTamCorpo
                                     Text: =ThisItem.texto

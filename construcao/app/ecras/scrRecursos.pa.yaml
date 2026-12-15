@@ -666,6 +666,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblRecursoGNome:
                                         Control: Label@2.5.1

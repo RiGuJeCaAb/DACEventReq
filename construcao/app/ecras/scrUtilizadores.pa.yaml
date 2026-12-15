@@ -651,6 +651,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblUtilGNome:
                                         Control: Label@2.5.1

@@ -655,6 +655,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblCliGNome:
                                         Control: Label@2.5.1
