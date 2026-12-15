@@ -4,8 +4,9 @@
 // Cria 48 reservas: duas no passado (Concluída, Faturada, Cancelada ou Rejeitada) e duas a partir de hoje (Em uso hoje,
 // Confirmada, Por validar, Rejeitada ou Cancelada) para cada um dos 12 clientes, com salas, equipamentos e consumíveis.
 // As datas contam a partir do dia em que corres o script, em dias úteis, das 09:00 às 13:00 ou das 14:00 às 18:00.
-// Cada reserva tem um horário só seu, por isso as reservas ativas nunca se sobrepõem: os conflitos testas tu, ao criar na app
-// uma reserva por cima de uma destas. Só usa recursos no estado Disponível (os que estão em manutenção ficam de fora).
+// Nenhum recurso fica com duas reservas ativas (Por validar, Confirmada, Em uso) ao mesmo tempo, nem com as que já existiam no
+// ambiente: o script lê as linhas ativas e salta os recursos ocupados nesse horário. Os conflitos testas tu, ao criar na app
+// uma reserva por cima de uma destas. Só usa recursos no estado Disponível e nunca pede mais consumíveis do que o stock.
 //
 // Idempotente: cada reserva leva nas observações uma marca própria («Exemplo E-01» a «Exemplo E-48»). Se já existir uma reserva
 // com essa marca, fica como está, mesmo que corras o script noutro dia. Para recomeçar, apaga na app as reservas «Exemplo E-».
@@ -64,18 +65,29 @@ const NOMES_RECURSOS = {
 const recursos = { sala: [], equipamento: [], consumivel: [] };
 for (const [tipo, nomes] of Object.entries(NOMES_RECURSOS)) {
   for (const nome of nomes) {
-    const r = (await get(`${REC}?$select=${c('recursoid')},${c('nome')},${c('tipo')},${c('estado')},${c('precohora')}&$filter=${c('nome')} eq '${aspas(nome)}'`)).value[0];
+    const achados = (await get(`${REC}?$select=${c('recursoid')},${c('nome')},${c('tipo')},${c('estado')},${c('precohora')},${c('stock')}&$filter=${c('nome')} eq '${aspas(nome)}'`)).value;
+    if (achados.length > 1) { log.push(`há ${achados.length} recursos com o nome ${nome} (fica de fora, para não escolher um ao acaso)`); continue; }
+    const r = achados[0];
     if (!r) { log.push(`recurso em falta (fica de fora): ${nome}`); continue; }
     if (r[c('estado')] !== DISPONIVEL) { log.push(`recurso não disponível (fica de fora): ${nome}`); continue; }
     if (TIPO_RECURSO[r[c('tipo')]] !== tipo) { log.push(`recurso com outro tipo (fica de fora): ${nome}`); continue; }
-    recursos[tipo].push({ id: r[c('recursoid')], nome, preco: Number(r[c('precohora')] || 0) });
+    recursos[tipo].push({ id: r[c('recursoid')], nome, preco: Number(r[c('precohora')] || 0), stock: r[c('stock')] });
   }
 }
-for (const [tipo, lista] of Object.entries(recursos)) if (lista.length < 2) throw new Error(`São precisos pelo menos 2 recursos disponíveis do tipo ${tipo} (há ${lista.length}).`);
+for (const [tipo, lista] of Object.entries(recursos)) if (!lista.length) throw new Error(`Não há nenhum recurso disponível do tipo ${tipo}.`);
+// Linhas ativas que já existem (de reservas Por validar, Confirmada ou Em uso), para não reservar um recurso ocupado
+const ATIVAS = new Set([OPC, OPC + 1, OPC + 2]);
+const ocupado = {}; // id do recurso -> [[início, fim], ...]
+const ocupar = (id, ini, fim) => (ocupado[id] ??= []).push([+ini, +fim]);
+const livre = (id, ini, fim) => !(ocupado[id] || []).some(([a, b]) => a < +fim && +ini < b);
+for (let r = await get(`${LIN}?$select=_${c('recurso')}_value,${c('inicio')},${c('fim')}&$expand=${PFX}_Reserva($select=${c('estado')})`); ; r = await get(r['@odata.nextLink'])) {
+  for (const l of r.value) if (ATIVAS.has(l[`${PFX}_Reserva`]?.[c('estado')])) ocupar(l[`_${c('recurso')}_value`], new Date(l[c('inicio')]), new Date(l[c('fim')]));
+  if (!r['@odata.nextLink']) break;
+}
 
 // 2 · Horários: um por reserva, em dias úteis a contar de hoje ---------------------------------------------------------------
 const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-function diaUtil(passos) { // passos < 0 para trás, 0 é hoje (mesmo que seja fim de semana), > 0 para a frente
+function diaUtil(passos) { // passos < 0 para trás, > 0 para a frente, só dias úteis
   const d = new Date(hoje);
   for (let i = 0; i < Math.abs(passos);) { d.setDate(d.getDate() + Math.sign(passos)); if (d.getDay() % 6 !== 0) i++; }
   return d;
@@ -86,7 +98,8 @@ function horario(dia, tarde) {
   return [ini, fim];
 }
 
-// Estados: as 24 do passado e as 24 a partir de hoje (as duas primeiras de hoje estão Em uso)
+// Estados: as 24 do passado e as 24 a partir de hoje. As duas primeiras estão Em uso e decorrem agora (começaram há uma hora
+// e acabam daqui a três), por isso aparecem como em uso a qualquer hora em que corras o script, mesmo ao fim de semana.
 const PASSADO = ['concluida', 'faturada', 'concluida', 'cancelada', 'faturada', 'concluida', 'rejeitada', 'faturada', 'concluida', 'cancelada',
   'faturada', 'rejeitada', 'concluida', 'faturada', 'concluida', 'cancelada', 'faturada', 'rejeitada', 'concluida', 'faturada',
   'cancelada', 'concluida', 'rejeitada', 'faturada'];
@@ -105,8 +118,10 @@ for (let n = 0; n < 48; n++) {
   const cliente = clientes[n % 12];
   const passado = n < 24;
   const k = passado ? n : n - 24;
-  // passado: 12 dias úteis para trás, dois horários por dia; futuro: hoje e os 11 dias úteis seguintes
-  const [ini, fim] = horario(diaUtil(passado ? -(Math.floor(k / 2) + 1) : Math.floor(k / 2)), k % 2 === 1);
+  // passado: 12 dias úteis para trás, dois horários por dia; futuro: agora (as Em uso) e os 11 dias úteis seguintes
+  let ini, fim;
+  if (passado || k >= 2) [ini, fim] = horario(diaUtil(passado ? -(Math.floor(k / 2) + 1) : Math.floor(k / 2)), k % 2 === 1);
+  else { ini = new Date(); ini.setMinutes(0, 0, 0); ini.setHours(ini.getHours() - 1); fim = new Date(+ini + 4 * 3600000); }
   const estado = passado ? PASSADO[k] : FUTURO[k];
   const marca = `Exemplo E-${String(n + 1).padStart(2, '0')}`;
   const existe = async () => (await get(`${RES}?$select=${c('reservaid')}&$filter=startswith(${c('observacoes')},'${marca} ')`)).value.length > 0;
@@ -115,18 +130,32 @@ for (let n = 0; n < 48; n++) {
   // Composição: 0 só sala, 1 sala + equipamento + consumível, 2 só equipamento (requisição), 3 sala + dois consumíveis.
   // Roda também com a volta, para cada cliente ter as quatro composições.
   const tipo = (n + Math.floor(n / 12)) % 4;
+  // Cada linha usa o primeiro recurso, a partir da posição n, que não está já na reserva e, se a reserva for ativa, está livre
+  const ativa = ['porvalidar', 'confirmada', 'emuso'].includes(estado);
   const linhas = [];
-  if (tipo !== 2) linhas.push({ r: roda(recursos.sala, n), q: 1 });
-  if (tipo === 1 || tipo === 2) linhas.push({ r: roda(recursos.equipamento, n), q: 1 });
-  if (tipo === 2) linhas.push({ r: roda(recursos.equipamento, n + 3), q: 1 });
-  if (tipo === 1 || tipo === 3) linhas.push({ r: roda(recursos.consumivel, n), q: 20 + (n % 5) * 20, consumivel: true });
-  if (tipo === 3) linhas.push({ r: roda(recursos.consumivel, n + 4), q: 10 + (n % 3) * 10, consumivel: true });
+  const escolher = (tipoRecurso, desde, q) => {
+    const lista = recursos[tipoRecurso];
+    for (let i = 0; i < lista.length; i++) {
+      const r = lista[(desde + i) % lista.length];
+      if (linhas.some((l) => l.r === r) || (ativa && !livre(r.id, ini, fim))) continue;
+      const consumivel = tipoRecurso === 'consumivel';
+      if (consumivel && !(r.stock >= 1)) continue;
+      return linhas.push({ r, q: consumivel ? Math.min(q, r.stock) : 1, consumivel });
+    }
+    log.push(`${marca}: sem ${tipoRecurso} livre neste horário (linha fica de fora)`);
+  };
+  if (tipo !== 2) escolher('sala', n, 1);
+  if (tipo === 1 || tipo === 2) escolher('equipamento', n, 1);
+  if (tipo === 2) escolher('equipamento', n + 3, 1);
+  if (tipo === 1 || tipo === 3) escolher('consumivel', n, 20 + (n % 5) * 20);
+  if (tipo === 3) escolher('consumivel', n + 4, 10 + (n % 3) * 10);
+  if (!linhas.length) { log.push(`${marca}: nenhum recurso livre, reserva não criada`); continue; }
   const horas = (fim - ini) / 3600000;
   const valor = Math.round(linhas.filter((l) => !l.consumivel).reduce((s, l) => s + l.r.preco * horas, 0) * 100) / 100;
 
   const corpo = {
     [`${PFX}_Cliente@odata.bind`]: `/${CLI}(${cliente.id})`,
-    [c('tipopedido')]: tipo === 2 ? TIPO_PEDIDO.equipamento : TIPO_PEDIDO.sala,
+    [c('tipopedido')]: linhas.some((l) => recursos.sala.includes(l.r)) ? TIPO_PEDIDO.sala : TIPO_PEDIDO.equipamento,
     [c('origem')]: cliente.interno ? roda(ORIGEM.slice(0, 3), n) : roda(ORIGEM, n),
     [c('inicio')]: iso(ini), [c('fim')]: iso(fim),
     [c('estado')]: ESTADO[estado],
@@ -155,9 +184,11 @@ for (let n = 0; n < 48; n++) {
     }
   } catch (e) {
     // Como no fluxo: uma reserva sem as linhas todas não fica (as linhas já criadas vão com ela, em cascata)
-    await chamar('DELETE', `${RES}(${id})`).catch(() => {});
+    try { await chamar('DELETE', `${RES}(${id})`); }
+    catch (e2) { throw new Error(`${e.message}. E não foi possível apagar a reserva incompleta ${marca}: apaga-a na app e corre outra vez. ${e2.message}`); }
     throw e;
   }
+  if (ativa) for (const l of linhas) ocupar(l.r.id, ini, fim);
   log.push(`reserva ${reserva[c('numero')] || ''} ${marca} criada: ${cliente.nome}, ${estado}, ${linhas.length} linha(s), ${valor} €`);
 }
 

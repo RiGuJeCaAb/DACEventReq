@@ -53,7 +53,12 @@ function responder(metodo, url, corpo) {
       const nome = u.match(/gev_nome eq '((?:[^']|'')+)'/)[1].replace(/''/g, "'");
       const r = RECURSOS06[nome];
       if (!r) return json({ value: [] });
-      return json({ value: [{ gev_recursoid: guid(3000 + Object.keys(RECURSOS06).indexOf(nome)), gev_nome: nome, gev_tipo: 727270000 + r[0], gev_estado: 727270000 + r[1], gev_precohora: r[2] }] });
+      return json({ value: [{ gev_recursoid: guid(3000 + Object.keys(RECURSOS06).indexOf(nome)), gev_nome: nome, gev_tipo: 727270000 + r[0], gev_estado: 727270000 + r[1], gev_precohora: r[2], gev_stock: r[3] ?? null }] });
+    }
+    // Linhas que já existiam: o Auditório está reservado (Confirmada) durante meses; a Sala Atlântico tem uma linha Cancelada que não conta
+    if (estado.fase06 && u.startsWith('gev_linhareservas?')) {
+      const lin = (nome, est) => ({ _gev_recurso_value: guid(3000 + Object.keys(RECURSOS06).indexOf(nome)), gev_inicio: '2000-01-01T00:00:00Z', gev_fim: '2100-01-01T00:00:00Z', gev_Reserva: { gev_estado: 727270000 + est } });
+      return json({ value: [lin('Auditório Principal', 1), lin('Sala Atlântico', 6)] });
     }
     if (estado.fase06 && u.startsWith('gev_reservas?')) return json({ value: u.includes("'Exemplo E-05 '") ? [{ gev_reservaid: guid(4999) }] : [] });
     // 05: clientes e recursos de exemplo. Já existiam SL-0003 (e códigos fora da regra), CN-0002 e, numa segunda página, CN-0007.
@@ -103,9 +108,9 @@ const RECURSOS06 = {
   'Projetor laser 6000 lm': [1, 0, 30], 'Ecrã de projeção 3 m': [1, 0, 8], 'Sistema de som 2 kW': [1, 0, 40], 'Kit de 4 microfones sem fios': [1, 0, 15],
   'Câmara de vídeo 4K': [1, 0, 35], 'Portátil de apresentação': [1, 0, 10], 'Videowall 2x2': [1, 1, 60], 'Kit de tradução simultânea': [1, 0, 50],
   'Kit de iluminação de palco': [1, 0, 25], 'Kit de videoconferência': [1, 0, 12],
-  'Garrafas de água 33 cl': [2, 0, null], 'Blocos de notas A5': [2, 0, null], 'Canetas com logótipo': [2, 0, null], 'Crachás em PVC': [2, 0, null],
-  'Cordões para crachá': [2, 0, null], 'Pilhas AA': [2, 0, null], 'Marcadores para flipchart': [2, 0, null], 'Blocos de flipchart': [2, 0, null],
-  'Copos reutilizáveis': [2, 0, null], 'Fita adesiva de sinalização': [2, 0, null],
+  'Garrafas de água 33 cl': [2, 0, null, 300], 'Blocos de notas A5': [2, 0, null, 500], 'Canetas com logótipo': [2, 0, null, 1000], 'Crachás em PVC': [2, 0, null, 400],
+  'Cordões para crachá': [2, 0, null, 400], 'Pilhas AA': [2, 0, null, 30], 'Marcadores para flipchart': [2, 0, null, 60], 'Blocos de flipchart': [2, 0, null, 40],
+  'Copos reutilizáveis': [2, 0, null, 250], 'Fita adesiva de sinalização': [2, 0, null, 12],
 };
 const estado = {};
 globalThis.fetch = async (url, o = {}) => {
@@ -273,9 +278,29 @@ for (const r of res6) {
   assert.equal(!!r.gev_motivorejeicao, r.gev_estado === 727270005, 'motivo só nas rejeitadas');
   assert.match(r.gev_observacoes, /^Exemplo E-\d{2} · /);
 }
-// Nenhum par de reservas se sobrepõe no tempo (logo, nenhum recurso fica com duas reservas ativas ao mesmo tempo)
-const tempos = res6.map((r) => [Date.parse(r.gev_inicio), Date.parse(r.gev_fim)]).sort((a, b) => a[0] - b[0]);
-for (let i = 1; i < tempos.length; i++) assert.ok(tempos[i][0] >= tempos[i - 1][1], 'horários sobrepostos');
+// Nenhum recurso fica com duas linhas ativas sobrepostas, e o Auditório (ocupado por uma reserva que já existia) nunca entra numa ativa
+const ESTADOS_ATIVOS = [727270000, 727270001, 727270002];
+const reservaDe = new Map(p6.filter((p) => p.url === 'gev_reservas').map((p, i) => [i, p.corpo]));
+let ir = -1;
+const linhasAtivas = [];
+for (const p of p6) {
+  if (p.url === 'gev_reservas') ir++;
+  else if (p.url === 'gev_linhareservas' && ESTADOS_ATIVOS.includes(reservaDe.get(ir).gev_estado)) linhasAtivas.push(p.corpo);
+}
+const audit = `/gev_recursos(${guid(3000)})`;
+assert.ok(linhasAtivas.length > 20 && linhasAtivas.every((l) => l['gev_Recurso@odata.bind'] !== audit), 'o Auditório estava ocupado');
+assert.ok(linhasAtivas.some((l) => l['gev_Recurso@odata.bind'] === `/gev_recursos(${guid(3001)})`), 'a linha Cancelada não ocupa a Sala Atlântico');
+for (const a of linhasAtivas) for (const b of linhasAtivas) {
+  if (a === b || a['gev_Recurso@odata.bind'] !== b['gev_Recurso@odata.bind']) continue;
+  assert.ok(Date.parse(a.gev_fim) <= Date.parse(b.gev_inicio) || Date.parse(b.gev_fim) <= Date.parse(a.gev_inicio), 'recurso com duas reservas ativas ao mesmo tempo');
+}
+// As Em uso decorrem agora; nenhuma reserva repete um recurso; consumíveis nunca acima do stock (a fita tem 12)
+const agora = Date.now();
+for (const r of res6.filter((x) => x.gev_estado === 727270002)) assert.ok(Date.parse(r.gev_inicio) <= agora && agora < Date.parse(r.gev_fim), 'Em uso fora do horário');
+ir = -1; const porReserva = [];
+for (const p of p6) { if (p.url === 'gev_reservas') porReserva[++ir] = []; else if (p.url === 'gev_linhareservas') porReserva[ir].push(p.corpo['gev_Recurso@odata.bind']); }
+assert.ok(porReserva.every((l) => new Set(l).size === l.length), 'recurso repetido na mesma reserva');
+for (const l of lin6.filter((x) => x.gev_nome.startsWith('Fita adesiva'))) assert.ok(l.gev_quantidade <= 12, 'acima do stock');
 // Linhas: só recursos disponíveis, com o intervalo da reserva, e valor estimado = horas × preço das salas e equipamentos
 const fora = ['Sala Douro', 'Sala de Formação 1', 'Videowall 2x2'].map((n) => `/gev_recursos(${guid(3000 + Object.keys(RECURSOS06).indexOf(n))})`);
 assert.ok(lin6.every((l) => !fora.includes(l['gev_Recurso@odata.bind'])), 'nenhuma linha com recursos em manutenção');
