@@ -412,3 +412,89 @@ def test_fluxos_so_usam_funcoes_que_existem():
                 if nome not in wdl:
                     erros.add(f'{f}: {nome}')
     assert not erros, sorted(erros)
+
+
+def test_listas_pendentes_mostram_coluna_pelo_nome_logico():
+    """O Studio só aceita o nome lógico em Items.Value. Com o nome a mostrar («Nome») ignorava-o e escolhia outra coluna:
+    a Nova reserva mostrava o e-mail dos clientes (vazio) e o código dos recursos."""
+    erros = [nome for nome, corpo in todos() if corpo and 'Items.Value' in corpo.get('Properties', {})
+             and not re.match(r'^=gev_[a-z]+$', corpo['Properties']['Items.Value'])]
+    assert not erros, erros
+
+
+def test_campos_dentro_de_contentores_podem_encolher():
+    """Sem LayoutMinWidth, o Studio dá 328 px às listas pendentes num contentor, e em colunas estreitas a seta ficava cortada."""
+    def andar(no, dentro=False, erros=None):
+        erros = [] if erros is None else erros
+        for item in no or []:
+            for nome, corpo in item.items():
+                if corpo['Control'].startswith(('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')) and dentro and 'LayoutMinWidth' not in corpo['Properties']:
+                    erros.append(nome)
+                andar(corpo.get('Children'), dentro or corpo['Control'].startswith('GroupContainer'), erros)
+        return erros
+    erros = []
+    for d in ficheiros().values():
+        for ecra in (d.get('Screens') or {}).values():
+            erros += andar(ecra.get('Children'))
+    assert not erros, erros
+
+
+def test_pilulas_das_listas_tem_largura_pelo_texto():
+    # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome):
+            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + 32', nome
+            assert 'Self.Width' in c['Properties']['X'], nome
+
+
+def test_altura_do_bloco_da_saudacao_nao_le_o_contentor_de_dentro():
+    # O contentor de dentro estica para a altura do de fora: ler a altura dele prendia o valor e cortava o subtítulo
+    for nome, c in todos():
+        if nome == 'conPainelOla':
+            assert 'conPainelOlaTexto.Height' not in c['Properties']['Height']
+            assert 'lblPainelPerfil.Height' in c['Properties']['Height']
+            return
+    raise AssertionError('conPainelOla não encontrado')
+
+
+def test_listas_vazias_escondem_a_galeria():
+    # No Studio uma galeria vazia mostra uma linha fantasma (ponto, traço e pílula vazia) e empurra o aviso para o fundo
+    listas = {n: c for n, c in todos() if isinstance(n, str) and re.match(r'gal\w+Lista$', n)}
+    assert {'galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'} <= set(listas)
+    for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
+        assert listas[nome]['Properties']['Visible'] == '=!IsEmpty(Self.AllItems)', nome
+
+
+def test_subtitulo_do_painel_tem_altura_pelas_linhas():
+    # O AutoHeight media uma linha com o texto em duas, e o bloco da saudação cortava a segunda
+    for nome, c in todos():
+        if nome == 'lblPainelPerfil':
+            assert 'AutoHeight' not in c['Properties']
+            assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height']
+            return
+    raise AssertionError('lblPainelPerfil não encontrado')
+
+
+def test_contentores_de_largura_fixa_em_filas_que_mudam_de_direcao_dizem_como_alinhar():
+    # Numa fila com LayoutDirection calculado, um contentor sem AlignInContainer ficava com a largura da fila toda
+    def ver(filhos, pai):
+        for item in filhos or []:
+            (n, c), = item.items()
+            p = c.get('Properties', {})
+            if pai and 'If(' in pai.get('LayoutDirection', '') and c['Control'].startswith('GroupContainer') and 'Width' in p:
+                assert 'AlignInContainer' in p, n
+            ver(c.get('Children'), p if c.get('Variant') == 'AutoLayout' else None)
+    for f in sorted(os.listdir(ECRAS)):
+        if f.startswith('scr') and f.endswith('.pa.yaml'):
+            for ecra in yaml.safe_load(open(os.path.join(ECRAS, f), encoding='utf-8'))['Screens'].values():
+                ver(ecra.get('Children'), None)
+
+
+def test_tamanhos_de_letra_acompanham_a_largura_e_nunca_crescem():
+    # Pedido do Ricardo (15/12): a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    formulas = gerar.app_yaml()['App']['Properties']['Formulas']
+    for nome, telemovel, tablet, computador in gerar.TAMANHOS:
+        assert telemovel <= tablet <= computador, nome
+        assert re.search(rf'^{nome} = If\(App\.Width <= 600, {telemovel}, ', formulas, re.M), nome

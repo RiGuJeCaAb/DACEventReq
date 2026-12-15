@@ -35,11 +35,11 @@ App:
       // Barra lateral e cabeçalho escuro
       evNavTexto = ColorValue("#D6E4DC");
       evNavSuave = ColorValue("#A9C4B5");
-      // Tamanhos de letra (Open Sans)
-      evTamTitulo = 26;
-      evTamSeccao = 16;
-      evTamCorpo = 14;
-      evTamMeta = 12;
+      // Tamanhos de letra (Open Sans), mais pequenos no telemóvel e no tablet
+      evTamTitulo = If(App.Width <= 600, 22, App.Width < 1200, 24, 26);
+      evTamSeccao = If(App.Width <= 600, 15, 16);
+      evTamCorpo = If(App.Width <= 600, 13, 14);
+      evTamMeta = If(App.Width <= 600, 11, 12);
       // Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)
       evMinPassword = 15;
       evMaxPassword = 128;

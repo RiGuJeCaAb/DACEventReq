@@ -516,6 +516,7 @@ Screens:
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =14
+                                          PaddingRight: =2
                                         Children:
                                           - btnContaAvatar:
                                               Control: Classic/Button@2.2.0
@@ -579,7 +580,7 @@ Screens:
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
-                                                Width: =96
+                                                Width: =Len(Self.Text) * 9 + 32
                                     - conContaSep1:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -827,6 +828,7 @@ Screens:
                                           Height: =48
                                           HintText: ="A que usas para entrar"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -857,6 +859,7 @@ Screens:
                                           Height: =48
                                           HintText: ="Pelo menos 15 carateres"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10
@@ -898,6 +901,7 @@ Screens:
                                           Height: =48
                                           HintText: ="A mesma palavra-passe"
                                           HoverBorderColor: =evVerde
+                                          LayoutMinWidth: =0
                                           Mode: =TextMode.Password
                                           RadiusBottomLeft: =10
                                           RadiusBottomRight: =10

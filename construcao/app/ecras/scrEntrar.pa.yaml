@@ -190,6 +190,7 @@ Screens:
                               Height: =48
                               HintText: ="nome@exemplo.pt"
                               HoverBorderColor: =evVerde
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
@@ -219,6 +220,7 @@ Screens:
                               Height: =48
                               HintText: ="A tua palavra-passe"
                               HoverBorderColor: =evVerde
+                              LayoutMinWidth: =0
                               Mode: =TextMode.Password
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10

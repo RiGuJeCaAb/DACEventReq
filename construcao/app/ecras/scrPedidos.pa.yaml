@@ -528,6 +528,17 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Todos"
                                           Width: =90
+                              - lblPedVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: =If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")
+                                    VerticalAlign: =VerticalAlign.Top
+                                    Visible: =IsEmpty(galPedLista.AllItems)
                               - galPedLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -548,6 +559,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblPedGNome:
                                         Control: Label@2.5.1
@@ -558,7 +570,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.'Número' & "  ·  " & Text(ThisItem.'Tipo de pedido')
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnPedGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -571,7 +583,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & Text(ThisItem.'Tipo de pedido')
-                                          Width: =Parent.TemplateWidth - 190
+                                          Width: =Parent.TemplateWidth - btnPedGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -592,8 +604,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da reserva')
-                                          Width: =150
-                                          X: =Parent.TemplateWidth - 166
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recPedGLinha:
                                         Control: Rectangle@2.3.0
@@ -604,17 +616,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblPedVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    AutoHeight: =true
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: =If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")
-                                    VerticalAlign: =VerticalAlign.Top
-                                    Visible: =IsEmpty(galPedLista.AllItems)
                         - conPedDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout

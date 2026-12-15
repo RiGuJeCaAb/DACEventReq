@@ -480,7 +480,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 560, 140, 92)
+                                    Height: =RoundUp(5 / Max(1, RoundDown((Self.Width + 8) / 112, 0)), 0) * 48 - 4
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
@@ -609,12 +609,22 @@ Screens:
                                     Height: =48
                                     HintText: ="Pesquisar nome"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
                                     RadiusTopLeft: =10
                                     RadiusTopRight: =10
                                     Size: =evTamCorpo
                                     TabIndex: =0
+                              - lblUtilVazio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evTextoSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =32
+                                    Text: ="Não há contas neste separador."
+                                    Visible: =IsEmpty(galUtilLista.AllItems)
                               - galUtilLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -641,6 +651,7 @@ Screens:
                                     TemplateFill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)
                                     TemplatePadding: =0
                                     TemplateSize: =72
+                                    Visible: =!IsEmpty(Self.AllItems)
                                   Children:
                                     - lblUtilGNome:
                                         Control: Label@2.5.1
@@ -651,7 +662,7 @@ Screens:
                                           Height: =28
                                           OnSelect: =Select(Parent)
                                           Text: =ThisItem.Nome
-                                          Width: =Parent.TemplateWidth - 150
+                                          Width: =Parent.TemplateWidth - btnUtilGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =8
@@ -664,7 +675,7 @@ Screens:
                                           OnSelect: =Select(Parent)
                                           Size: =evTamMeta
                                           Text: =ThisItem.'E-mail' & "  ·  " & Text(ThisItem.Perfil)
-                                          Width: =Parent.TemplateWidth - 150
+                                          Width: =Parent.TemplateWidth - btnUtilGEstado.Width - 48
                                           Wrap: =false
                                           X: =16
                                           Y: =38
@@ -685,8 +696,8 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da conta')
-                                          Width: =110
-                                          X: =Parent.TemplateWidth - 126
+                                          Width: =Len(Self.Text) * 9 + 32
+                                          X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recUtilGLinha:
                                         Control: Rectangle@2.3.0
@@ -697,15 +708,6 @@ Screens:
                                           Width: =Parent.TemplateWidth
                                           X: =0
                                           Y: =Parent.TemplateHeight - 1
-                              - lblUtilVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =32
-                                    Text: ="Não há contas neste separador."
-                                    Visible: =IsEmpty(galUtilLista.AllItems)
                         - conUtilDetalhe:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -959,6 +961,7 @@ Screens:
                                     Height: =48
                                     HoverFill: =evVerdeFundo
                                     Items: =["Cliente", "Funcionário", "Gestor"]
+                                    LayoutMinWidth: =0
                                     PressedColor: =Color.White
                                     PressedFill: =evVerde
                                     SelectionColor: =Color.White
@@ -990,7 +993,8 @@ Screens:
                                     Height: =48
                                     HoverFill: =evVerdeFundo
                                     Items: =Sort(Clientes, Nome)
-                                    Items.Value: =Nome
+                                    Items.Value: =gev_nome
+                                    LayoutMinWidth: =0
                                     PressedColor: =Color.White
                                     PressedFill: =evVerde
                                     SelectionColor: =Color.White
@@ -1024,6 +1028,7 @@ Screens:
                                     Height: =72
                                     HintText: ="Explica a decisão em poucas palavras"
                                     HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
                                     Mode: =TextMode.MultiLine
                                     RadiusBottomLeft: =10
                                     RadiusBottomRight: =10
