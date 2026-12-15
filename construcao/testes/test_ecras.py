@@ -473,3 +473,18 @@ def test_subtitulo_do_painel_tem_altura_pelas_linhas():
             assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height']
             return
     raise AssertionError('lblPainelPerfil não encontrado')
+
+
+def test_contentores_de_largura_fixa_em_filas_que_mudam_de_direcao_dizem_como_alinhar():
+    # Numa fila com LayoutDirection calculado, um contentor sem AlignInContainer ficava com a largura da fila toda
+    def ver(filhos, pai):
+        for item in filhos or []:
+            (n, c), = item.items()
+            p = c.get('Properties', {})
+            if pai and 'If(' in pai.get('LayoutDirection', '') and c['Control'].startswith('GroupContainer') and 'Width' in p:
+                assert 'AlignInContainer' in p, n
+            ver(c.get('Children'), p if c.get('Variant') == 'AutoLayout' else None)
+    for f in sorted(os.listdir(ECRAS)):
+        if f.startswith('scr') and f.endswith('.pa.yaml'):
+            for ecra in yaml.safe_load(open(os.path.join(ECRAS, f), encoding='utf-8'))['Screens'].values():
+                ver(ecra.get('Children'), None)

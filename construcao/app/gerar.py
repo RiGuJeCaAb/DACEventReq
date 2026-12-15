@@ -624,7 +624,9 @@ def ecra_painel():
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
                          cor='=evTextoSuave', Height=f'={ALTURA_LINHAS}', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
             ]),
-            caixa('conPainelAcoes', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Width': f'=If({gestor}, 342, 172)'}, [
+            # Sem AlignInContainer explícito o Studio esticava o contentor à largura toda da fila (908 px em vez de 342) e
+            # espremia a saudação a 260 px, com o botão «Aprovar contas» fora do ecrã (visto a 15/12 a 1200 px)
+            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.SetByContainer', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Width': f'=If({gestor}, 342, 172)'}, [
                 botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=1'),
                 botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
             ], 'Horizontal'),
@@ -1237,7 +1239,7 @@ def ecra_disponibilidade():
             etiqueta('lblDispResumo', '=If(locTipo = "Equipamentos", "Equipamentos", "Salas")', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao', **fixo),
             etiqueta('lblDispPeriodo', periodo, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Wrap='=false', **fixo),
         ]),
-        caixa('conDispResContagens', {'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'Visible': '=locVer', 'Width': f'=If({cab_estreito}, Parent.Width, 96 + 116 + 150 + 2 * 8)'}, [
+        caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.SetByContainer', 'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'Visible': '=locVer', 'Width': f'=If({cab_estreito}, Parent.Width, 96 + 116 + 150 + 2 * 8)'}, [
             resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro', 96),
             resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto', 116),
             resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto', 150),
