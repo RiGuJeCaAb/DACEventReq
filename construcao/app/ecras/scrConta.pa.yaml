@@ -395,10 +395,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: =gblSessao.perfil
                               Width: =110
@@ -414,10 +414,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: ="Sessão até " & Text(gblSessao.expira, "hh:mm")
                               Width: =150
@@ -483,24 +483,25 @@ Screens:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
                               Height: =If(Self.Width < 2 * 300 + 16 + 2, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height))
-                              LayoutAlignItems: =If(Self.Width < 2 * 300 + 16 + 2, LayoutAlignItems.Stretch, LayoutAlignItems.Start)
-                              LayoutDirection: =If(Self.Width < 2 * 300 + 16 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                              LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
+                              LayoutWrap: =true
                               PaddingRight: =2
                             Children:
                               - conContaDados:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
+                                    AlignInContainer: =AlignInContainer.Start
                                     BorderColor: =evLinha
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(conContaCartoes.Width < 2 * 300 + 16 + 2, 0, 1)
-                                    Height: =440 + lblContaDadosNota.Height - 44
+                                    FillPortions: =0
+                                    Height: =36 + 2 + 64 + 1 + 32 + conContaDetEmail.Height + conContaDetPerfil.Height + conContaDetCliente.Height + conContaDetAcesso.Height + conContaDetSessao.Height + lblContaDadosNota.Height + 8 * 6
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =6
-                                    LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16 + 2, 0, 300)
+                                    LayoutMinWidth: =0
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -509,6 +510,7 @@ Screens:
                                     RadiusBottomRight: =28
                                     RadiusTopLeft: =28
                                     RadiusTopRight: =28
+                                    Width: =If(Parent.Width < 2 * 300 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
                                     - conContaDadosTopo:
                                         Control: GroupContainer@1.5.0
@@ -579,13 +581,13 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
-                                                RadiusBottomLeft: =14
-                                                RadiusBottomRight: =14
-                                                RadiusTopLeft: =14
-                                                RadiusTopRight: =14
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
-                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
+                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
                                     - conContaSep1:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -610,152 +612,167 @@ Screens:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
+                                          Height: =20 + 2 + lblContaDetEmail.Height
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =2
                                         Children:
                                           - lblContaDetEmailRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTextoSuave
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =40
+                                                Height: =20
                                                 Size: =evTamMeta
                                                 Text: ="E-mail"
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - lblContaDetEmail:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =40
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Text: =locEu.'E-mail'
-                                                Wrap: =false
+                                                VerticalAlign: =VerticalAlign.Top
                                     - conContaDetPerfil:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
+                                          Height: =20 + 2 + lblContaDetPerfil.Height
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =2
                                         Children:
                                           - lblContaDetPerfilRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTextoSuave
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =40
+                                                Height: =20
                                                 Size: =evTamMeta
                                                 Text: ="Perfil"
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - lblContaDetPerfil:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =40
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Text: =Text(locEu.Perfil)
-                                                Wrap: =false
+                                                VerticalAlign: =VerticalAlign.Top
                                     - conContaDetCliente:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
+                                          Height: =20 + 2 + lblContaDetCliente.Height
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =2
                                         Children:
                                           - lblContaDetClienteRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTextoSuave
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =40
+                                                Height: =20
                                                 Size: =evTamMeta
                                                 Text: ="Cliente"
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - lblContaDetCliente:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =40
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Text: =If(IsBlank(locEu.Cliente), "—", locEu.Cliente.Nome)
-                                                Wrap: =false
+                                                VerticalAlign: =VerticalAlign.Top
                                     - conContaDetAcesso:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
+                                          Height: =20 + 2 + lblContaDetAcesso.Height
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =2
                                         Children:
                                           - lblContaDetAcessoRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTextoSuave
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =40
+                                                Height: =20
                                                 Size: =evTamMeta
                                                 Text: ="Último acesso"
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - lblContaDetAcesso:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =40
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Text: =If(IsBlank(locEu.'Último acesso'), "—", Text(locEu.'Último acesso', "dd/mm/yyyy hh:mm"))
-                                                Wrap: =false
+                                                VerticalAlign: =VerticalAlign.Top
                                     - conContaDetSessao:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
+                                          Height: =20 + 2 + lblContaDetSessao.Height
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =2
                                         Children:
                                           - lblContaDetSessaoRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTextoSuave
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =40
+                                                Height: =20
                                                 Size: =evTamMeta
                                                 Text: ="Sessão até"
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - lblContaDetSessao:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =40
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Text: =Text(gblSessao.expira, "dd/mm/yyyy hh:mm")
-                                                Wrap: =false
+                                                VerticalAlign: =VerticalAlign.Top
                                     - lblContaDadosNota:
                                         Control: Label@2.5.1
                                         Properties:
@@ -771,15 +788,16 @@ Screens:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
+                                    AlignInContainer: =AlignInContainer.Start
                                     BorderColor: =evLinha
                                     BorderThickness: =1
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
-                                    FillPortions: =If(conContaCartoes.Width < 2 * 300 + 16 + 2, 0, 1)
+                                    FillPortions: =0
                                     Height: =520 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
-                                    LayoutMinWidth: =If(conContaCartoes.Width < 2 * 300 + 16 + 2, 0, 300)
+                                    LayoutMinWidth: =0
                                     PaddingBottom: =18
                                     PaddingLeft: =18
                                     PaddingRight: =18
@@ -788,6 +806,7 @@ Screens:
                                     RadiusBottomRight: =28
                                     RadiusTopLeft: =28
                                     RadiusTopRight: =28
+                                    Width: =If(Parent.Width < 2 * 300 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
                                     - lblContaSenhaTitulo:
                                         Control: Label@2.5.1

@@ -395,10 +395,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: =gblSessao.perfil
                               Width: =110
@@ -414,10 +414,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: ="Sessão até " & Text(gblSessao.expira, "hh:mm")
                               Width: =150
@@ -524,10 +524,10 @@ Screens:
                                             =UpdateContext({locTipo: "Salas"})
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =20
-                                          RadiusBottomRight: =20
-                                          RadiusTopLeft: =20
-                                          RadiusTopRight: =20
+                                          RadiusTopLeft: =10
+                                          RadiusTopRight: =10
+                                          RadiusBottomLeft: =10
+                                          RadiusBottomRight: =10
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Salas"
@@ -546,10 +546,10 @@ Screens:
                                             =UpdateContext({locTipo: "Equipamentos"})
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
-                                          RadiusBottomLeft: =20
-                                          RadiusBottomRight: =20
-                                          RadiusTopLeft: =20
-                                          RadiusTopRight: =20
+                                          RadiusTopLeft: =10
+                                          RadiusTopRight: =10
+                                          RadiusBottomLeft: =10
+                                          RadiusBottomRight: =10
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Equipamentos"
@@ -801,6 +801,7 @@ Screens:
                                                         UpdateContext({locAOcupado: true, locFalhou: false, locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
                                                         If(IsError(ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'))), UpdateContext({locFalhou: true}));
                                                         If(!locFalhou, If(IsError(ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni))), UpdateContext({locFalhou: true})));
+                                                        If(!locFalhou, If(IsError(ClearCollect(colDispRecursos, Filter(Recursos, 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo))), UpdateContext({locFalhou: true})));
                                                         If(!locFalhou, ClearCollect(
                                                             colDispOcupacoes,
                                                             ForAll(
@@ -915,14 +916,14 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
-                                                RadiusBottomLeft: =14
-                                                RadiusBottomRight: =14
-                                                RadiusTopLeft: =14
-                                                RadiusTopRight: =14
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
-                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                  =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -936,14 +937,14 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
-                                                RadiusBottomLeft: =14
-                                                RadiusBottomRight: =14
-                                                RadiusTopLeft: =14
-                                                RadiusTopRight: =14
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
-                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                  =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -957,14 +958,14 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
                                                 LayoutMinWidth: =0
-                                                RadiusBottomLeft: =14
-                                                RadiusBottomRight: =14
-                                                RadiusTopLeft: =14
-                                                RadiusTopRight: =14
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
-                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                  =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -975,15 +976,7 @@ Screens:
                                     FocusedBorderColor: =evVerde
                                     FocusedBorderThickness: =1
                                     Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount)), 0) * 132)
-                                    Items: |-
-                                      =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
-                                          Switch(
-                                              locTipo,
-                                              "Equipamentos", Filter(Recursos, Tipo = 'Tipo (Recursos)'.Equipamento, 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo),
-                                              If(locCapMin > 0, Filter(Recursos, Tipo = 'Tipo (Recursos)'.Sala, 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo, Capacidade >= locCapMin), Filter(Recursos, Tipo = 'Tipo (Recursos)'.Sala, 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo))
-                                          ),
-                                          Nome
-                                      ))
+                                    Items: =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção') && IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))), Nome))
                                     ShowScrollbar: =false
                                     TabIndex: =0
                                     TemplatePadding: =0
@@ -1081,15 +1074,15 @@ Screens:
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
                                           LayoutMinWidth: =0
-                                          RadiusBottomLeft: =14
-                                          RadiusBottomRight: =14
-                                          RadiusTopLeft: =14
-                                          RadiusTopRight: =14
+                                          RadiusBottomLeft: =10
+                                          RadiusBottomRight: =10
+                                          RadiusTopLeft: =10
+                                          RadiusTopRight: =10
                                           Size: =evTamMeta
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, "—", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção", IsBlank(o), "Livre", "Ocupado"))
                                           Visible: =Parent.TemplateWidth >= 460
-                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
+                                          Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
                                           X: =Parent.TemplateWidth - 8 - 16 - Self.Width
                                           Y: =24
                                     - recDispGLinha:
@@ -1171,7 +1164,7 @@ Screens:
                                           FontWeight: =FontWeight.Semibold
                                           Height: =4 + 24 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamSeccao
-                                          Text: =If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso com estes critérios")
+                                          Text: =If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso livre com estes critérios")
                                           VerticalAlign: =VerticalAlign.Top
                                     - lblDispVazioTexto:
                                         Control: Label@2.5.1
@@ -1184,7 +1177,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =40
                                           Size: =evTamCorpo
-                                          Text: =If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. Os recursos inativos não aparecem.")
+                                          Text: =If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. As contagens acima dizem quantos estão ocupados ou em manutenção.")
                                           VerticalAlign: =VerticalAlign.Top
                               - lblDispLegenda:
                                   Control: Label@2.5.1
@@ -1196,7 +1189,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =36
                                     Size: =evTamMeta
-                                    Text: ="Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Os recursos inativos não aparecem. Para reservar, usa a área Reservas."
+                                    Text: ="Só aparecem os recursos livres em todo o período. Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Para reservar, usa a área Reservas."
                                     VerticalAlign: =VerticalAlign.Top
       - tmrDisponibilidadeSessao:
           Control: Timer@2.1.1
@@ -1222,6 +1215,7 @@ Screens:
                           UpdateContext({locAOcupado: true, locFalhou: false, locVer: false, locIni: pIni, locFim: pFim, locCapMin: If(IsBlank(Trim(txtDispCapacidade.Text)), 0, Value(Trim(txtDispCapacidade.Text))), locMsg: ""});
                           If(IsError(ClearCollect(colDispReservas, Filter(Reservas, 'Início' < locFim, Fim > locIni, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'))), UpdateContext({locFalhou: true}));
                           If(!locFalhou, If(IsError(ClearCollect(colDispLinhas, Filter('Linhas de reserva', 'Início' < locFim, Fim > locIni))), UpdateContext({locFalhou: true})));
+                          If(!locFalhou, If(IsError(ClearCollect(colDispRecursos, Filter(Recursos, 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo))), UpdateContext({locFalhou: true})));
                           If(!locFalhou, ClearCollect(
                               colDispOcupacoes,
                               ForAll(

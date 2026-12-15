@@ -385,10 +385,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: =gblSessao.perfil
                               Width: =110
@@ -404,10 +404,10 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =28
                               LayoutMinWidth: =0
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
                               Size: =evTamMeta
                               Text: ="Sessão até " & Text(gblSessao.expira, "hh:mm")
                               Width: =150
@@ -907,10 +907,10 @@ Screens:
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
                                     LayoutMinWidth: =0
-                                    RadiusBottomLeft: =14
-                                    RadiusBottomRight: =14
-                                    RadiusTopLeft: =14
-                                    RadiusTopRight: =14
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
                                     Size: =evTamMeta
                                     Text: =If(ThisItem.id = "utilizadores", locPendentes & " por aprovar", ThisItem.pronto, "Disponível", "Em breve")
                                     Width: =130
