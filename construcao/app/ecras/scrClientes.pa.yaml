@@ -459,10 +459,10 @@ Screens:
                               PaddingLeft: =16
                               PaddingRight: =16
                               PaddingTop: =16
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =26
+                              RadiusBottomRight: =26
+                              RadiusTopLeft: =26
+                              RadiusTopRight: =26
                             Children:
                               - conCliListaTopo:
                                   Control: GroupContainer@1.5.0
@@ -731,10 +731,10 @@ Screens:
                               PaddingLeft: =20
                               PaddingRight: =20
                               PaddingTop: =16
-                              RadiusBottomLeft: =14
-                              RadiusBottomRight: =14
-                              RadiusTopLeft: =14
-                              RadiusTopRight: =14
+                              RadiusBottomLeft: =26
+                              RadiusBottomRight: =26
+                              RadiusTopLeft: =26
+                              RadiusTopRight: =26
                             Children:
                               - lblCliDetTitulo:
                                   Control: Label@2.5.1
@@ -1134,10 +1134,10 @@ Screens:
             PaddingLeft: =16
             PaddingRight: =8
             PaddingTop: =8
-            RadiusBottomLeft: =12
-            RadiusBottomRight: =12
-            RadiusTopLeft: =12
-            RadiusTopRight: =12
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
             Visible: =!IsBlank(locMsg)
             Width: =Min(600, Parent.Width - 32)
             X: =(Parent.Width - Self.Width) / 2
