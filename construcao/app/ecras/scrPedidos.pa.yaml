@@ -469,7 +469,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16 || conPedConteudo.Height - 32 < 560, 560, Parent.Height)
+                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -648,7 +648,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16 || conPedConteudo.Height - 32 < 560, 700, Parent.Height)
+                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16, 700, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start

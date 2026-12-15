@@ -648,10 +648,13 @@ def ecra_painel():
     # uma por baixo da outra.
     quatro = 'conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2'
     um = 'conPainelKpis.Width < 2 * 200 + 12 + 2'
-    ola_estreito = 'Self.Width < 260 + 12 + 342'
     # A altura do bloco da saudação soma a das etiquetas e não lê conPainelOlaTexto.Height: esse contentor estica para a
     # altura deste, e o Studio ficava preso no valor antigo (100), cortando a segunda linha do subtítulo (visto a 15/12).
-    ola_altura = '(22 + 40 + lblPainelPerfil.Height + 4)'
+    ola_altura = '(22 + lblPainelOla.Height + lblPainelPerfil.Height + 4)'
+    # Largura dos botões (com 2 de folga para o contorno do último). A saudação e os botões vão numa fila que quebra, com larguras
+    # calculadas: a fila que trocava de direção deixava, ao rodar o telemóvel, a saudação cortada e o canto do «Aprovar contas» de fora.
+    acoes_l = f'If({gestor}, 342, 172)'
+    ola_e = f'conPainelOla.Width - 2 < 260 + 12 + {acoes_l}'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
@@ -705,12 +708,14 @@ def ecra_painel():
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
     conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
-        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, {ola_altura} + 12 + 44, {ola_altura})', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
-                               'LayoutDirection': f'=If({ola_estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
-            # num contentor vertical a largura mínima valeria para a altura
-            caixa('conPainelOlaTexto', {'FillPortions': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 1)', 'Height': '=22 + 40 + lblPainelPerfil.Height + 4', 'LayoutMinWidth': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 260)'}, [
+        caixa('conPainelOla', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({ola_e.replace("conPainelOla.", "Self.")}, {ola_altura} + 12 + 44, Max({ola_altura}, 44))',
+                               'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, [
+            caixa('conPainelOlaTexto', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': '=' + ola_altura, 'LayoutMinWidth': '=0',
+                                        'Width': f'=If({ola_e}, Parent.Width - 2, Parent.Width - 2 - 12 - {acoes_l})'}, [
                 etiqueta('lblPainelData', '=Text(Today(), "dddd, d", "pt-PT") & " de " & Text(Today(), "mmmm", "pt-PT")', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
-                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+                # a saudação quebra linha com nomes longos: altura pelas linhas (15 px por letra em negrito a 22–26, 34 por linha)
+                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))',
+                         Size='=evTamTitulo', VerticalAlign='=VerticalAlign.Top'),
                 # Altura pelas linhas e não AutoHeight: o Studio media uma linha (34) com o texto em duas e o bloco cortava «novas»
                 # (visto a 15/12). 9 px por carácter a 14 pt, 22 px por linha e 10 de margem interna.
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
@@ -718,7 +723,8 @@ def ecra_painel():
             ]),
             # Sem AlignInContainer explícito o Studio esticava o contentor à largura toda da fila (908 px em vez de 342) e
             # espremia a saudação a 260 px, com o botão «Aprovar contas» fora do ecrã (visto a 15/12 a 1200 px)
-            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.SetByContainer', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Width': f'=If({gestor}, 342, 172)'}, [
+            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.Center', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'PaddingRight': '=2',
+                                     'Width': f'=If({ola_e}, Parent.Width - 2, {acoes_l})'}, [
                 botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=1'),
                 botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
             ], 'Horizontal'),
@@ -1020,7 +1026,8 @@ def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
         alturas.append(a)
         props = {k: v for k, v in corpo['Properties'].items() if k not in ('FillPortions', 'Height', 'LayoutMinWidth')}
         props.update({'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0',
-                      'Height': f'=If({empilha} || {baixo}, {a}, Parent.Height)',
+                      # lado a lado, os dois ficam com a altura da fila (com o telemóvel deitado a lista ficava a meia altura)
+                      'Height': f'=If({empilha}, {a}, Parent.Height)',
                       'Width': f'=If({empilha}, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))'})
         corpo['Properties'] = dict(sorted(props.items()))
     a_l, a_d = alturas
