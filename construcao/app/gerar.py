@@ -481,7 +481,7 @@ def cabecalho(s, nome_ecra, titulo, voltar=None):
 
 # Largura das pílulas pelo texto: 9 px por caráter no tamanho evTamMeta em seminegrito, mais 16 de margem de cada lado
 # (confirmado no Studio a 15/12: «Em manutenção» cabe numa linha e «Inativo» deixa de ocupar o espaço de 150 px).
-KPI_ALTURA = 128
+KPI_ALTURA = 130
 # No telemóvel a letra das pílulas desce para 11 e 9 px por carácter deixavam «Externo» largo de mais (visto no iPhone a 15/12)
 PILULA = '=Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
@@ -646,7 +646,7 @@ def ecra_painel():
          f'If({gestor}, "Sem acesso à app", "Outras em breve")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
         ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois, entra de novo"', 'evTexto'),
     ]
-    # Altura do cartão: 22 + 46 + 20 das etiquetas, 2 × 2 de espaço e 2 × 18 de margem (com 124 a legenda ficava cortada)
+    # Altura do cartão: 22 + 46 + 20 das etiquetas, 2 × 2 de espaço, 2 × 18 de margem e 2 × 1 de contorno (com 124 a legenda ficava cortada)
     por_linha = 'If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2)'
     cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': f'={KPI_ALTURA}', 'LayoutGap': '=2', 'LayoutMinWidth': '=0',
                                          'Width': f'=RoundDown((Parent.Width - 2 - ({por_linha} - 1) * 12) / {por_linha}, 0)'}, [
@@ -1318,7 +1318,9 @@ def ecra_disponibilidade():
     # com a altura antiga e a galeria tapava as pílulas (visto a 15/12 a 430 e 600 px). Num cabeçalho estreito vão as palavras curtas.
     curto = 'conDispResCabeca.Width < 460'
     resumo_chip = lambda n, texto, curto_txt, fundo_c, cor_c: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {curto}, {curto_txt}, {texto}))',
-                                                                 '=' + fundo_c, '=' + cor_c, FillPortions='=0')
+                                                                 '=' + fundo_c, '=' + cor_c, FillPortions='=0',
+                                                                 # num ecrã muito estreito (320) as três não cabiam: cada uma fica com no máximo um terço da fila
+                                                                 Width=f'=Min({PILULA[1:]}, RoundDown((Parent.Width - 2 * 8) / 3, 0))')
     periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
                ', "Ainda sem consulta")')
     cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(locVer, 52 + 8 + 28, 52)', 'LayoutGap': '=8'}, [

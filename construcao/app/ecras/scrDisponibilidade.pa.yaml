@@ -922,7 +922,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
-                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
+                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -943,7 +943,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
-                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
+                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -964,7 +964,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: galDispLista.AllItemsCount, m: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(galDispLista.AllItems As g, g.'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Em manutenção', !IsBlank(LookUp(colDispOcupacoes, recurso = g.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
-                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
+                                                Width: =Min(Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical

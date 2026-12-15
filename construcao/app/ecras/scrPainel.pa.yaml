@@ -557,7 +557,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
                               Height: |-
-                                =With({linhas: If(Self.Width >= 4 * 230 + 3 * 12 + 2, 1, Self.Width < 2 * 200 + 12 + 2, 4, 2)}, linhas * 128 + (linhas - 1) * 12) + 2
+                                =With({linhas: If(Self.Width >= 4 * 230 + 3 * 12 + 2, 1, Self.Width < 2 * 200 + 12 + 2, 4, 2)}, linhas * 130 + (linhas - 1) * 12) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
                               LayoutWrap: =true
@@ -573,7 +573,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =128
+                                    Height: =130
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
                                     LayoutMinWidth: =0
@@ -628,7 +628,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =128
+                                    Height: =130
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
                                     LayoutMinWidth: =0
@@ -683,7 +683,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =128
+                                    Height: =130
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
                                     LayoutMinWidth: =0
@@ -738,7 +738,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =128
+                                    Height: =130
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =2
                                     LayoutMinWidth: =0

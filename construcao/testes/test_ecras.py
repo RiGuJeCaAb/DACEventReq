@@ -549,13 +549,13 @@ def test_raios_dos_cartoes_sao_concentricos_com_o_que_tem_dentro():
 def test_cartoes_das_contagens_numa_fila_que_quebra_e_com_altura_para_a_legenda():
     # Duas filas aninhadas que trocavam de direção ficavam com alturas antigas no telemóvel (cartões em falta e um buraco)
     kpis = next(c for n, c in todos() if n == 'conPainelKpis')
-    assert kpis['Properties']['LayoutWrap'] == '=true'
+    assert kpis['Properties']['LayoutWrap'] == '=true' and kpis['Properties']['LayoutDirection'] == '=LayoutDirection.Horizontal'
     filhos = [list(f.items())[0] for f in kpis['Children']]
     assert [n for n, _ in filhos] == ['conPainelKpiPendentes', 'conPainelKpiAtivas', 'conPainelKpiBloqueadas', 'conPainelKpiSessao']
     for _, c in filhos:
         p = c['Properties']
         etiquetas = sum(int(list(e.values())[0]['Properties']['Height'][1:]) for e in c['Children'])
-        conteudo = etiquetas + 2 * (len(c['Children']) - 1) + int(p['PaddingTop'][1:]) + int(p['PaddingBottom'][1:])
+        conteudo = etiquetas + 2 * (len(c['Children']) - 1) + int(p['PaddingTop'][1:]) + int(p['PaddingBottom'][1:]) + 2 * int(p['BorderThickness'][1:])
         assert int(p['Height'][1:]) >= conteudo
         assert 'Parent.Width' in p['Width'] and p['FillPortions'] == '=0'
 
