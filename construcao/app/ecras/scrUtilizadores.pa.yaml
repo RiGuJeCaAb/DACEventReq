@@ -480,7 +480,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 560, 140, 92)
+                                    Height: =RoundUp(5 / Max(1, RoundDown((Self.Width + 8) / 112, 0)), 0) * 48 - 4
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true

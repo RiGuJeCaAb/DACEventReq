@@ -710,7 +710,8 @@ def ecra_utilizadores():
         'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
     }, [
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 560, 140, 92)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
+        # 5 separadores de 104 com 8 de intervalo: as filas contam-se pela largura (com 140 fixos sobrava uma fila vazia, visto a 15/12)
+        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=RoundUp(5 / Max(1, RoundDown((Self.Width + 8) / 112, 0)), 0) * 48 - 4', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
         entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar nome', DelayOutput='=true'),
         etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
         galeria,
