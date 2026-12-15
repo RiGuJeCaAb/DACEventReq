@@ -443,7 +443,7 @@ def test_pilulas_das_listas_tem_largura_pelo_texto():
     # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
     for nome, c in todos():
         if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome):
-            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + 32', nome
+            assert c['Properties']['Width'] == '=Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)', nome
             assert 'Self.Width' in c['Properties']['X'], nome
 
 
@@ -544,3 +544,26 @@ def test_raios_dos_cartoes_sao_concentricos_com_o_que_tem_dentro():
         bloco = texto[texto.index(f'- {nome}:'):]
         bloco = bloco[:bloco.index('\n', bloco.index('RadiusTopLeft'))]
         assert f'RadiusTopLeft: ={raio}' in bloco, (nome, raio)
+
+
+def test_cartoes_das_contagens_numa_fila_que_quebra_e_com_altura_para_a_legenda():
+    # Duas filas aninhadas que trocavam de direção ficavam com alturas antigas no telemóvel (cartões em falta e um buraco)
+    kpis = next(c for n, c in todos() if n == 'conPainelKpis')
+    assert kpis['Properties']['LayoutWrap'] == '=true' and kpis['Properties']['LayoutDirection'] == '=LayoutDirection.Horizontal'
+    filhos = [list(f.items())[0] for f in kpis['Children']]
+    assert [n for n, _ in filhos] == ['conPainelKpiPendentes', 'conPainelKpiAtivas', 'conPainelKpiBloqueadas', 'conPainelKpiSessao']
+    for _, c in filhos:
+        p = c['Properties']
+        etiquetas = sum(int(list(e.values())[0]['Properties']['Height'][1:]) for e in c['Children'])
+        conteudo = etiquetas + 2 * (len(c['Children']) - 1) + int(p['PaddingTop'][1:]) + int(p['PaddingBottom'][1:]) + 2 * int(p['BorderThickness'][1:])
+        assert int(p['Height'][1:]) >= conteudo
+        assert 'Parent.Width' in p['Width'] and p['FillPortions'] == '=0'
+
+
+def test_campos_da_disponibilidade_numa_fila_que_quebra_sem_proporcoes():
+    # Com LayoutDirection calculado e FillPortions, o Studio deixava os campos achatados em riscas ao colar e no telemóvel
+    campos = next(c for n, c in todos() if n == 'conDispCampos')
+    assert campos['Properties']['LayoutWrap'] == '=true' and 'LayoutDirection.Horizontal' in campos['Properties']['LayoutDirection']
+    for filho in campos['Children']:
+        (nome, c), = filho.items()
+        assert c['Properties']['FillPortions'] == '=0' and 'Parent.Width' in c['Properties']['Width'], nome

@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -392,6 +394,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -410,6 +413,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -632,6 +636,8 @@ Screens:
                                     AccessibleLabel: ="Contas"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Items: |-
                                       =If(gblSessao.perfil = "Gestor", Sort(
                                           Switch(
@@ -696,7 +702,7 @@ Screens:
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da conta')
-                                          Width: =Len(Self.Text) * 9 + 32
+                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recUtilGLinha:
