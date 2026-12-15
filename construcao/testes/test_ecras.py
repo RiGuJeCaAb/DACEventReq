@@ -611,3 +611,32 @@ def test_dados_das_fichas_quebram_linha_por_baixo_do_rotulo():
 def test_disponibilidade_so_mostra_os_livres():
     gal = next(c for n, c in todos() if n == 'galDispLista')
     assert "'Em manutenção'" in gal['Properties']['Items'] and 'IsBlank(LookUp(colDispOcupacoes' in gal['Properties']['Items']
+
+
+def test_titulo_que_estica_ao_lado_de_um_botao_pode_encolher():
+    # Numa fila, a etiqueta com FillPortions tem largura mínima 150 por omissão e empurra o botão do lado para fora do painel
+    # («Novo cliente» cortado com o telemóvel deitado, confirmado no Studio a 15/12)
+    vistos = 0
+    for nome, c in todos():
+        # Só as filas dentro dos painéis (os cabeçalhos do ecrã ocupam a largura toda e não cortam)
+        if not (isinstance(nome, str) and nome.endswith('ListaTopo')):
+            continue
+        filhos = [list(f.items())[0] for f in c.get('Children', [])]
+        if not any(f.get('Control', '').startswith('Classic/Button') or f.get('Control', '').startswith('Button') for _, f in filhos):
+            continue
+        for n, f in filhos:
+            fp = f.get('Properties', {})
+            if 'Label' in f.get('Control', '') and fp.get('FillPortions', '=0') != '=0':
+                vistos += 1
+                assert fp.get('LayoutMinWidth') == '=0', n
+    assert vistos >= 3
+
+
+def test_titulos_dos_detalhes_crescem_com_as_linhas():
+    # «Escolhe uma reserva na lista» parte em duas linhas com o telemóvel deitado: altura fixa de 32 cortava a de cima
+    vistos = set()
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'lbl\w+DetTitulo$', nome):
+            vistos.add(nome)
+            assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height'], nome
+    assert {'lblResDetTitulo', 'lblPedDetTitulo', 'lblCliDetTitulo', 'lblRecursoDetTitulo'} <= vistos

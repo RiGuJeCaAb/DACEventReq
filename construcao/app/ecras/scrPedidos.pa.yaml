@@ -671,9 +671,10 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =32
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamSeccao
                                           Text: =If(IsBlank(locPed), "Escolhe um pedido na lista", locPed.'Número')
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblPedDetSub:
                                         Control: Label@2.5.1
                                         Properties:

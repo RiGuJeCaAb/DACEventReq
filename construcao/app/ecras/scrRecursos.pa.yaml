@@ -502,6 +502,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
                                                 Height: =32
+                                                LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Recursos"
                                           - btnRecursoNovo:

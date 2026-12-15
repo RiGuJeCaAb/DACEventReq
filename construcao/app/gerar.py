@@ -1075,7 +1075,7 @@ def ecra_recursos():
             [('Todos', 'Todos', 84), ('Salas', 'Salas', 84), ('Equip', 'Equipamentos', 136), ('Consum', 'Consumíveis', 124)]]
     lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
         caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
         caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 452, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
@@ -1156,7 +1156,7 @@ def ecra_clientes():
     seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false', depois=limpar) for t in ['Todos', 'Internos', 'Externos']]
     lista_painel = painel_branco('conCliLista', {'LayoutGap': '=12'}, [
         caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
         etiqueta('lblCliAjuda', '="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."',
@@ -1517,7 +1517,7 @@ def ecra_reservas():
             [('PorValidar', 'Por validar', 120), ('Confirmadas', 'Confirmadas', 130), ('Todas', 'Todas', 90)]]
     lista_painel = painel_branco('conResLista', {'LayoutGap': '=12'}, [
         caixa('conResListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
         ], 'Horizontal'),
         caixa('conResSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 356, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
@@ -1643,7 +1643,7 @@ def ecra_reservas():
         ], 'Horizontal'),
     ]
     detalhe = painel_branco('conResDetalhe', {'altura': 900, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        etiqueta('lblResDetTitulo', "=If(locNovo, \"Nova reserva\", IsBlank(locRes), \"Escolhe uma reserva na lista\", locRes.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblResDetTitulo', "=If(locNovo, \"Nova reserva\", IsBlank(locRes), \"Escolhe uma reserva na lista\", locRes.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblResDetSub', '=If(locNovo, "Fica Por validar até o Gestor a confirmar. Todos os recursos ficam com o mesmo dia e as mesmas horas.", IsBlank(locRes), "Escolhe uma reserva para ver os recursos e decidir, ou carrega em Nova reserva.", "")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=locNovo || IsBlank(locRes)'),
     ] + ver_filhos + novo_filhos)
@@ -1675,7 +1675,7 @@ def ecra_pedidos():
     ])
     ver = '!IsBlank(locPed)'
     detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada: vê o motivo em baixo.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + detalhe_reserva(p, 'locPed', ver, False) + [

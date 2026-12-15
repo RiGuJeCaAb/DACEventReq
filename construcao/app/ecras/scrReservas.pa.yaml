@@ -502,6 +502,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
                                                 Height: =32
+                                                LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Reservas"
                                           - btnResNova:
@@ -751,9 +752,10 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =32
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamSeccao
                                           Text: =If(locNovo, "Nova reserva", IsBlank(locRes), "Escolhe uma reserva na lista", locRes.'Número')
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblResDetSub:
                                         Control: Label@2.5.1
                                         Properties:
