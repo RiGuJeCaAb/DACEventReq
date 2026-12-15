@@ -44,6 +44,18 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
     if (u.includes('workflows?')) return json({ value: [] });
+    // 06: os clientes e recursos do 05 já existem. A Sala Douro está em manutenção (como no ambiente) e a reserva E-05 já existe.
+    if (estado.fase06 && u.startsWith('gev_clientes?')) {
+      const nif = u.match(/gev_nif eq '([^']+)'/)[1];
+      return json({ value: [{ gev_clienteid: guid(2000 + NIFS06.indexOf(nif)), gev_nome: 'Cliente ' + nif }] });
+    }
+    if (estado.fase06 && u.startsWith('gev_recursos?')) {
+      const nome = u.match(/gev_nome eq '((?:[^']|'')+)'/)[1].replace(/''/g, "'");
+      const r = RECURSOS06[nome];
+      if (!r) return json({ value: [] });
+      return json({ value: [{ gev_recursoid: guid(3000 + Object.keys(RECURSOS06).indexOf(nome)), gev_nome: nome, gev_tipo: 727270000 + r[0], gev_estado: 727270000 + r[1], gev_precohora: r[2] }] });
+    }
+    if (estado.fase06 && u.startsWith('gev_reservas?')) return json({ value: u.includes("'Exemplo E-05 '") ? [{ gev_reservaid: guid(4999) }] : [] });
     // 05: clientes e recursos de exemplo. Já existiam SL-0003 (e códigos fora da regra), CN-0002 e, numa segunda página, CN-0007.
     if (u.startsWith('gev_clientes?') || u.startsWith('gev_recursos?')) {
       if (u.includes("startswith(gev_codigo,'SL-')")) return json({ value: [{ gev_codigo: 'SL-0003' }, { gev_codigo: 'SL-X' }, { gev_codigo: 'SL-12a' }] });
@@ -78,10 +90,23 @@ function responder(metodo, url, corpo) {
     estado.corrida = 'criado';
     return json({ error: { code: '0x80060892', message: 'A record with matching key values already exists.' } }, 412);
   }
+  if (metodo === 'POST' && u === 'gev_reservas') return json({ gev_reservaid: guid(5000 + contador++), gev_numero: 'R-' + String(contador).padStart(4, '0') });
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
 }
+// 06: [tipo, estado, preço/hora] dos recursos do 05, com a Sala Douro em manutenção (como no ambiente do Ricardo)
+const NIFS06 = ['INT-MARKETING', 'INT-RH', 'INT-FINANCEIRA', 'INT-COMERCIAL', '509812376', '513274650', '507643186', '518930246', '504127969', '515682039', '506398714', '512745307'];
+const RECURSOS06 = {
+  'Auditório Principal': [0, 0, 85], 'Sala Atlântico': [0, 0, 35], 'Sala Douro': [0, 1, 25.5], 'Sala Tejo': [0, 0, 20], 'Sala Mondego': [0, 0, 18],
+  'Sala Minho': [0, 0, 15], 'Sala Sado': [0, 0, 12], 'Sala Guadiana': [0, 0, 10], 'Sala de Formação 1': [0, 1, 22], 'Estúdio de Gravação': [0, 0, 45],
+  'Projetor laser 6000 lm': [1, 0, 30], 'Ecrã de projeção 3 m': [1, 0, 8], 'Sistema de som 2 kW': [1, 0, 40], 'Kit de 4 microfones sem fios': [1, 0, 15],
+  'Câmara de vídeo 4K': [1, 0, 35], 'Portátil de apresentação': [1, 0, 10], 'Videowall 2x2': [1, 1, 60], 'Kit de tradução simultânea': [1, 0, 50],
+  'Kit de iluminação de palco': [1, 0, 25], 'Kit de videoconferência': [1, 0, 12],
+  'Garrafas de água 33 cl': [2, 0, null], 'Blocos de notas A5': [2, 0, null], 'Canetas com logótipo': [2, 0, null], 'Crachás em PVC': [2, 0, null],
+  'Cordões para crachá': [2, 0, null], 'Pilhas AA': [2, 0, null], 'Marcadores para flipchart': [2, 0, null], 'Blocos de flipchart': [2, 0, null],
+  'Copos reutilizáveis': [2, 0, null], 'Fita adesiva de sinalização': [2, 0, null],
+};
 const estado = {};
 globalThis.fetch = async (url, o = {}) => {
   const u = String(url).replace(/^.*?\/api\/data\/v9\.2\//, '');
@@ -225,6 +250,45 @@ for (const p of rec5) {
 assert.ok(r5.log.includes('recurso já existe: Sala Tejo'));
 assert.ok(r5.log.includes('cliente já existe: Recursos Humanos'), 'o INT-RH continua na lista, só não se repete');
 assert.ok(r5.log.includes('cliente Aurora Eventos, Lda.: já existe (criado entretanto)'), r5.log.join('\n'));
+
+// 06 · reservas de exemplo
+estado.fase06 = true;
+const antes6 = pedidos.length;
+const r6 = await correr('06_reservas_exemplo.js');
+estado.fase06 = false;
+const p6 = pedidos.slice(antes6).filter((p) => p.metodo === 'POST');
+const res6 = p6.filter((p) => p.url === 'gev_reservas').map((p) => p.corpo);
+const lin6 = p6.filter((p) => p.url === 'gev_linhareservas').map((p) => p.corpo);
+assert.equal(res6.length, 47, 'a E-05 já existia e não se repete');
+assert.ok(r6.log.some((l) => l.startsWith('reserva já existe: Exemplo E-05')), r6.log.join('\n'));
+assert.ok(r6.log.includes('recurso não disponível (fica de fora): Sala Douro'));
+const porCliente = {};
+for (const r of res6) porCliente[r['gev_Cliente@odata.bind']] = (porCliente[r['gev_Cliente@odata.bind']] || 0) + 1;
+assert.equal(Object.keys(porCliente).length, 12, 'todos os clientes têm reservas');
+assert.ok(Object.values(porCliente).every((x) => x >= 3 && x <= 4), '3 a 4 por cliente');
+const est6 = new Set(res6.map((r) => r.gev_estado));
+assert.equal(est6.size, 7, 'todos os estados da reserva aparecem');
+for (const r of res6) {
+  assert.ok(new Date(r.gev_inicio) < new Date(r.gev_fim));
+  assert.equal(!!r.gev_motivorejeicao, r.gev_estado === 727270005, 'motivo só nas rejeitadas');
+  assert.match(r.gev_observacoes, /^Exemplo E-\d{2} · /);
+}
+// Nenhum par de reservas se sobrepõe no tempo (logo, nenhum recurso fica com duas reservas ativas ao mesmo tempo)
+const tempos = res6.map((r) => [Date.parse(r.gev_inicio), Date.parse(r.gev_fim)]).sort((a, b) => a[0] - b[0]);
+for (let i = 1; i < tempos.length; i++) assert.ok(tempos[i][0] >= tempos[i - 1][1], 'horários sobrepostos');
+// Linhas: só recursos disponíveis, com o intervalo da reserva, e valor estimado = horas × preço das salas e equipamentos
+const fora = ['Sala Douro', 'Sala de Formação 1', 'Videowall 2x2'].map((n) => `/gev_recursos(${guid(3000 + Object.keys(RECURSOS06).indexOf(n))})`);
+assert.ok(lin6.every((l) => !fora.includes(l['gev_Recurso@odata.bind'])), 'nenhuma linha com recursos em manutenção');
+assert.ok(lin6.length >= res6.length * 2 - 12);
+for (const l of lin6) {
+  assert.ok(Number.isInteger(l.gev_quantidade) && l.gev_quantidade >= 1);
+  assert.match(l['gev_Reserva@odata.bind'], /^\/gev_reservas\(/);
+}
+assert.ok(res6.every((r) => typeof r.gev_valorestimado === 'number' && r.gev_valorestimado > 0));
+assert.ok(res6.some((r) => r.gev_tipopedido === 727270001), 'há requisições só de equipamento');
+const tiposPorCliente = {};
+for (const r of res6) (tiposPorCliente[r['gev_Cliente@odata.bind']] ??= new Set()).add(r.gev_tipopedido);
+assert.ok(Object.values(tiposPorCliente).every((t) => t.size === 2), 'cada cliente tem reservas de sala e requisições de equipamento');
 
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');

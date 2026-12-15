@@ -295,3 +295,23 @@ rejeição, muda em Clientes o e-mail de um deles para um teu, de teste.
 
 O script não cria contas da app. Para testar como Cliente, regista uma conta nova na app, e depois o Gestor aprova-a em
 Utilizadores com o perfil Cliente e associa-a a um destes clientes.
+
+# Reservas de exemplo (`06_reservas_exemplo.js`)
+
+Corre na consola, depois do 05. Cria 4 reservas para cada um dos 12 clientes (48 ao todo), com datas contadas a partir do dia
+em que corres o script, em dias úteis, das 09:00 às 13:00 ou das 14:00 às 18:00:
+
+- duas no passado, Concluída, Faturada, Cancelada ou Rejeitada (com motivo);
+- duas a partir de hoje: as duas de hoje ficam Em uso, as outras Confirmada, Por validar, Rejeitada ou Cancelada.
+
+Cada cliente tem reservas só de sala, de sala com equipamento e consumíveis, de sala com consumíveis e requisições só de
+equipamento. Só entram recursos no estado Disponível: os que estão em manutenção no teu ambiente ficam de fora e o registo
+do script diz quais. O valor estimado segue a regra do fluxo (horas × preço/hora das salas e dos equipamentos). Nos
+equipamentos das reservas Em uso fica a hora de saída, e nas Concluídas e Faturadas também a devolução, em bom estado.
+
+Cada reserva tem um horário só seu, por isso as reservas ativas nunca se sobrepõem umas às outras. Para testar um conflito,
+cria na app uma reserva por cima de uma Confirmada destas, com o mesmo recurso.
+
+Correr outra vez não duplica nada, mesmo noutro dia: cada reserva leva nas observações a marca «Exemplo E-01» a «Exemplo
+E-48». Para recomeçar, apaga as reservas com essa marca. O script não cria contas, por isso «Registada por» e «Validada
+por» ficam vazios.
