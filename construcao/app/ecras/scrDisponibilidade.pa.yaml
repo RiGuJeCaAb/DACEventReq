@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -392,6 +394,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -410,6 +413,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -900,6 +904,7 @@ Screens:
                                                 FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
+                                                LayoutMinWidth: =0
                                                 RadiusBottomLeft: =14
                                                 RadiusBottomRight: =14
                                                 RadiusTopLeft: =14
@@ -920,6 +925,7 @@ Screens:
                                                 FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
+                                                LayoutMinWidth: =0
                                                 RadiusBottomLeft: =14
                                                 RadiusBottomRight: =14
                                                 RadiusTopLeft: =14
@@ -940,6 +946,7 @@ Screens:
                                                 FillPortions: =If(conDispResCabeca.Width < 620, 1, 0)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
+                                                LayoutMinWidth: =0
                                                 RadiusBottomLeft: =14
                                                 RadiusBottomRight: =14
                                                 RadiusTopLeft: =14
@@ -955,6 +962,8 @@ Screens:
                                     AccessibleLabel: ="Disponibilidade dos recursos"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount)), 0) * 132)
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
@@ -1061,6 +1070,7 @@ Screens:
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evSuperficie, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =14
                                           RadiusBottomRight: =14
                                           RadiusTopLeft: =14
@@ -1069,7 +1079,7 @@ Screens:
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, "—", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção", IsBlank(o), "Livre", "Ocupado"))
                                           Visible: =Parent.TemplateWidth >= 460
-                                          Width: =Len(Self.Text) * 9 + 32
+                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           X: =Parent.TemplateWidth - 8 - 16 - Self.Width
                                           Y: =24
                                     - recDispGLinha:

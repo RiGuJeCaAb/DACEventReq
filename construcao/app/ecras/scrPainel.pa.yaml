@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -382,6 +384,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -400,6 +403,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -552,251 +556,233 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width >= 4 * 230 + 3 * 12 + 2, 124, Self.Width < 2 * 200 + 12 + 2, 4 * 124 + 3 * 12, 2 * 124 + 12) + 2
-                              LayoutDirection: =If(Self.Width >= 4 * 230 + 3 * 12 + 2, LayoutDirection.Horizontal, LayoutDirection.Vertical)
+                              Height: |-
+                                =With({linhas: If(Self.Width >= 4 * 230 + 3 * 12 + 2, 1, Self.Width < 2 * 200 + 12 + 2, 4, 2)}, linhas * 128 + (linhas - 1) * 12) + 2
+                              LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
+                              LayoutWrap: =true
                               PaddingRight: =2
                             Children:
-                              - conPainelKpisA:
+                              - conPainelKpiPendentes:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
                                     DropShadow: =DropShadow.None
-                                    FillPortions: =If(conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2, 1, 0)
-                                    Height: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 2 * 124 + 12, 124)
-                                    LayoutDirection: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
-                                    LayoutGap: =12
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =128
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
                                     LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =RoundDown((Parent.Width - 2 - (If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2) - 1) * 12) / If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2), 0)
                                   Children:
-                                    - conPainelKpiPendentes:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
+                                    - lblPainelKpiPendentesRot:
+                                        Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evLinha
-                                          BorderThickness: =1
-                                          DropShadow: =DropShadow.None
-                                          Fill: =Color.White
-                                          FillPortions: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 0, 1)
-                                          Height: =124
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                          LayoutMinWidth: =0
-                                          PaddingBottom: =18
-                                          PaddingLeft: =18
-                                          PaddingRight: =18
-                                          PaddingTop: =18
-                                          RadiusBottomLeft: =28
-                                          RadiusBottomRight: =28
-                                          RadiusTopLeft: =28
-                                          RadiusTopRight: =28
-                                        Children:
-                                          - lblPainelKpiPendentesRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =22
-                                                Size: =13
-                                                Text: =If(gblSessao.perfil = "Gestor", "Contas por aprovar", "O teu perfil")
-                                                Wrap: =false
-                                          - lblPainelKpiPendentesValor:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =If(gblSessao.perfil = "Gestor" && locPendentes > 0, evTerraTexto, evTexto)
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Bold
-                                                Height: =46
-                                                Size: =If(gblSessao.perfil = "Gestor" || "Pendentes" = "Sessao", 32, 24)
-                                                Text: =If(gblSessao.perfil = "Gestor", Text(locPendentes), gblSessao.perfil)
-                                                Wrap: =false
-                                          - lblPainelKpiPendentesLeg:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: =If(gblSessao.perfil = "Gestor", "À tua espera", "Definido pelo Gestor")
-                                                Wrap: =false
-                                    - conPainelKpiAtivas:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =13
+                                          Text: =If(gblSessao.perfil = "Gestor", "Contas por aprovar", "O teu perfil")
+                                          Wrap: =false
+                                    - lblPainelKpiPendentesValor:
+                                        Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evLinha
-                                          BorderThickness: =1
-                                          DropShadow: =DropShadow.None
-                                          Fill: =Color.White
-                                          FillPortions: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 0, 1)
-                                          Height: =124
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                          LayoutMinWidth: =0
-                                          PaddingBottom: =18
-                                          PaddingLeft: =18
-                                          PaddingRight: =18
-                                          PaddingTop: =18
-                                          RadiusBottomLeft: =28
-                                          RadiusBottomRight: =28
-                                          RadiusTopLeft: =28
-                                          RadiusTopRight: =28
-                                        Children:
-                                          - lblPainelKpiAtivasRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =22
-                                                Size: =13
-                                                Text: =If(gblSessao.perfil = "Gestor", "Contas ativas", "Áreas do teu perfil")
-                                                Wrap: =false
-                                          - lblPainelKpiAtivasValor:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Bold
-                                                Height: =46
-                                                Size: =If(gblSessao.perfil = "Gestor" || "Ativas" = "Sessao", 32, 24)
-                                                Text: =If(gblSessao.perfil = "Gestor", Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))
-                                                Wrap: =false
-                                          - lblPainelKpiAtivasLeg:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: =If(gblSessao.perfil = "Gestor", "Com acesso à app", "Na lista em baixo")
-                                                Wrap: =false
-                              - conPainelKpisB:
+                                          Color: =If(gblSessao.perfil = "Gestor" && locPendentes > 0, evTerraTexto, evTexto)
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Pendentes" = "Sessao", 32, 24)
+                                          Text: =If(gblSessao.perfil = "Gestor", Text(locPendentes), gblSessao.perfil)
+                                          Wrap: =false
+                                    - lblPainelKpiPendentesLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: =If(gblSessao.perfil = "Gestor", "À tua espera", "Definido pelo Gestor")
+                                          Wrap: =false
+                              - conPainelKpiAtivas:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
                                     DropShadow: =DropShadow.None
-                                    FillPortions: =If(conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2, 1, 0)
-                                    Height: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 2 * 124 + 12, 124)
-                                    LayoutDirection: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
-                                    LayoutGap: =12
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =128
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
                                     LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =RoundDown((Parent.Width - 2 - (If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2) - 1) * 12) / If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2), 0)
                                   Children:
-                                    - conPainelKpiBloqueadas:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
+                                    - lblPainelKpiAtivasRot:
+                                        Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evLinha
-                                          BorderThickness: =1
-                                          DropShadow: =DropShadow.None
-                                          Fill: =Color.White
-                                          FillPortions: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 0, 1)
-                                          Height: =124
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                          LayoutMinWidth: =0
-                                          PaddingBottom: =18
-                                          PaddingLeft: =18
-                                          PaddingRight: =18
-                                          PaddingTop: =18
-                                          RadiusBottomLeft: =28
-                                          RadiusBottomRight: =28
-                                          RadiusTopLeft: =28
-                                          RadiusTopRight: =28
-                                        Children:
-                                          - lblPainelKpiBloqueadasRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =22
-                                                Size: =13
-                                                Text: =If(gblSessao.perfil = "Gestor", "Contas bloqueadas", "Já disponíveis")
-                                                Wrap: =false
-                                          - lblPainelKpiBloqueadasValor:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =If(gblSessao.perfil = "Gestor" && locBloqueadas > 0, evFogoTexto, evTexto)
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Bold
-                                                Height: =46
-                                                Size: =If(gblSessao.perfil = "Gestor" || "Bloqueadas" = "Sessao", 32, 24)
-                                                Text: =If(gblSessao.perfil = "Gestor", Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))
-                                                Wrap: =false
-                                          - lblPainelKpiBloqueadasLeg:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Outras em breve")
-                                                Wrap: =false
-                                    - conPainelKpiSessao:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =13
+                                          Text: =If(gblSessao.perfil = "Gestor", "Contas ativas", "Áreas do teu perfil")
+                                          Wrap: =false
+                                    - lblPainelKpiAtivasValor:
+                                        Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evLinha
-                                          BorderThickness: =1
-                                          DropShadow: =DropShadow.None
-                                          Fill: =Color.White
-                                          FillPortions: =If(conPainelKpis.Width < 2 * 200 + 12 + 2, 0, 1)
-                                          Height: =124
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                          LayoutMinWidth: =0
-                                          PaddingBottom: =18
-                                          PaddingLeft: =18
-                                          PaddingRight: =18
-                                          PaddingTop: =18
-                                          RadiusBottomLeft: =28
-                                          RadiusBottomRight: =28
-                                          RadiusTopLeft: =28
-                                          RadiusTopRight: =28
-                                        Children:
-                                          - lblPainelKpiSessaoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =22
-                                                Size: =13
-                                                Text: ="Sessão válida até"
-                                                Wrap: =false
-                                          - lblPainelKpiSessaoValor:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Bold
-                                                Height: =46
-                                                Size: =If(gblSessao.perfil = "Gestor" || "Sessao" = "Sessao", 32, 24)
-                                                Text: =Text(gblSessao.expira, "hh:mm")
-                                                Wrap: =false
-                                          - lblPainelKpiSessaoLeg:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Depois, entra de novo"
-                                                Wrap: =false
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Ativas" = "Sessao", 32, 24)
+                                          Text: =If(gblSessao.perfil = "Gestor", Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))
+                                          Wrap: =false
+                                    - lblPainelKpiAtivasLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: =If(gblSessao.perfil = "Gestor", "Com acesso à app", "Na lista em baixo")
+                                          Wrap: =false
+                              - conPainelKpiBloqueadas:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =128
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =RoundDown((Parent.Width - 2 - (If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2) - 1) * 12) / If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2), 0)
+                                  Children:
+                                    - lblPainelKpiBloqueadasRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =13
+                                          Text: =If(gblSessao.perfil = "Gestor", "Contas bloqueadas", "Já disponíveis")
+                                          Wrap: =false
+                                    - lblPainelKpiBloqueadasValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =If(gblSessao.perfil = "Gestor" && locBloqueadas > 0, evFogoTexto, evTexto)
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Bloqueadas" = "Sessao", 32, 24)
+                                          Text: =If(gblSessao.perfil = "Gestor", Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))
+                                          Wrap: =false
+                                    - lblPainelKpiBloqueadasLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Outras em breve")
+                                          Wrap: =false
+                              - conPainelKpiSessao:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =128
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =RoundDown((Parent.Width - 2 - (If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2) - 1) * 12) / If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2), 0)
+                                  Children:
+                                    - lblPainelKpiSessaoRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =13
+                                          Text: ="Sessão válida até"
+                                          Wrap: =false
+                                    - lblPainelKpiSessaoValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(gblSessao.perfil = "Gestor" || "Sessao" = "Sessao", 32, 24)
+                                          Text: =Text(gblSessao.expira, "hh:mm")
+                                          Wrap: =false
+                                    - lblPainelKpiSessaoLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: ="Depois, entra de novo"
+                                          Wrap: =false
                         - conPainelAreasTitulo:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -835,6 +821,8 @@ Screens:
                               AccessibleLabel: ="Áreas da app"
                               AlignInContainer: =AlignInContainer.Stretch
                               FillPortions: =0
+                              FocusedBorderColor: =evVerde
+                              FocusedBorderThickness: =1
                               Height: =RoundUp(galPainelMosaicos.AllItemsCount / Max(1, Min(3, RoundDown(Self.Width / 300, 0))), 0) * (230 + 8) + 8
                               Items: |-
                                 =Sort(Filter(
@@ -918,6 +906,7 @@ Screens:
                                     Fill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
+                                    LayoutMinWidth: =0
                                     RadiusBottomLeft: =14
                                     RadiusBottomRight: =14
                                     RadiusTopLeft: =14

@@ -134,6 +134,9 @@ def ctl(nome, controlo, props, filhos=None, variante=None):
     corpo = {'Control': controlo}
     if variante:
         corpo['Variant'] = variante
+    if controlo.startswith('Gallery'):
+        # o foco por omissão é um contorno azul-escuro grosso que aparece ao tocar na lista: fica verde e fino, mas visível
+        props = dict(sorted({'FocusedBorderColor': '=evVerde', 'FocusedBorderThickness': '=1', **props}.items()))
     corpo['Properties'] = props
     if filhos:
         corpo['Children'] = filhos
@@ -478,14 +481,16 @@ def cabecalho(s, nome_ecra, titulo, voltar=None):
 
 # Largura das pílulas pelo texto: 9 px por caráter no tamanho evTamMeta em seminegrito, mais 16 de margem de cada lado
 # (confirmado no Studio a 15/12: «Em manutenção» cabe numa linha e «Inativo» deixa de ocupar o espaço de 150 px).
-PILULA = '=Len(Self.Text) * 9 + 32'
+KPI_ALTURA = 128
+# No telemóvel a letra das pílulas desce para 11 e 9 px por carácter deixavam «Externo» largo de mais (visto no iPhone a 15/12)
+PILULA = '=Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
 
 
 def chip(nome, texto, fundo, cor, largura=PILULA, **o):
     """Etiqueta em forma de pílula (botão só de leitura, porque o Rectangle clássico não tem cantos redondos)."""
-    p = {'BorderThickness': '=0', 'Color': cor, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo,
+    p = {'BorderThickness': '=0', 'Color': cor, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'LayoutMinWidth': '=0',
          'FontWeight': '=FontWeight.Semibold', 'Height': '=28', 'RadiusBottomLeft': '=14', 'RadiusBottomRight': '=14', 'RadiusTopLeft': '=14', 'RadiusTopRight': '=14',
          'Size': '=evTamMeta', 'Text': texto, 'Width': largura}
     p.update(o)
@@ -641,7 +646,10 @@ def ecra_painel():
          f'If({gestor}, "Sem acesso à app", "Outras em breve")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
         ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois, entra de novo"', 'evTexto'),
     ]
-    cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({um}, 0, 1)', 'Height': '=124', 'LayoutGap': '=2', 'LayoutMinWidth': '=0'}, [
+    # Altura do cartão: 22 + 46 + 20 das etiquetas, 2 × 2 de espaço e 2 × 18 de margem (com 124 a legenda ficava cortada)
+    por_linha = 'If(Parent.Width >= 4 * 230 + 3 * 12 + 2, 4, Parent.Width < 2 * 200 + 12 + 2, 1, 2)'
+    cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': f'={KPI_ALTURA}', 'LayoutGap': '=2', 'LayoutMinWidth': '=0',
+                                         'Width': f'=RoundDown((Parent.Width - 2 - ({por_linha} - 1) * 12) / {por_linha}, 0)'}, [
         etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13', Wrap='=false'),
         # O perfil («Funcionário») é texto e não cabe a 32 num cartão estreito
         etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size=f'=If({gestor} || "{n}" = "Sessao", 32, 24)', Wrap='=false'),
@@ -699,11 +707,11 @@ def ecra_painel():
                 botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
             ], 'Horizontal'),
         ], 'Horizontal'),
-        caixa('conPainelKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({quatro.replace("conPainelKpis.", "Self.")}, 124, {um.replace("conPainelKpis.", "Self.")}, 4 * 124 + 3 * 12, 2 * 124 + 12) + 2',
-                                'LayoutDirection': f'=If({quatro.replace("conPainelKpis.", "Self.")}, LayoutDirection.Horizontal, LayoutDirection.Vertical)', 'LayoutGap': '=12', 'PaddingRight': '=2'}, [
-            caixa(f'conPainelKpis{fila}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': f'=If({quatro}, 1, 0)', 'Height': f'=If({um}, 2 * 124 + 12, 124)',
-                                         'LayoutDirection': f'=If({um}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12', 'LayoutMinWidth': '=0'}, par, 'Horizontal')
-            for fila, par in (('A', cartoes[:2]), ('B', cartoes[2:]))], 'Horizontal'),
+        # Uma só fila que quebra (4, 2 ou 1 cartões por linha, com largura calculada). As duas filas aninhadas que trocavam de
+        # direção ficavam com alturas antigas no telemóvel (cartões em falta e um buraco entre eles, visto a 15/12 a 430 px).
+        caixa('conPainelKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+                                'Height': f'=With({{linhas: If({quatro.replace("conPainelKpis.", "Self.")}, 1, {um.replace("conPainelKpis.", "Self.")}, 4, 2)}}, linhas * {KPI_ALTURA} + (linhas - 1) * 12) + 2',
+                                'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, cartoes, 'Horizontal'),
         caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=28 + lblPainelAreasSub.Height', 'LayoutGap': '=0'}, [
             etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
             etiqueta('lblPainelAreasSub', '="As marcadas «Em breve» chegam nas próximas versões."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),

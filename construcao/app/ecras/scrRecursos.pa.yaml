@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -392,6 +394,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -410,6 +413,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -648,6 +652,8 @@ Screens:
                                     AccessibleLabel: ="Recursos"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(
                                           Switch(
@@ -705,13 +711,14 @@ Screens:
                                           Fill: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), evTerraFundo, Switch(ThisItem.'Estado do recurso', 'Estado do recurso (Recursos)'.'Disponível', evVerdeFundo, 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, evSuperficie))
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =14
                                           RadiusBottomRight: =14
                                           RadiusTopLeft: =14
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), "Stock baixo", Text(ThisItem.'Estado do recurso'))
-                                          Width: =Len(Self.Text) * 9 + 32
+                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recRecursoGLinha:

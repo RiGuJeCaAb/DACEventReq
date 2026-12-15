@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -392,6 +394,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -410,6 +413,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -625,6 +629,8 @@ Screens:
                                     AccessibleLabel: ="Reservas"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Items: |-
                                       =If(gblSessao.perfil in ["Funcionário", "Gestor"], Switch(
                                           locFiltro,
@@ -678,13 +684,14 @@ Screens:
                                           Fill: =Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie)
                                           FontWeight: =FontWeight.Semibold
                                           Height: =28
+                                          LayoutMinWidth: =0
                                           RadiusBottomLeft: =14
                                           RadiusBottomRight: =14
                                           RadiusTopLeft: =14
                                           RadiusTopRight: =14
                                           Size: =evTamMeta
                                           Text: =Text(ThisItem.'Estado da reserva')
-                                          Width: =Len(Self.Text) * 9 + 32
+                                          Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                           X: =Parent.TemplateWidth - 16 - Self.Width
                                           Y: =22
                                     - recResGLinha:
@@ -1081,6 +1088,8 @@ Screens:
                                     AccessibleLabel: ="Recursos da reserva"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Height: =Max(1, galResLinhas.AllItemsCount) * 52
                                     Items: |-
                                       =With({g: locRes.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
@@ -1692,6 +1701,8 @@ Screens:
                                     AccessibleLabel: ="Recursos da reserva nova"
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =1
                                     Height: =CountRows(colResLinhas) * 52
                                     Items: =colResLinhas
                                     ShowScrollbar: =false

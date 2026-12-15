@@ -108,6 +108,8 @@ Screens:
                         AccessibleLabel: ="Áreas da app"
                         AlignInContainer: =AlignInContainer.Stretch
                         FillPortions: =1
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
                         Items: |-
                           =Filter(
                               Table(
@@ -392,6 +394,7 @@ Screens:
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -410,6 +413,7 @@ Screens:
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
+                              LayoutMinWidth: =0
                               RadiusBottomLeft: =14
                               RadiusBottomRight: =14
                               RadiusTopLeft: =14
@@ -574,13 +578,14 @@ Screens:
                                                 Fill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
+                                                LayoutMinWidth: =0
                                                 RadiusBottomLeft: =14
                                                 RadiusBottomRight: =14
                                                 RadiusTopLeft: =14
                                                 RadiusTopRight: =14
                                                 Size: =evTamMeta
                                                 Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
-                                                Width: =Len(Self.Text) * 9 + 32
+                                                Width: =Len(Self.Text) * If(App.Width <= 600, 7, 9) + If(App.Width <= 600, 24, 32)
                                     - conContaSep1:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
