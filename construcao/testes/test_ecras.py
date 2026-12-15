@@ -558,3 +558,12 @@ def test_cartoes_das_contagens_numa_fila_que_quebra_e_com_altura_para_a_legenda(
         conteudo = etiquetas + 2 * (len(c['Children']) - 1) + int(p['PaddingTop'][1:]) + int(p['PaddingBottom'][1:])
         assert int(p['Height'][1:]) >= conteudo
         assert 'Parent.Width' in p['Width'] and p['FillPortions'] == '=0'
+
+
+def test_campos_da_disponibilidade_numa_fila_que_quebra_sem_proporcoes():
+    # Com LayoutDirection calculado e FillPortions, o Studio deixava os campos achatados em riscas ao colar e no telemóvel
+    campos = next(c for n, c in todos() if n == 'conDispCampos')
+    assert campos['Properties']['LayoutWrap'] == '=true' and 'LayoutDirection.Horizontal' in campos['Properties']['LayoutDirection']
+    for filho in campos['Children']:
+        (nome, c), = filho.items()
+        assert c['Properties']['FillPortions'] == '=0' and 'Parent.Width' in c['Properties']['Width'], nome

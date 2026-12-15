@@ -1275,14 +1275,22 @@ def ecra_disponibilidade():
     # num contentor vertical valeriam para a altura.
     precisa = 'If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)'
     estreito = f'({pequeno} || conDispFiltros.Width - 36 < {precisa})'
-    medida = {n: {'FillPortions': f'=If({estreito}, 0, {p})', 'LayoutMinWidth': f'=If({estreito}, 0, {m})', **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
+    # Larguras calculadas (mínimo + parte da sobra pelas proporções), sem FillPortions: a linha de campos é uma fila que quebra e
+    # nunca troca de direção. Com LayoutDirection calculado, ao colar e no telemóvel o Studio deixava os campos achatados em riscas
+    # (visto a 15/12 no iPhone e no Studio a 600 px). Empilhados, cada campo ocupa a linha toda.
+    equip = 'locTipo = "Equipamentos"'
+    soma_min = f'If({equip}, 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)'
+    soma_p = f'If({equip}, 10, 12)'
+    gaps = f'If({equip}, 3, 4) * 12'
+    largura = lambda p, m: f'=If({estreito}, Parent.Width, {m} + RoundDown((Parent.Width - {gaps} - {soma_min}) * {p} / {soma_p}, 0))'
+    medida = {n: {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0', 'Width': largura(p, m), **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
         etiqueta(f'lblDisp{n}Rot', f'="{r}"', FontWeight='=FontWeight.Semibold', Height='=28', PaddingBottom='=2', PaddingTop='=0', Size='=evTamCorpo',
                  VerticalAlign='=VerticalAlign.Middle', Wrap='=false', **medida[n])
         for n, r, *_ in colunas_f], 'Horizontal')
     empilhados = '(If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12)'
-    campos = caixa('conDispCampos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 48)', 'LayoutAlignItems': '=LayoutAlignItems.Stretch',
-                                     'LayoutDirection': f'=If({estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
+    campos = caixa('conDispCampos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 48)',
+                                     'LayoutGap': '=12', 'LayoutWrap': '=true'}, [
         ctl('dpkDispData', 'Classic/DatePicker@2.6.0', dict(sorted({
             'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
             'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'OnChange': mudou, 'Size': '=evTamCorpo',
@@ -1290,7 +1298,7 @@ def ecra_disponibilidade():
         lista('drpDispInicio', 'Hora de início', horas, '="09:00"', OnChange=mudou, **medida['Inicio']),
         lista('drpDispFim', 'Hora de fim', horas, '="18:00"', OnChange=mudou, **medida['Fim']),
         entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', OnChange=mudou, **medida['Capacidade']),
-        botao('btnDispVer', '=If(locAOcupado, "A consultar…", "Ver disponibilidade")', '=' + consultar, AlignInContainer='=AlignInContainer.Stretch',
+        botao('btnDispVer', '=If(locAOcupado, "A consultar…", "Ver disponibilidade")', '=' + consultar,
               DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', **medida['Acao']),
     ], 'Horizontal')
     ajuda = etiqueta('lblDispAjuda', '="Dia, hora de início, hora de fim e lugares mínimos (só salas)."', auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta',
