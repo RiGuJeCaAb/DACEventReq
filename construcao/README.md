@@ -364,7 +364,7 @@ cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o f
 | C1-T06 | Tentar juntar um ficheiro de 25 MB e um .exe | O controlo recusa os dois antes de enviar |
 | C1-T07 | Ficha em JPG | Pedido criado com leitura Sem leitura e a mensagem «a equipa vai abri-lo» |
 | C1-T08 | Juntar 1 anexo a um pedido Recebido | Aparece nos ficheiros; com 5 ficheiros a área Juntar anexos desaparece |
-| C1-T09 | Apagar o valor da URL do serviço, correr o 08 e enviar uma ficha | O pedido é criado e fica Sem leitura com o aviso «a leitura automática ainda não está configurada» |
+| C1-T09 | Apagar o valor da URL do serviço, correr o 08 (desliga e liga o fluxo), esperar que o fluxo deixe de ver a URL antiga e enviar uma ficha | O pedido é criado e fica Sem leitura com o aviso «a leitura automática ainda não está configurada». A Microsoft avisa que um valor novo pode levar até uma hora a chegar aos fluxos: se o pedido ainda ficar Lida, abre o histórico da execução, confirma que o parâmetro da URL veio com o valor antigo e repete mais tarde |
 | C1-T10 | Cliente A tenta ver os pedidos do cliente B | Só vê os do seu cliente |
 
 Repõe o valor da URL do serviço depois do C1-T09 e corre o 08 outra vez.
