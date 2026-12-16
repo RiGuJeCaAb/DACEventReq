@@ -1,3 +1,21 @@
+# Kit de construção
+
+Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
+passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
+
+| Parte | Scripts | Ecrãs | Estado (16/12/2026) |
+|---|---|---|---|
+| [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
+| [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
+| [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
+| [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
+
+Na primeira montagem da App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Para atualizar depois, cola só
+`app/ecras/App.Formulas.pt.txt` na barra de fórmulas da propriedade Formulas. O `App.pa.yaml` nunca se cola inteiro: colado
+nas Formulas deu milhares de erros. Antes de colar um ecrã novo por cima, elimina a versão antiga.
+
+---
+
 # Incremento 1 · acesso e autenticação
 
 Este é o kit para montares o incremento 1 da DACEventReq no teu ambiente: tabelas do Dataverse e relações, funções de segurança, criar conta, entrar, recuperar a palavra-passe, sessão de 8 horas, aprovação de contas e painel por perfil. No fim entras com cada perfil e vês o painel certo, como pede o plano (secção 3).
