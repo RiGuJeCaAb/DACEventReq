@@ -492,7 +492,7 @@ for (const [n, id] of Object.entries(ids)) {
   for (let t = 1; t <= 3; t++) {
     r = await fetch(API + `workflows(${id})`, { method: 'PATCH', headers: H, body: JSON.stringify({ statecode: 1, statuscode: 2 }) });
     if (r.ok) break;
-    if (t < 3) await new Promise((ok) => setTimeout(ok, 3000 * t));
+    if (t < 3) await new Promise((ok) => setTimeout(ok, esperaPedida(r) ?? 3000 * t));
   }
   const erro = r.ok ? '' : (await r.text()).slice(0, 400);
   log.push('ativar ' + n + ' ' + r.status + (r.ok ? '' : ' ' + erro));
