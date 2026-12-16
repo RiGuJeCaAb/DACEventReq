@@ -284,6 +284,89 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 
 Antes do B-T06, confirma que o cliente da reserva tem um e-mail teu, de teste. O e-mail sai mesmo.
 
+# Entrega C1 · o Cliente envia pedidos com ficheiros
+
+O Cliente abre **Os meus pedidos › Enviar pedido**, junta a ficha de pedido preenchida e até 4 anexos (20 MB cada) e envia. O
+fluxo `EvReq_Pedido_Enviar` confirma a sessão e o perfil no Dataverse, grava cada ficheiro no SharePoint em
+`/Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>`, regista o pedido (P-0001…) e o ficheiro no Dataverse e responde à app. Só depois
+manda a ficha ao `/api/ler-ficha` e grava o que leu no pedido, por isso a leitura não conta para o tempo de espera da app. Do
+lado direito do ecrã o Cliente vê os pedidos que enviou, o que se leu da ficha, os ficheiros e, enquanto o pedido estiver
+Recebido, pode juntar mais anexos. Transformar o pedido em reserva fica para a entrega seguinte, a da equipa.
+
+Custos: nenhum novo. O fluxo usa o conector Dataverse e a ação HTTP, que são premium, mas um fluxo chamado por uma app do
+Power Apps corre no contexto da app e fica coberto pela licença do Power Apps de quem a usa ([Power Automate licensing FAQ,
+Microsoft Learn](https://learn.microsoft.com/power-platform/admin/power-automate-licensing/faqs#power-apps-license-questions)).
+O SharePoint é standard.
+
+## C0. Site SharePoint (`sharepoint/07_site_pedidos.js`)
+
+Abre uma página qualquer do SharePoint do teu tenant (`https://<tenant>.sharepoint.com`, sem `-admin`), F12 › Consola, cola o
+script e Enter. Se fizeste a prova de conceito, ele diz «já existe» em tudo e não muda nada. Senão cria o site de comunicação
+«GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
+No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
+`SITE_CAMINHO` no topo do script antes de o correr.
+
+## C1. Tabelas, variáveis e fluxo (`dataverse/08_pedidos_cliente.js`)
+
+1. Corre o 08 na consola do endereço da organização, como os outros. Cria as tabelas **Pedido do cliente** e **Ficheiro do
+   pedido**, as variáveis de ambiente que faltarem e o fluxo `EvReq_Pedido_Enviar`. Se parar com «Não encontrei nenhuma ligação
+   ao SharePoint», segue o caminho que a mensagem dá (Soluções › DACEventReq › Novo › Mais › Referência de ligação ›
+   SharePoint, Nova ligação com a tua conta) e corre-o outra vez.
+2. No fim aparece «POR FAZER» com as variáveis sem valor. Em make.powerapps.com › Soluções › DACEventReq › Variáveis de
+   ambiente, abre cada uma e em **Valor atual** escolhe **+ Novo valor**:
+   - **Site SharePoint**: o endereço que o C0 mostrou.
+   - **URL do serviço de leitura**: o endereço do App Service do serviço de hash (o mesmo do conector), sem `/` no fim.
+   - **Chave do serviço de leitura**: o valor da definição `DAC_CHAVE_API` do App Service (portal do Azure › App Service ›
+     Definições › Variáveis de ambiente). Copia-a de lá diretamente para aqui. Não a escrevas em mais lado nenhum.
+3. Corre o 08 outra vez. Desliga e liga o fluxo, para ele ler os valores novos, e já não deve haver «POR FAZER». A Microsoft
+   avisa que um valor novo pode levar até uma hora a chegar aos fluxos ([Environment variables,
+   FAQ](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#frequently-asked-questions)): se o
+   C1-T03 disser «ainda não está configurado», espera um pouco e tenta de novo.
+4. Antes de exportar a solução (entrega final), em cada uma das três variáveis: **Valor atual › … › Remover desta solução**.
+   O valor fica no teu ambiente mas não vai no ficheiro exportado, e a chave nunca sai daqui.
+
+A chave fica numa variável de texto (o tipo Segredo exige o Azure Key Vault, fora deste trabalho). A ação HTTP que a usa tem as
+entradas protegidas, por isso não aparece no histórico das execuções.
+
+Risco que fica para o relatório: a função Utilizador Básico do Dataverse lê as variáveis de ambiente
+([Environment variables, Segurança](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#security)),
+por isso uma identidade Microsoft com acesso ao ambiente (a tua, a do docente) consegue ler a chave pela API. A alternativa sem
+esse risco é uma operação nova «LerFicha» no conector DAC2627-ServicoHash, que já guarda a chave na ligação. Fica como melhoria.
+
+## C2. Funções de segurança outra vez (`02_funcoes_seguranca.js`)
+
+Corre o 02 depois do 08: junta a leitura das tabelas novas às quatro funções (a DACEventReq Abrir app passa a ler os Pedidos do
+cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o fluxo.
+
+## C3. App no Studio
+
+1. Se o Studio ainda não tiver os controlos modernos ligados: **Definições › Atualizações › Novo › Controlos e temas
+   modernos**. O controlo Anexos moderno (`ModernAttachments`) só cola com eles ligados.
+2. **Dados › Adicionar dados**: Pedidos do cliente e Ficheiros dos pedidos.
+3. **Power Automate › Adicionar fluxo**: `EvReq_Pedido_Enviar`.
+4. Cola o ecrã novo `scrNovoPedido`. Depois elimina `scrPedidos` e cola a versão nova (tem o botão Enviar pedido e a nota
+   nova). Os outros ecrãs não mudam.
+5. Não abras o fluxo no designer para mexer no Gravar_sharepoint ou no Ler_ficha: o designer esconde o `base64ToBinary` e,
+   se editares esses campos, tira-o (está documentado na referência das funções da Microsoft). Muda sempre no 08.
+6. Guardar, fechar, abrir, Verificador de aplicações e publicar.
+
+## C4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| C1-T01 | Correr o 07 e o 08 duas vezes cada | A segunda vez diz «já existe» e não cria nada em duplicado |
+| C1-T02 | Funcionário abre Os meus pedidos ou o ecrã Enviar pedido | Volta ao painel |
+| C1-T03 | Cliente envia uma ficha .xlsx preenchida, sem anexos | Mensagem «Pedido P-… enviado», o pedido aparece Recebido com leitura Por ler e, depois de Atualizar, Lida ou Incompleta com os campos da ficha |
+| C1-T04 | Ver no SharePoint | O ficheiro está em Pedidos › 01-Recebidos › cliente › ano › mês, com o nome AAAAMMDD-HHmmss_ficha_nome.xlsx |
+| C1-T05 | Ficha com 3 anexos (PDF, JPG e DOCX) | O pedido mostra 4 ficheiros e a ficha com SHA-256 (vê-se no Dataverse) |
+| C1-T06 | Tentar juntar um ficheiro de 25 MB e um .exe | O controlo recusa os dois antes de enviar |
+| C1-T07 | Ficha em JPG | Pedido criado com leitura Sem leitura e a mensagem «a equipa vai abri-lo» |
+| C1-T08 | Juntar 1 anexo a um pedido Recebido | Aparece nos ficheiros; com 5 ficheiros a área Juntar anexos desaparece |
+| C1-T09 | Apagar o valor da URL do serviço, correr o 08 e enviar uma ficha | O pedido é criado e fica Sem leitura com o aviso «a leitura automática ainda não está configurada» |
+| C1-T10 | Cliente A tenta ver os pedidos do cliente B | Só vê os do seu cliente |
+
+Repõe o valor da URL do serviço depois do C1-T09 e corre o 08 outra vez.
+
 # Dados de exemplo (`05_dados_exemplo.js`)
 
 Corre na consola, depois do 04. Cria 12 clientes (4 departamentos internos e 8 externos), 10 salas, 10 equipamentos e 10
