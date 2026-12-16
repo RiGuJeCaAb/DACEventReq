@@ -249,9 +249,10 @@ Regras:
   conflitos e a quantidade não pode passar o stock.
 - Valor estimado = horas × preço/hora das salas e equipamentos. O tipo de pedido é Sala se houver pelo menos uma sala.
 - Funcionário e Gestor registam. Só o Gestor valida ou rejeita, e a rejeição pede motivo. O Funcionário cancela só as Por
-  validar que registou, o Gestor cancela qualquer uma antes de Em uso. O cancelamento pede confirmação (dois toques).
+  validar que registou, o Gestor cancela qualquer uma antes de Em uso. O cancelamento pede motivo e confirmação (dois toques).
 - Se a reserva mudou de estado desde que a abriste, o fluxo recusa e pede para atualizar.
-- Na validação e na rejeição o cliente recebe um e-mail pela ligação Outlook do 03, se tiver e-mail.
+- Na validação, na rejeição e no cancelamento o cliente recebe um e-mail pela ligação Outlook do 03, se tiver e-mail. Rejeitar e
+  cancelar pedem motivo, que vai no e-mail e fica na reserva (coluna Motivo da rejeição, que guarda também o do cancelamento).
 
 ## B1. Script `04_recursos_reservas.js` outra vez
 
@@ -278,7 +279,7 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T06 | Gestor valida a reserva de B-T01 | Passa a Confirmada, o cliente recebe o e-mail de confirmação |
 | B-T07 | Gestor rejeita outra reserva sem motivo, depois com motivo | Primeiro recusa, depois Rejeitada e e-mail com o motivo |
 | B-T08 | Funcionário tenta cancelar uma Confirmada | Sem botão Cancelar (o fluxo também recusaria) |
-| B-T09 | Gestor cancela uma Confirmada | Passa a Cancelada, a sala volta a aparecer livre |
+| B-T09 | Gestor cancela uma Confirmada, primeiro sem motivo, depois com motivo | Primeiro recusa, depois Cancelada, e-mail com o motivo e a sala volta a aparecer livre |
 | B-T10 | Entrar como Cliente com reservas | Em Os meus pedidos vê só as suas, sem botões de alterar |
 
 Antes do B-T06, confirma que o cliente da reserva tem um e-mail teu, de teste. O e-mail sai mesmo.

@@ -425,7 +425,7 @@ const reservaCriar = {
 
 // 8 · EvReq_Reserva_Decidir -------------------------------------------------------------------------------------------------
 // Entradas: 0 Token, 1 ReservaId, 2 Acao (validar, rejeitar, cancelar), 3 Motivo, 4 EstadoVisto
-// Validar e rejeitar: só o Gestor, e só Por validar (rejeitar pede motivo). Cancelar: o Gestor cancela Por validar ou
+// Validar e rejeitar: só o Gestor, e só Por validar (rejeitar e cancelar pedem motivo, que vai no e-mail ao cliente). Cancelar: o Gestor cancela Por validar ou
 // Confirmada; o Funcionário só a Por validar que ele próprio registou. EstadoVisto é o estado que a app mostrava (rótulo,
 // por exemplo «Por validar»): se a reserva mudou entretanto, recusa em vez de gravar por cima, como no EvReq_Conta_Decidir.
 // Ao validar, a verificação de conflitos repete-se com o estado de agora (outra reserva pode ter sido registada entretanto).
@@ -441,10 +441,11 @@ const LD = "items('Rever_linhas')";
 const RD = "outputs('Ler_recurso_d')?['body']";
 const CLIENTE_D = "outputs('Ler_cliente_d')?['body']";
 const EMAIL_D = `coalesce(${CLIENTE_D}?['${c('email')}'],'')`;
+const PALAVRA_D = `if(equals(${D_ACAO},'validar'),'confirmada',if(equals(${D_ACAO},'rejeitar'),'rejeitada','cancelada'))`;
 const reservaDecidir = {
   gatilho: gatilhoApp([
     ['Token', 'Testemunho de sessão'], ['ReservaId', 'GUID da reserva'], ['Acao', 'validar, rejeitar ou cancelar'],
-    ['Motivo', 'Obrigatório para rejeitar (3 a 2000 carateres)'], ['EstadoVisto', 'Estado que a app mostrava, por exemplo Por validar'],
+    ['Motivo', 'Obrigatório para rejeitar e cancelar (3 a 2000 carateres)'], ['EstadoVisto', 'Estado que a app mostrava, por exemplo Por validar'],
   ]),
   acoes: {
     ...comVariaveis({ Iniciar_erros_d: variavel('erros', 'array', []) }, {
@@ -454,13 +455,13 @@ const reservaDecidir = {
       Ler_linhas_reserva: dv('ListRecords', { entityName: LIN, $select: [c('nome'), c('quantidade'), c('inicio'), c('fim'), `_${c('recurso')}_value`].join(','), $filter: `_${c('reserva')}_value eq @{${RV_ID}}` }, { Ler_reserva: ['Succeeded'] }),
       Validar: {
         runAfter: { Ler_linhas_reserva: ['Succeeded'] }, type: 'Switch',
-        expression: `@if(not(contains(createArray('validar','rejeitar','cancelar'),${D_ACAO})),'acao',if(not(equals(${D_VISTO},toLower(${nomeEstadoReserva(RV_ESTADO)}))),'mudou',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${PERFIL_Q},${PERFIL.gestor}))),'so_gestor',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar}))),'nao_pendente',if(and(equals(${D_ACAO},'rejeitar'),less(length(${D_MOTIVO}),3)),'motivo',if(greater(length(${D_MOTIVO}),2000),'motivo_longo',if(and(equals(${D_ACAO},'cancelar'),not(contains(createArray(${ESTADO_RESERVA.porvalidar},${ESTADO_RESERVA.confirmada}),${RV_ESTADO}))),'nao_cancela',if(and(equals(${D_ACAO},'cancelar'),not(equals(${PERFIL_Q},${PERFIL.gestor})),or(not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar})),not(equals(toLower(coalesce(${RV}?['_${c('registadapor')}_value'],'')),toLower(${QUEM_ID}))))),'func_cancela',if(and(equals(${D_ACAO},'validar'),less(ticks(${RV}?['${c('inicio')}']),ticks(utcNow()))),'passou','ok')))))))))`,
+        expression: `@if(not(contains(createArray('validar','rejeitar','cancelar'),${D_ACAO})),'acao',if(not(equals(${D_VISTO},toLower(${nomeEstadoReserva(RV_ESTADO)}))),'mudou',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${PERFIL_Q},${PERFIL.gestor}))),'so_gestor',if(and(contains(createArray('validar','rejeitar'),${D_ACAO}),not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar}))),'nao_pendente',if(and(contains(createArray('rejeitar','cancelar'),${D_ACAO}),less(length(${D_MOTIVO}),3)),'motivo',if(greater(length(${D_MOTIVO}),2000),'motivo_longo',if(and(equals(${D_ACAO},'cancelar'),not(contains(createArray(${ESTADO_RESERVA.porvalidar},${ESTADO_RESERVA.confirmada}),${RV_ESTADO}))),'nao_cancela',if(and(equals(${D_ACAO},'cancelar'),not(equals(${PERFIL_Q},${PERFIL.gestor})),or(not(equals(${RV_ESTADO},${ESTADO_RESERVA.porvalidar})),not(equals(toLower(coalesce(${RV}?['_${c('registadapor')}_value'],'')),toLower(${QUEM_ID}))))),'func_cancela',if(and(equals(${D_ACAO},'validar'),less(ticks(${RV}?['${c('inicio')}']),ticks(utcNow()))),'passou','ok')))))))))`,
         cases: {
           acao: { case: 'acao', ...recusar('Ação desconhecida.', 'acao') },
           mudou: { case: 'mudou', ...recusar('Esta reserva mudou entretanto (outra pessoa decidiu-a). A lista foi atualizada: confirma o estado e decide de novo.', 'mudou') },
           so_gestor: { case: 'so_gestor', ...recusar('Só o Gestor valida e rejeita reservas.', 'so_gestor') },
           nao_pendente: { case: 'nao_pendente', ...recusar('Só uma reserva Por validar se valida ou rejeita.', 'nao_pendente') },
-          motivo: { case: 'motivo', ...recusar('Para rejeitar é preciso escrever o motivo (o cliente recebe-o por e-mail).', 'motivo') },
+          motivo: { case: 'motivo', ...recusar('Para rejeitar ou cancelar é preciso escrever o motivo (o cliente recebe-o por e-mail).', 'motivo') },
           motivo_longo: { case: 'motivo_longo', ...recusar('O motivo tem no máximo 2000 carateres.', 'motivo_longo') },
           nao_cancela: { case: 'nao_cancela', ...recusar('Só se cancela uma reserva Por validar ou Confirmada.', 'nao_cancela') },
           func_cancela: { case: 'func_cancela', ...recusar('O Funcionário só cancela reservas Por validar que ele próprio registou. Pede ao Gestor.', 'func_cancela') },
@@ -492,26 +493,27 @@ const reservaDecidir = {
         cases: {
           Validar_reserva: { case: 'validar', actions: { Gravar_validar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.confirmada, [`${PFX}_ValidadaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }) } },
           Rejeitar_reserva: { case: 'rejeitar', actions: { Gravar_rejeitar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.rejeitada, [c('motivorejeicao')]: `@{${D_MOTIVO}}`, [`${PFX}_ValidadaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }) } },
-          Cancelar_reserva: { case: 'cancelar', actions: { Gravar_cancelar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.cancelada }) } },
+          Cancelar_reserva: { case: 'cancelar', actions: { Gravar_cancelar: atualizar(RES, `@${RV_ID}`, { [c('estado')]: ESTADO_RESERVA.cancelada, [c('motivorejeicao')]: `@{${D_MOTIVO}}` }) } },
         },
         default: { actions: {} },
       },
       Responder_ok: responder({
         resultado: 'ok', id: `@{${RV_ID}}`,
-        mensagem: `Reserva @{${RV_NUM}} @{if(equals(${D_ACAO},'validar'),'confirmada',if(equals(${D_ACAO},'rejeitar'),'rejeitada','cancelada'))}.@{if(equals(${D_ACAO},'cancelar'),'',if(empty(${EMAIL_D}),' O cliente não tem e-mail: avisa-o por telefone.',' Segue um e-mail para o cliente.'))}`,
+        mensagem: `Reserva @{${RV_NUM}} @{if(equals(${D_ACAO},'validar'),'confirmada',if(equals(${D_ACAO},'rejeitar'),'rejeitada','cancelada'))}.@{if(empty(${EMAIL_D}),' O cliente não tem e-mail: avisa-o por telefone.',' Segue um e-mail para o cliente.')}`,
       }, { Aplicar: ['Succeeded'] }),
       ...depoisDaResposta('decidida', { Responder_ok: ['Succeeded'] }, {
         Atividade_decidida: atividade(`Reserva: @{${D_ACAO}}`, 'Reserva', `@{${RV_NUM}}`, `Cliente @{${CLIENTE_D}?['${c('nome')}']}. Motivo: @{${D_MOTIVO}}`, QUEM_ID, {}),
         Nomes_recursos: escolher("@outputs('Ler_linhas_reserva')?['body/value']", `@item()?['${c('nome')}']`, {}),
-        // RF11: e-mail ao cliente na confirmação e na rejeição, se o cliente tiver e-mail
-        Avisar_cliente: se({ and: [{ not: { equals: [`@${D_ACAO}`, 'cancelar'] } }, { not: { equals: [`@empty(${EMAIL_D})`, true] } }] }, { Nomes_recursos: ['Succeeded'] }, {
+        // RF11: e-mail ao cliente na confirmação, na rejeição e no cancelamento (com o motivo), se o cliente tiver e-mail.
+        // O cancelamento também avisa: o cliente pode já contar com uma reserva Confirmada (pedido do Ricardo a 16/12).
+        Avisar_cliente: se({ not: { equals: [`@empty(${EMAIL_D})`, true] } }, { Nomes_recursos: ['Succeeded'] }, {
           actions: {
-            Email_cliente: enviarEmail('cliente', `@{${EMAIL_D}}`, `DACEventReq: reserva @{${RV_NUM}} @{if(equals(${D_ACAO},'validar'),'confirmada','rejeitada')}`,
+            Email_cliente: enviarEmail('cliente', `@{${EMAIL_D}}`, `DACEventReq: reserva @{${RV_NUM}} @{${PALAVRA_D}}`,
               `<p>Olá, @{${html(`${CLIENTE_D}?['${c('nome')}']`)}}.</p>`
-              + `<p>A reserva <b>@{${RV_NUM}}</b> foi <b>@{if(equals(${D_ACAO},'validar'),'confirmada','rejeitada')}</b> pela GesEventos.</p>`
+              + `<p>A reserva <b>@{${RV_NUM}}</b> foi <b>@{${PALAVRA_D}}</b> pela GesEventos.</p>`
               + `<p>Período: de @{${horaPT(`${RV}?['${c('inicio')}']`)}} a @{${horaPT(`${RV}?['${c('fim')}']`)}}</p>`
               + `<p>Recursos: @{${html("join(body('Nomes_recursos'),', ')")}}</p>`
-              + `@{if(equals(${D_ACAO},'rejeitar'),concat('<p>Motivo: ',${html(D_MOTIVO)},'</p>'),'')}`
+              + `@{if(equals(${D_ACAO},'validar'),'',concat('<p>Motivo: ',${html(D_MOTIVO)},'</p>'))}`
               + '<p>Para qualquer dúvida, responde a este e-mail ou contacta a GesEventos.</p>', {}),
           },
         }),
@@ -526,7 +528,7 @@ const FLUXOS = [
   { nome: 'EvReq_Recurso_Guardar', desc: 'DACEventReq · RF15. O Gestor cria ou altera um recurso. O perfil vem da sessão.', refs: { ...ref('dv') }, def: def(recursoGuardar) },
   { nome: 'EvReq_Cliente_Guardar', desc: 'DACEventReq · RF15. O Funcionário ou o Gestor cria ou altera um cliente. O perfil vem da sessão.', refs: { ...ref('dv') }, def: def(clienteGuardar) },
   { nome: 'EvReq_Reserva_Criar', desc: 'DACEventReq · RF05 e RF06. O Funcionário ou o Gestor regista uma reserva Por validar, com verificação de conflitos e valor estimado.', refs: { ...ref('dv') }, def: def(reservaCriar) },
-  { nome: 'EvReq_Reserva_Decidir', desc: 'DACEventReq · RF07 e RF11. O Gestor valida ou rejeita (com e-mail ao cliente); o Funcionário ou o Gestor cancela.', refs: { ...ref('dv'), ...ref('ol') }, def: def(reservaDecidir) },
+  { nome: 'EvReq_Reserva_Decidir', desc: 'DACEventReq · RF07 e RF11. O Gestor valida ou rejeita; o Funcionário ou o Gestor cancela com motivo. E-mail ao cliente nos três casos.', refs: { ...ref('dv'), ...ref('ol') }, def: def(reservaDecidir) },
 ];
 const ids = {};
 for (const f of FLUXOS) {
