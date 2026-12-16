@@ -98,7 +98,7 @@ def test_chamadas_aos_fluxos_batem_com_as_entradas():
                 if ch == '"':
                     aspas = not aspas
                 elif not aspas:
-                    # registos e tabelas também abrem nível: {file: {name: …, contentBytes: …}} é um só argumento
+                    # registos e tabelas também abrem nível: {name: …, contentBytes: …} é um só argumento
                     nivel += ch in '({[' or 0
                     nivel -= ch in ')}]' or 0
                     if ch == ',' and nivel == 1:
@@ -742,3 +742,21 @@ def test_novo_pedido_bate_com_o_fluxo_de_envio():
     assert 'gblSessao.token, "", "ficha")' in texto and 'gblSessao.token, r.id, "anexo")' in texto
     assert 'gblSessao.perfil <> "Cliente", Navigate(scrPainel' in texto
     assert 'GUID(gblSessao.clienteid)' in texto
+
+
+def test_ficheiro_vai_ao_fluxo_sem_chave_file():
+    """Confirmado no Studio a 16/12: com Run({file: {name, contentBytes}}, …) o Studio dá «coluna contentBytes do tipo
+    Blob em falta», com o Value do controlo Anexos e até com uma imagem. Sem a chave file o mesmo valor é aceite."""
+    texto = open(os.path.join(ECRAS, 'scrNovoPedido.pa.yaml'), encoding='utf-8').read()
+    assert not re.search(r'Run\(\{\s*file\s*:', texto)
+    assert re.search(r'EvReq_Pedido_Enviar\.Run\(\{name: [\w.()]+\.DisplayName, contentBytes: [\w.()]+\.Value\}', texto)
+
+
+def test_icones_existem_no_studio():
+    """Icon.Attachment não existe (erro no Studio a 16/12). Só ícones já vistos a funcionar no Studio."""
+    validos = {'AddUser', 'ArrowLeft', 'CalendarBlank', 'Cancel', 'Check', 'Clock', 'DetailList', 'Document',
+               'DocumentWithContent', 'Folder', 'Home', 'People', 'Person', 'Reload', 'Search', 'Warning'}
+    for nome in os.listdir(ECRAS):
+        texto = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
+        usados = set(re.findall(r'\bIcon\.(\w+)', texto))
+        assert usados <= validos, f'{nome}: ícones por confirmar no Studio {usados - validos}'

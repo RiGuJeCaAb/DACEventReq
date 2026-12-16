@@ -1739,7 +1739,7 @@ def anexos(nome, rotulo_acessivel, maximo, altura, **o):
 
 
 def enviar_ficheiro(a, pedido, papel):
-    return (f'IfError(EvReq_Pedido_Enviar.Run({{file: {{name: {a}.DisplayName, contentBytes: {a}.Value}}}}, gblSessao.token, {pedido}, "{papel}"), {FALHA_ID})')
+    return (f'IfError(EvReq_Pedido_Enviar.Run({{name: {a}.DisplayName, contentBytes: {a}.Value}}, gblSessao.token, {pedido}, "{papel}"), {FALHA_ID})')
 
 
 # Os anexos vão um a um; os que o fluxo recusar ficam numa coleção para a mensagem (ForAll não deixa usar UpdateContext)
@@ -1842,7 +1842,7 @@ def ecra_novo_pedido():
         'Items': "=With({g: locEnv.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))",
         'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
     }, [
-        ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Attachment)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
+        ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
         etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=2'),
         etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & Text(ThisItem.'Tamanho (bytes)' / 1000000, \"0.0\") & \" MB\"", esticar=False, cor='=evTextoSuave',
                  FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=26'),

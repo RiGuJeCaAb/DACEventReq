@@ -249,7 +249,8 @@ const criar = (conj, campos, runAfter = {}) => dv('CreateRecord', { entityName: 
 const terminar = (runAfter) => ({ runAfter, type: 'Terminate', inputs: { runStatus: 'Succeeded' } });
 const texto = (titulo, desc) => ({ title: titulo, type: 'string', description: desc, 'x-ms-content-hint': 'TEXT', 'x-ms-dynamically-added': true });
 // Gatilho Power Apps (V2) com um ficheiro primeiro (chave file) e as entradas de texto depois (text, text_1, …), como no exemplo
-// da Microsoft para o controlo Anexos e na prova de conceito. A app passa {file: {name, contentBytes}} e depois os textos.
+// da Microsoft para o controlo Anexos e na prova de conceito. Na app o ficheiro vai como registo {name, contentBytes}
+// SEM a chave file (com {file: {...}} o Studio recusa: «coluna contentBytes do tipo Blob em falta»), e depois os textos.
 const gatilhoComFicheiro = (titulo, desc, campos) => ({
   manual: {
     type: 'Request', kind: 'PowerAppV2', runtimeConfiguration: { secureData: { properties: ['outputs'] } },

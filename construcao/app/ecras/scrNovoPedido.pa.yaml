@@ -604,10 +604,10 @@ Screens:
                                                 anxNovFicha.IsUploading || anxNovAnexos.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Pedido_Enviar.Run({file: {name: First(anxNovFicha.Attachments).DisplayName, contentBytes: First(anxNovFicha.Attachments).Value}}, gblSessao.token, "", "ficha"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    {r: IfError(EvReq_Pedido_Enviar.Run({name: First(anxNovFicha.Attachments).DisplayName, contentBytes: First(anxNovFicha.Attachments).Value}, gblSessao.token, "", "ficha"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                     If(
                                                         r.resultado = "ok",
-                                                        Clear(colNovFalhas); ForAll(anxNovAnexos.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({file: {name: a.DisplayName, contentBytes: a.Value}}, gblSessao.token, r.id, "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
+                                                        Clear(colNovFalhas); ForAll(anxNovAnexos.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({name: a.DisplayName, contentBytes: a.Value}, gblSessao.token, r.id, "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
                                                         UpdateContext({locAOcupado: false}); Reset(anxNovFicha); Reset(anxNovAnexos);
                                                         IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))});
                                                         If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
@@ -1264,7 +1264,7 @@ Screens:
                                               Properties:
                                                 Color: =evVerde
                                                 Height: =20
-                                                Icon: =If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Attachment)
+                                                Icon: =If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)
                                                 Width: =20
                                                 X: =4
                                                 Y: =16
@@ -1352,7 +1352,7 @@ Screens:
                                                 IsEmpty(anxNovJuntar.Attachments), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe os anexos a juntar."}),
                                                 anxNovJuntar.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
-                                                Clear(colNovFalhas); ForAll(anxNovJuntar.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({file: {name: a.DisplayName, contentBytes: a.Value}}, gblSessao.token, Text(locEnv.'Pedido do cliente'), "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
+                                                Clear(colNovFalhas); ForAll(anxNovJuntar.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({name: a.DisplayName, contentBytes: a.Value}, gblSessao.token, Text(locEnv.'Pedido do cliente'), "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
                                                 UpdateContext({locAOcupado: false}); Reset(anxNovJuntar); IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false);
                                                 If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Anexos juntos ao pedido " & locEnv.'Número'}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Estes anexos não seguiram: " & Concat(colNovFalhas, nome & ": " & mensagem, " ")}))
                                             )
