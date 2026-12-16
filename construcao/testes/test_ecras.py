@@ -640,3 +640,30 @@ def test_titulos_dos_detalhes_crescem_com_as_linhas():
             vistos.add(nome)
             assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height'], nome
     assert {'lblResDetTitulo', 'lblPedDetTitulo', 'lblCliDetTitulo', 'lblRecursoDetTitulo'} <= vistos
+
+
+def test_botoes_que_esticam_numa_fila_podem_encolher():
+    # Botões com FillPortions numa fila não encolhem abaixo do mínimo por omissão do Studio: no iPhone ao alto o
+    # «Aprovar contas» passava a margem e ficava com os cantos da direita cortados (visto a 16/12)
+    for nome, c in todos():
+        if not (isinstance(c, dict) and c.get('Control', '').startswith('Classic/Button')):
+            continue
+        p = c.get('Properties', {})
+        if p.get('FillPortions', '=0') != '=0':
+            assert p.get('LayoutMinWidth') == '=0', nome
+    for n in ('btnPainelConta', 'btnPainelAprovar'):
+        (p,) = [c['Properties'] for nome, c in todos() if nome == n]
+        assert p['FillPortions'] == '=0' and p['LayoutMinWidth'] == '=0' and 'RoundDown' in p['Width'], n
+
+
+def test_linhas_das_listas_com_folga_em_baixo_na_lista_estreita():
+    # Na lista estreita a pílula desce para a linha do detalhe: tem de ficar a 12 px do fundo da linha (com 72 ficava a 8)
+    galerias = [(nome, c) for nome, c in todos() if isinstance(nome, str) and re.match(r'gal\w+Lista$', nome)
+                and nome != 'galDispLista']  # a Disponibilidade tem cartões de 132 com outro modelo
+    assert len(galerias) >= 5
+    for nome, c in galerias:
+        assert c['Properties']['TemplateSize'] == '=If(Self.Width < 520 + 16, 84, 72)', nome
+    pilulas = [(nome, c['Properties']) for nome, c in todos() if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado']
+    assert len(pilulas) >= 5
+    for nome, p in pilulas:
+        assert p['Y'] == '=If(Parent.TemplateWidth < 520, 44, 22)' and p['Height'] == '=28', nome  # 44 + 28 + 12 = 84

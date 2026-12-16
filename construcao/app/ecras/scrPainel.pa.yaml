@@ -515,11 +515,12 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =Color.White
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =evTexto
                                           HoverFill: =evSuperficie
+                                          LayoutMinWidth: =0
                                           OnSelect: =Navigate(scrConta, ScreenTransition.None)
                                           PressedColor: =evTexto
                                           PressedFill: =evSuperficie
@@ -530,6 +531,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: ="A minha conta"
+                                          Width: =If(gblSessao.perfil = "Gestor", RoundDown((Parent.Width - 4 - 8) / 2, 0), Parent.Width - 4)
                                     - btnPainelAprovar:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -540,11 +542,12 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =evVerde
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =Color.White
                                           HoverFill: =evVerdeEscuro
+                                          LayoutMinWidth: =0
                                           OnSelect: =Navigate(scrUtilizadores, ScreenTransition.None)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
@@ -556,6 +559,7 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Aprovar contas"
                                           Visible: =gblSessao.perfil = "Gestor"
+                                          Width: =RoundDown((Parent.Width - 4 - 8) / 2, 0)
                         - conPainelKpis:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
