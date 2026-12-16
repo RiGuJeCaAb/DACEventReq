@@ -1756,13 +1756,17 @@ def ecra_novo_pedido():
     p = 'Nov'
     cliente = 'gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)'
     reler = "IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false)"
+    m_conta = ERRO % '"Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor."'
+    m_ficha = ERRO % '"Junta a ficha de pedido preenchida."'
+    m_espera = ERRO % '"Espera que os ficheiros acabem de carregar e tenta de novo."'
+    m_escolhe = ERRO % '"Escolhe os anexos a juntar."'
     escolher = "UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))})"
     enviar = (
         '=If(\n'
         f'    Now() >= gblSessao.expira, {GUARDA},\n'
-        f'    !({cliente}), {ERRO % '\"Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.\"'},\n'
-        f'    IsEmpty(anxNovFicha.Attachments), {ERRO % '\"Junta a ficha de pedido preenchida.\"'},\n'
-        f'    anxNovFicha.IsUploading || anxNovAnexos.IsUploading, {ERRO % '\"Espera que os ficheiros acabem de carregar e tenta de novo.\"'},\n'
+        f'    !({cliente}), {m_conta},\n'
+        f'    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n'
+        f'    anxNovFicha.IsUploading || anxNovAnexos.IsUploading, {m_espera},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: {enviar_ficheiro("First(anxNovFicha.Attachments)", chr(34) * 2, "ficha")}}},\n'
@@ -1781,8 +1785,8 @@ def ecra_novo_pedido():
     juntar = (
         '=If(\n'
         f'    Now() >= gblSessao.expira, {GUARDA},\n'
-        f'    IsEmpty(anxNovJuntar.Attachments), {ERRO % '\"Escolhe os anexos a juntar.\"'},\n'
-        f'    anxNovJuntar.IsUploading, {ERRO % '\"Espera que os ficheiros acabem de carregar e tenta de novo.\"'},\n'
+        f'    IsEmpty(anxNovJuntar.Attachments), {m_escolhe},\n'
+        f'    anxNovJuntar.IsUploading, {m_espera},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         f"    {enviar_anexos('anxNovJuntar', 'Text(locEnv.' + chr(39) + 'Pedido do cliente' + chr(39) + ')')};\n"
         f'    UpdateContext({{locAOcupado: false}}); Reset(anxNovJuntar); {reler};\n'
