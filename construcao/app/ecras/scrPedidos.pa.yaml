@@ -469,7 +469,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16 || conPedConteudo.Height - 32 < 560, 560, Parent.Height)
+                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -579,7 +579,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =72
+                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblPedGNome:
@@ -594,7 +594,7 @@ Screens:
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnPedGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =8
+                                                Y: =If(Parent.TemplateWidth < 520, 12, 8)
                                           - lblPedGInfo:
                                               Control: Label@2.5.1
                                               Properties:
@@ -607,7 +607,7 @@ Screens:
                                                 Width: =Parent.TemplateWidth - btnPedGEstado.Width - 48
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =38
+                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
                                           - btnPedGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -628,7 +628,7 @@ Screens:
                                                 Text: =Text(ThisItem.'Estado da reserva')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
                                                 X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 36, 22)
+                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
                                           - recPedGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
@@ -648,7 +648,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16 || conPedConteudo.Height - 32 < 560, 700, Parent.Height)
+                                    Height: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16, 700, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -671,9 +671,10 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =32
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamSeccao
                                           Text: =If(IsBlank(locPed), "Escolhe um pedido na lista", locPed.'Número')
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblPedDetSub:
                                         Control: Label@2.5.1
                                         Properties:

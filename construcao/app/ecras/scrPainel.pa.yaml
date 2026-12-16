@@ -439,22 +439,27 @@ Screens:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 260 + 12 + 342, (22 + 40 + lblPainelPerfil.Height + 4) + 12 + 44, (22 + 40 + lblPainelPerfil.Height + 4))
-                              LayoutAlignItems: =If(Self.Width < 260 + 12 + 342, LayoutAlignItems.Stretch, LayoutAlignItems.Center)
-                              LayoutDirection: =If(Self.Width < 260 + 12 + 342, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                              Height: =If(Self.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), (22 + lblPainelOla.Height + lblPainelPerfil.Height + 4) + 12 + 44, Max((22 + lblPainelOla.Height + lblPainelPerfil.Height + 4), 44))
+                              LayoutAlignItems: =LayoutAlignItems.Center
+                              LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
+                              LayoutWrap: =true
+                              PaddingRight: =2
                             Children:
                               - conPainelOlaTexto:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
+                                    AlignInContainer: =AlignInContainer.Start
                                     DropShadow: =DropShadow.None
-                                    FillPortions: =If(conPainelOla.Width < 260 + 12 + 342, 0, 1)
-                                    Height: =22 + 40 + lblPainelPerfil.Height + 4
+                                    FillPortions: =0
+                                    Height: =(22 + lblPainelOla.Height + lblPainelPerfil.Height + 4)
                                     LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutMinWidth: =If(conPainelOla.Width < 260 + 12 + 342, 0, 260)
+                                    LayoutMinWidth: =0
+                                    Width: =If(conPainelOla.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), Parent.Width - 2, Parent.Width - 2 - 12 - If(gblSessao.perfil = "Gestor", 342, 172))
                                   Children:
                                     - lblPainelData:
                                         Control: Label@2.5.1
@@ -472,9 +477,10 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =40
+                                          Height: =Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamTitulo
                                           Text: =If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblPainelPerfil:
                                         Control: Label@2.5.1
                                         Properties:
@@ -489,14 +495,15 @@ Screens:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.SetByContainer
+                                    AlignInContainer: =AlignInContainer.Center
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
                                     Height: =44
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
+                                    LayoutMinWidth: =0
                                     PaddingRight: =2
-                                    Width: =If(gblSessao.perfil = "Gestor", 342, 172)
+                                    Width: =If(conPainelOla.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), Parent.Width - 2, If(gblSessao.perfil = "Gestor", 342, 172))
                                   Children:
                                     - btnPainelConta:
                                         Control: Classic/Button@2.2.0
@@ -508,11 +515,12 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =Color.White
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =evTexto
                                           HoverFill: =evSuperficie
+                                          LayoutMinWidth: =0
                                           OnSelect: =Navigate(scrConta, ScreenTransition.None)
                                           PressedColor: =evTexto
                                           PressedFill: =evSuperficie
@@ -523,6 +531,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: ="A minha conta"
+                                          Width: =If(gblSessao.perfil = "Gestor", RoundDown((Parent.Width - 4 - 8) / 2, 0), Parent.Width - 4)
                                     - btnPainelAprovar:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -533,11 +542,12 @@ Screens:
                                           DisabledColor: =evTextoSuave
                                           DisabledFill: =evSuperficie
                                           Fill: =evVerde
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =44
                                           HoverColor: =Color.White
                                           HoverFill: =evVerdeEscuro
+                                          LayoutMinWidth: =0
                                           OnSelect: =Navigate(scrUtilizadores, ScreenTransition.None)
                                           PressedColor: =Color.White
                                           PressedFill: =evVerdeEscuro
@@ -549,6 +559,7 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Aprovar contas"
                                           Visible: =gblSessao.perfil = "Gestor"
+                                          Width: =RoundDown((Parent.Width - 4 - 8) / 2, 0)
                         - conPainelKpis:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout

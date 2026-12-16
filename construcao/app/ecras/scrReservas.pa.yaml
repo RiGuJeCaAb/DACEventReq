@@ -469,7 +469,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16 || conResConteudo.Height - 32 < 560, 560, Parent.Height)
+                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -502,6 +502,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
                                                 Height: =32
+                                                LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Reservas"
                                           - btnResNova:
@@ -659,7 +660,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =72
+                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblResGNome:
@@ -674,7 +675,7 @@ Screens:
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =8
+                                                Y: =If(Parent.TemplateWidth < 520, 12, 8)
                                           - lblResGInfo:
                                               Control: Label@2.5.1
                                               Properties:
@@ -687,7 +688,7 @@ Screens:
                                                 Width: =Parent.TemplateWidth - btnResGEstado.Width - 48
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =38
+                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
                                           - btnResGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -708,7 +709,7 @@ Screens:
                                                 Text: =Text(ThisItem.'Estado da reserva')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
                                                 X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 36, 22)
+                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
                                           - recResGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
@@ -728,7 +729,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16 || conResConteudo.Height - 32 < 560, 900, Parent.Height)
+                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -751,9 +752,10 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =32
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamSeccao
                                           Text: =If(locNovo, "Nova reserva", IsBlank(locRes), "Escolhe uma reserva na lista", locRes.'Número')
+                                          VerticalAlign: =VerticalAlign.Top
                                     - lblResDetSub:
                                         Control: Label@2.5.1
                                         Properties:

@@ -469,7 +469,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16 || conRecursoConteudo.Height - 32 < 560, 560, Parent.Height)
+                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -502,6 +502,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
                                                 Height: =32
+                                                LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Recursos"
                                           - btnRecursoNovo:
@@ -686,7 +687,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =72
+                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblRecursoGNome:
@@ -701,7 +702,7 @@ Screens:
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnRecursoGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =8
+                                                Y: =If(Parent.TemplateWidth < 520, 12, 8)
                                           - lblRecursoGInfo:
                                               Control: Label@2.5.1
                                               Properties:
@@ -714,7 +715,7 @@ Screens:
                                                 Width: =Parent.TemplateWidth - btnRecursoGEstado.Width - 48
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =38
+                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
                                           - btnRecursoGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -735,7 +736,7 @@ Screens:
                                                 Text: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), "Stock baixo", Parent.TemplateWidth < 520 && ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Manutenção", Text(ThisItem.'Estado do recurso'))
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
                                                 X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 36, 22)
+                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
                                           - recRecursoGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
@@ -755,7 +756,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16 || conRecursoConteudo.Height - 32 < 560, 900, Parent.Height)
+                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start

@@ -489,6 +489,10 @@ PILULA = '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)'
 TITULO_LINHAS = '=Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))'
 # Linhas das listas estreitas (telemóvel): o nome passa a ter a largura toda e a pílula desce para a linha do detalhe
 LINHA_ESTREITA = 'Parent.TemplateWidth < 520'
+# Altura das linhas das listas. Na lista estreita a pílula desce para a linha do detalhe e, com 72, ficava a 8 px do fundo da linha
+# (encostada ao fundo da lista no iPhone deitado, visto a 16/12): aí a linha tem 84, com 12 em cima e 12 em baixo.
+# (520 + 16: a largura da galeria inclui a barra de deslocamento, a do modelo não)
+ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 84, 72)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
 
@@ -648,10 +652,13 @@ def ecra_painel():
     # uma por baixo da outra.
     quatro = 'conPainelKpis.Width >= 4 * 230 + 3 * 12 + 2'
     um = 'conPainelKpis.Width < 2 * 200 + 12 + 2'
-    ola_estreito = 'Self.Width < 260 + 12 + 342'
     # A altura do bloco da saudação soma a das etiquetas e não lê conPainelOlaTexto.Height: esse contentor estica para a
     # altura deste, e o Studio ficava preso no valor antigo (100), cortando a segunda linha do subtítulo (visto a 15/12).
-    ola_altura = '(22 + 40 + lblPainelPerfil.Height + 4)'
+    ola_altura = '(22 + lblPainelOla.Height + lblPainelPerfil.Height + 4)'
+    # Largura dos botões (com 2 de folga para o contorno do último). A saudação e os botões vão numa fila que quebra, com larguras
+    # calculadas: a fila que trocava de direção deixava, ao rodar o telemóvel, a saudação cortada e o canto do «Aprovar contas» de fora.
+    acoes_l = f'If({gestor}, 342, 172)'
+    ola_e = f'conPainelOla.Width - 2 < 260 + 12 + {acoes_l}'
     kpis = [
         # nome, rótulo, valor, legenda, cor do valor
         ('Pendentes', f'If({gestor}, "Contas por aprovar", "O teu perfil")', f'If({gestor}, Text(locPendentes), gblSessao.perfil)',
@@ -705,12 +712,14 @@ def ecra_painel():
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
     conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
-        caixa('conPainelOla', {'FillPortions': '=0', 'Height': f'=If({ola_estreito}, {ola_altura} + 12 + 44, {ola_altura})', 'LayoutAlignItems': f'=If({ola_estreito}, LayoutAlignItems.Stretch, LayoutAlignItems.Center)',
-                               'LayoutDirection': f'=If({ola_estreito}, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=12'}, [
-            # num contentor vertical a largura mínima valeria para a altura
-            caixa('conPainelOlaTexto', {'FillPortions': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 1)', 'Height': '=22 + 40 + lblPainelPerfil.Height + 4', 'LayoutMinWidth': f'=If({ola_estreito.replace("Self.", "conPainelOla.")}, 0, 260)'}, [
+        caixa('conPainelOla', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({ola_e.replace("conPainelOla.", "Self.")}, {ola_altura} + 12 + 44, Max({ola_altura}, 44))',
+                               'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, [
+            caixa('conPainelOlaTexto', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': '=' + ola_altura, 'LayoutMinWidth': '=0',
+                                        'Width': f'=If({ola_e}, Parent.Width - 2, Parent.Width - 2 - 12 - {acoes_l})'}, [
                 etiqueta('lblPainelData', '=Text(Today(), "dddd, d", "pt-PT") & " de " & Text(Today(), "mmmm", "pt-PT")', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
-                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+                # a saudação quebra linha com nomes longos: altura pelas linhas (15 px por letra em negrito a 22–26, 34 por linha)
+                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))',
+                         Size='=evTamTitulo', VerticalAlign='=VerticalAlign.Top'),
                 # Altura pelas linhas e não AutoHeight: o Studio media uma linha (34) com o texto em duas e o bloco cortava «novas»
                 # (visto a 15/12). 9 px por carácter a 14 pt, 22 px por linha e 10 de margem interna.
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
@@ -718,9 +727,14 @@ def ecra_painel():
             ]),
             # Sem AlignInContainer explícito o Studio esticava o contentor à largura toda da fila (908 px em vez de 342) e
             # espremia a saudação a 260 px, com o botão «Aprovar contas» fora do ecrã (visto a 15/12 a 1200 px)
-            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.SetByContainer', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Width': f'=If({gestor}, 342, 172)'}, [
-                botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=1'),
-                botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=1'),
+            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.Center', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'PaddingRight': '=2',
+                                     'Width': f'=If({ola_e}, Parent.Width - 2, {acoes_l})'}, [
+                # Larguras calculadas e LayoutMinWidth 0: com FillPortions o Studio não encolhia os botões abaixo do mínimo por omissão
+                # e, no iPhone ao alto, o «Aprovar contas» passava a margem e ficava com os cantos da direita cortados (visto a 16/12)
+                botao('btnPainelConta', '="A minha conta"', '=Navigate(scrConta, ScreenTransition.None)', 'secundario', FillPortions='=0', LayoutMinWidth='=0',
+                      Width=f'=If({gestor}, RoundDown((Parent.Width - 4 - 8) / 2, 0), Parent.Width - 4)'),
+                botao('btnPainelAprovar', '="Aprovar contas"', '=Navigate(scrUtilizadores, ScreenTransition.None)', Visible='=' + gestor, FillPortions='=0', LayoutMinWidth='=0',
+                      Width='=RoundDown((Parent.Width - 4 - 8) / 2, 0)'),
             ], 'Horizontal'),
         ], 'Horizontal'),
         # Uma só fila que quebra (4, 2 ou 1 cartões por linha, com largura calculada). As duas filas aninhadas que trocavam de
@@ -785,7 +799,7 @@ def ecra_utilizadores():
     galeria = ctl('galUtilLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Contas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': '=UpdateContext({locUtil: ThisItem, locMsg: ""}); Reset(drpUtilPerfil); Reset(drpUtilCliente); Reset(txtUtilMotivo)',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72', 'Visible': '=!IsEmpty(Self.AllItems)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
     }, linha_galeria('Util', '=ThisItem.Nome', "=ThisItem.'E-mail' & \"  ·  \" & Text(ThisItem.Perfil)", "=Text(ThisItem.'Estado da conta')",
                      '=' + fundo("ThisItem.'Estado da conta'"), '=' + texto_cor("ThisItem.'Estado da conta'"), '!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador'), 'Vertical')
     lista_painel = painel_branco('conUtilLista', {'altura': 600, 'LayoutGap': '=12'}, [
@@ -962,9 +976,9 @@ def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor, selecionado
         # o nome e o detalhe vão até à pílula, que tem a largura do texto (com 150 fixos cortavam «50 lugares» e os nomes).
         # Numa lista estreita o nome fica com a largura toda e a pílula desce para a linha do detalhe (cortava «Associação Cultural…»).
         etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)',
-                 Width=f'=If({LINHA_ESTREITA}, Parent.TemplateWidth - 32, {ao_lado})', X='=16', Y='=8', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=' + ao_lado, X='=16', Y='=38', Wrap='=false', FocusedBorderThickness='=0'),
-        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X='=Parent.TemplateWidth - 16 - Self.Width', Y=f'=If({LINHA_ESTREITA}, 36, 22)'),
+                 Width=f'=If({LINHA_ESTREITA}, Parent.TemplateWidth - 32, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 12, 8)', Wrap='=false', FocusedBorderThickness='=0'),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=' + ao_lado, X='=16', Y=f'=If({LINHA_ESTREITA}, 46, 38)', Wrap='=false', FocusedBorderThickness='=0'),
+        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X='=Parent.TemplateWidth - 16 - Self.Width', Y=f'=If({LINHA_ESTREITA}, 44, 22)'),
         ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ]
 
@@ -1020,7 +1034,8 @@ def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
         alturas.append(a)
         props = {k: v for k, v in corpo['Properties'].items() if k not in ('FillPortions', 'Height', 'LayoutMinWidth')}
         props.update({'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0',
-                      'Height': f'=If({empilha} || {baixo}, {a}, Parent.Height)',
+                      # lado a lado, os dois ficam com a altura da fila (com o telemóvel deitado a lista ficava a meia altura)
+                      'Height': f'=If({empilha}, {a}, Parent.Height)',
                       'Width': f'=If({empilha}, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))'})
         corpo['Properties'] = dict(sorted(props.items()))
     a_l, a_d = alturas
@@ -1061,14 +1076,14 @@ def ecra_recursos():
     galeria = ctl('galRecursoLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Recursos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': f'=UpdateContext({{locRec: ThisItem, locNovo: false, locMsg: ""}}); {limpar}',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72', 'Visible': '=!IsEmpty(Self.AllItems)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
     }, linha_galeria(p, '=ThisItem.Nome', info, estado_txt, estado_fundo, estado_cor, '!IsBlank(locRec) && ThisItem.Recurso = locRec.Recurso'), 'Vertical')
     gestor = 'gblSessao.perfil = "Gestor"'
     seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, w, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t, w in
             [('Todos', 'Todos', 84), ('Salas', 'Salas', 84), ('Equip', 'Equipamentos', 136), ('Consum', 'Consumíveis', 124)]]
     lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
         caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
         caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 452, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
@@ -1143,13 +1158,13 @@ def ecra_clientes():
     galeria = ctl('galCliLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Clientes"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': f'=UpdateContext({{locCli: ThisItem, locNovo: false, locMsg: ""}}); {limpar}',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72', 'Visible': '=!IsEmpty(Self.AllItems)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
     }, linha_galeria(p, '=ThisItem.Nome', info, '=Text(ThisItem.Tipo)', f'=If(ThisItem.Tipo = {T}.Interno, evSuperficie, evVerdeFundo)',
                      f'=If(ThisItem.Tipo = {T}.Interno, evMetalTexto, evVerdeEscuro)', '!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente'), 'Vertical')
     seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false', depois=limpar) for t in ['Todos', 'Internos', 'Externos']]
     lista_painel = painel_branco('conCliLista', {'LayoutGap': '=12'}, [
         caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
         etiqueta('lblCliAjuda', '="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."',
@@ -1504,13 +1519,13 @@ def ecra_reservas():
     galeria = ctl('galResLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Reservas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': '=UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Reset(txtResMotivo)',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72', 'Visible': '=!IsEmpty(Self.AllItems)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
     }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & ThisItem.Cliente.Nome", 'locRes'), 'Vertical')
     seps = [separador(f'btnResSep{n}', t, 'locFiltro', t, w, ', locRes: Blank(), locNovo: false, locConfirmar: ""') for n, t, w in
             [('PorValidar', 'Por validar', 120), ('Confirmadas', 'Confirmadas', 130), ('Todas', 'Todas', 90)]]
     lista_painel = painel_branco('conResLista', {'LayoutGap': '=12'}, [
         caixa('conResListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
         ], 'Horizontal'),
         caixa('conResSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 356, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
@@ -1636,7 +1651,7 @@ def ecra_reservas():
         ], 'Horizontal'),
     ]
     detalhe = painel_branco('conResDetalhe', {'altura': 900, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        etiqueta('lblResDetTitulo', "=If(locNovo, \"Nova reserva\", IsBlank(locRes), \"Escolhe uma reserva na lista\", locRes.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblResDetTitulo', "=If(locNovo, \"Nova reserva\", IsBlank(locRes), \"Escolhe uma reserva na lista\", locRes.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblResDetSub', '=If(locNovo, "Fica Por validar até o Gestor a confirmar. Todos os recursos ficam com o mesmo dia e as mesmas horas.", IsBlank(locRes), "Escolhe uma reserva para ver os recursos e decidir, ou carrega em Nova reserva.", "")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=locNovo || IsBlank(locRes)'),
     ] + ver_filhos + novo_filhos)
@@ -1656,7 +1671,7 @@ def ecra_pedidos():
     galeria = ctl('galPedLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Os meus pedidos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': '=UpdateContext({locPed: ThisItem})',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': '=72', 'Visible': '=!IsEmpty(Self.AllItems)',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
     }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & Text(ThisItem.'Tipo de pedido')", 'locPed'), 'Vertical')
     seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank()') for n, t, w in [('Curso', 'Em curso', 110), ('Todos', 'Todos', 90)]]
     lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
@@ -1668,7 +1683,7 @@ def ecra_pedidos():
     ])
     ver = '!IsBlank(locPed)'
     detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada: vê o motivo em baixo.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + detalhe_reserva(p, 'locPed', ver, False) + [

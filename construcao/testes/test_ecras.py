@@ -611,3 +611,59 @@ def test_dados_das_fichas_quebram_linha_por_baixo_do_rotulo():
 def test_disponibilidade_so_mostra_os_livres():
     gal = next(c for n, c in todos() if n == 'galDispLista')
     assert "'Em manutenção'" in gal['Properties']['Items'] and 'IsBlank(LookUp(colDispOcupacoes' in gal['Properties']['Items']
+
+
+def test_titulo_que_estica_ao_lado_de_um_botao_pode_encolher():
+    # Numa fila, a etiqueta com FillPortions tem largura mínima 150 por omissão e empurra o botão do lado para fora do painel
+    # («Novo cliente» cortado com o telemóvel deitado, confirmado no Studio a 15/12)
+    vistos = 0
+    for nome, c in todos():
+        # Só as filas dentro dos painéis (os cabeçalhos do ecrã ocupam a largura toda e não cortam)
+        if not (isinstance(nome, str) and nome.endswith('ListaTopo')):
+            continue
+        filhos = [list(f.items())[0] for f in c.get('Children', [])]
+        if not any(f.get('Control', '').startswith('Classic/Button') or f.get('Control', '').startswith('Button') for _, f in filhos):
+            continue
+        for n, f in filhos:
+            fp = f.get('Properties', {})
+            if 'Label' in f.get('Control', '') and fp.get('FillPortions', '=0') != '=0':
+                vistos += 1
+                assert fp.get('LayoutMinWidth') == '=0', n
+    assert vistos >= 3
+
+
+def test_titulos_dos_detalhes_crescem_com_as_linhas():
+    # «Escolhe uma reserva na lista» parte em duas linhas com o telemóvel deitado: altura fixa de 32 cortava a de cima
+    vistos = set()
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'lbl\w+DetTitulo$', nome):
+            vistos.add(nome)
+            assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height'], nome
+    assert {'lblResDetTitulo', 'lblPedDetTitulo', 'lblCliDetTitulo', 'lblRecursoDetTitulo'} <= vistos
+
+
+def test_botoes_que_esticam_numa_fila_podem_encolher():
+    # Botões com FillPortions numa fila não encolhem abaixo do mínimo por omissão do Studio: no iPhone ao alto o
+    # «Aprovar contas» passava a margem e ficava com os cantos da direita cortados (visto a 16/12)
+    for nome, c in todos():
+        if not (isinstance(c, dict) and c.get('Control', '').startswith('Classic/Button')):
+            continue
+        p = c.get('Properties', {})
+        if p.get('FillPortions', '=0') != '=0':
+            assert p.get('LayoutMinWidth') == '=0', nome
+    for n in ('btnPainelConta', 'btnPainelAprovar'):
+        (p,) = [c['Properties'] for nome, c in todos() if nome == n]
+        assert p['FillPortions'] == '=0' and p['LayoutMinWidth'] == '=0' and 'RoundDown' in p['Width'], n
+
+
+def test_linhas_das_listas_com_folga_em_baixo_na_lista_estreita():
+    # Na lista estreita a pílula desce para a linha do detalhe: tem de ficar a 12 px do fundo da linha (com 72 ficava a 8)
+    galerias = [(nome, c) for nome, c in todos() if isinstance(nome, str) and re.match(r'gal\w+Lista$', nome)
+                and nome != 'galDispLista']  # a Disponibilidade tem cartões de 132 com outro modelo
+    assert len(galerias) >= 5
+    for nome, c in galerias:
+        assert c['Properties']['TemplateSize'] == '=If(Self.Width < 520 + 16, 84, 72)', nome
+    pilulas = [(nome, c['Properties']) for nome, c in todos() if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado']
+    assert len(pilulas) >= 5
+    for nome, p in pilulas:
+        assert p['Y'] == '=If(Parent.TemplateWidth < 520, 44, 22)' and p['Height'] == '=28', nome  # 44 + 28 + 12 = 84
