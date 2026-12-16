@@ -48,7 +48,7 @@ async function chamar(metodo, p, b, solucao = true) {
   // Uma execução anterior pode ter criado tabelas, colunas, relações ou chaves sem chegar a publicar. Os GET de metadados só
   // veem o que está publicado, por isso existe() responde 404 e o POST diz que já existe: isso conta como «já existe».
   // Só para metadados: no fim, verificar() confirma que o que já existia tem a definição pedida nas partes que importam.
-  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|already exists|já existe/i.test(t)) return { jaExiste: true };
+  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|0x80072551|already exists|já existe|not unique within an entity/i.test(t)) return { jaExiste: true };
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
 }

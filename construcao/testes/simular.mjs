@@ -94,6 +94,15 @@ function responder(metodo, url, corpo) {
   if (metodo === 'POST' && u === 'RelationshipDefinitions' && corpo.SchemaName === estado.ocupado?.nome && estado.ocupado.falta-- > 0) {
     return { ...json({ error: { code: '0x80071151', message: 'Cannot start another [EntityCustomization] because there is a previous [EntityCustomization] running' } }, 429), headers: { get: () => null } };
   }
+  // 16/12: o POST da relação leva 429 mas fica criado; a nova tentativa responde que o nome de navegação já existe
+  if (metodo === 'POST' && u === 'RelationshipDefinitions' && corpo.SchemaName === estado.criouOcupado?.nome) {
+    if (estado.criouOcupado.vez++ === 0) {
+      estado.meta ??= {};
+      estado.meta[corpo.SchemaName.toLowerCase()] = { CascadeConfiguration: corpo.CascadeConfiguration };
+      return { ...json({ error: { code: '0x80072321', message: 'Too many requests' } }, 429), headers: { get: () => '1' } };
+    }
+    return json({ error: { code: '0x80072551', message: `NavigationPropertyName ${corpo.SchemaName} is not unique within an entity` } }, 400);
+  }
   if (metodo === 'POST' && corpo?.SchemaName) {
     estado.meta ??= {};
     estado.meta[corpo.SchemaName.toLowerCase()] = { IsSecured: !!corpo.IsSecured, KeyAttributes: corpo.KeyAttributes, CascadeConfiguration: corpo.CascadeConfiguration };
@@ -393,11 +402,15 @@ await assert.rejects(correr('08_pedidos_cliente.js'), /Referência de ligação/
 assert.equal(pedidos.slice(antes8x).filter((p) => p.metodo !== 'GET').length, 0);
 estado.semSharePoint = false;
 const antes8 = pedidos.length;
+estado.criouOcupado = { nome: 'gev_Cliente_PedidoCliente', vez: 0 };
 const r8 = await correr('08_pedidos_cliente.js');
+assert.equal(estado.criouOcupado.vez, 2, 'a relação criada com 429 foi tentada outra vez');
+assert.ok(r8.log.includes('relação já existia (por publicar) gev_Cliente_PedidoCliente'), r8.log.join('\n'));
+estado.criouOcupado = undefined;
 const p8 = pedidos.slice(antes8);
 assert.deepEqual(p8.filter((p) => p.metodo === 'POST' && p.url === 'EntityDefinitions').map((p) => p.corpo.SchemaName), ['gev_PedidoCliente', 'gev_FicheiroPedido']);
 assert.equal(p8.find((p) => p.corpo?.SchemaName === 'gev_PedidoCliente').corpo.Attributes[0].AutoNumberFormat, 'P-{SEQNUM:4}');
-assert.deepEqual(p8.filter((p) => p.url === 'RelationshipDefinitions').map((p) => p.corpo.SchemaName), ['gev_Cliente_PedidoCliente', 'gev_Utilizador_PedidoCliente_Enviado', 'gev_Reserva_PedidoCliente', 'gev_PedidoCliente_FicheiroPedido']);
+assert.deepEqual(p8.filter((p) => p.url === 'RelationshipDefinitions').map((p) => p.corpo.SchemaName), ['gev_Cliente_PedidoCliente', 'gev_Cliente_PedidoCliente', 'gev_Utilizador_PedidoCliente_Enviado', 'gev_Reserva_PedidoCliente', 'gev_PedidoCliente_FicheiroPedido']);
 for (const p of p8.filter((x) => x.metodo === 'POST' && x.url !== 'PublishXml')) assert.equal(p.cabecalhos['MSCRM.SolutionUniqueName'], 'DACEventReq', p.url);
 const refSP = p8.find((p) => p.metodo === 'POST' && p.url === 'connectionreferences');
 assert.equal(refSP.corpo.connectionreferencelogicalname, 'gev_daceventreqsharepoint');

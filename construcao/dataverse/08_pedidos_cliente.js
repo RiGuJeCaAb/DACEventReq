@@ -45,7 +45,7 @@ async function chamar(metodo, p, b, cabecalhos = {}) {
     console.log(`Dataverse ocupado (${metodo} ${p.split('?')[0]}), nova tentativa ${tentativa + 1}/${ESPERA.vezes} daqui a ${Math.round(ms / 1000)} s`);
     await pausa(ms);
   }
-  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|already exists|já existe/i.test(t)) return { jaExiste: true };
+  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|0x80072551|already exists|já existe|not unique within an entity/i.test(t)) return { jaExiste: true };
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
 }
