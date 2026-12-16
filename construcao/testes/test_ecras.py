@@ -657,13 +657,62 @@ def test_botoes_que_esticam_numa_fila_podem_encolher():
 
 
 def test_linhas_das_listas_com_folga_em_baixo_na_lista_estreita():
-    # Na lista estreita a pílula desce para a linha do detalhe: tem de ficar a 12 px do fundo da linha (com 72 ficava a 8)
+    # Na lista estreita vão três linhas: nome e detalhe com a largura toda (o detalhe ficava em «· ...») e a pílula por baixo,
+    # a 12 px do fundo da linha
     galerias = [(nome, c) for nome, c in todos() if isinstance(nome, str) and re.match(r'gal\w+Lista$', nome)
                 and nome != 'galDispLista']  # a Disponibilidade tem cartões de 132 com outro modelo
     assert len(galerias) >= 5
     for nome, c in galerias:
-        assert c['Properties']['TemplateSize'] == '=If(Self.Width < 520 + 16, 84, 72)', nome
-    pilulas = [(nome, c['Properties']) for nome, c in todos() if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado']
-    assert len(pilulas) >= 5
-    for nome, p in pilulas:
-        assert p['Y'] == '=If(Parent.TemplateWidth < 520, 44, 22)' and p['Height'] == '=28', nome  # 44 + 28 + 12 = 84
+        assert c['Properties']['TemplateSize'] == '=If(Self.Width < 520 + 16, 112, 72)', nome
+    estreita = 'Parent.TemplateWidth < 520'
+    for nome, c in todos():
+        if not (isinstance(nome, str) and nome != 'btnDispGEstado'):
+            continue
+        p = c.get('Properties', {}) if isinstance(c, dict) else {}
+        if re.match(r'btn\w+GEstado$', nome):
+            assert p['Y'] == f'=If({estreita}, 72, 22)' and p['Height'] == '=28', nome  # 72 + 28 + 12 = 112
+            assert p['X'].startswith(f'=If({estreita}, 16,'), nome
+        if re.match(r'lbl\w+GInfo$', nome) and nome != 'lblDispGInfo':
+            assert p['Width'].startswith(f'=If({estreita}, Parent.TemplateWidth - 32,'), nome
+
+
+def test_pilulas_com_contorno():
+    # Pílula cinzenta numa linha branca e pílula branca na linha escolhida ficavam sem limites visíveis (visto a 16/12)
+    vistos = 0
+    for nome, c in todos():
+        if isinstance(nome, str) and isinstance(c, dict) and re.match(r'btn\w+(GEstado|Estado)$', nome):
+            p = c['Properties']
+            assert p.get('BorderThickness') == '=1' and p.get('BorderColor', '').startswith('=ColorFade('), nome
+            vistos += 1
+    assert vistos >= 6
+
+
+def test_fichas_das_reservas_com_altura_pelas_linhas():
+    # «Tipo de pedido» e «Motivo da rejeição» cortavam num rótulo de 120 px com 28 de altura (visto a 16/12)
+    vistos = 0
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'lbl(Res|Ped)Det\w+Rot$', nome):
+            assert 'RoundUp(Len(Self.Text)' in c['Properties']['Height'], nome
+            vistos += 1
+    assert vistos >= 10
+
+
+def test_cancelar_reserva_pede_motivo():
+    (p,) = [c['Properties'] for nome, c in todos() if nome == 'btnResCancelarReserva']
+    assert 'Len(Trim(txtResMotivo.Text)) < 3' in p['OnSelect']
+    (m,) = [c['Properties'] for nome, c in todos() if nome == 'txtResMotivo']
+    assert 'Funcionário' in m['Visible']  # também à vista de quem só pode cancelar
+
+
+def test_cancelar_reserva_grava_motivo_e_avisa_o_cliente():
+    # Pedido do Ricardo a 16/12: o cliente recebe e-mail também no cancelamento, com o motivo
+    texto = json.dumps(_acoes('EvReq_Reserva_Decidir'), ensure_ascii=False)
+    assert "contains(createArray('rejeitar','cancelar')" in texto
+    with open(os.path.join(SAIDA_FLUXOS, 'EvReq_Reserva_Decidir.json'), encoding='utf-8') as f:
+        d = json.load(f)
+    bruto = json.dumps(d, ensure_ascii=False)
+    i = bruto.index('"Gravar_cancelar"')
+    assert 'motivorejeicao' in bruto[i:i + 600]
+    j = bruto.index('"Avisar_cliente"')
+    assert "'cancelar'" not in bruto[j:j + 300]
+    assert "'cancelada'" in bruto[j:]

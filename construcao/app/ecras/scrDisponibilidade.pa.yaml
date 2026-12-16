@@ -228,6 +228,7 @@ Screens:
                               FillPortions: =1
                               Height: =44
                               LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
                             Children:
                               - lblNavDisponibilidadeNome:
                                   Control: Label@2.5.1
@@ -237,7 +238,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
-                                    Text: =gblSessao.nome
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
                                     Wrap: =false
                               - lblNavDisponibilidadePerfil:
                                   Control: Label@2.5.1
@@ -386,8 +388,10 @@ Screens:
                         - btnDisponibilidadeTopoPerfil:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
                               Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
                               DisplayMode: =DisplayMode.View
@@ -405,8 +409,10 @@ Screens:
                         - btnDisponibilidadeTopoSessao:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
                               Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
                               DisplayMode: =DisplayMode.View
@@ -906,8 +912,10 @@ Screens:
                                           - btnDispResumoLivres:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                                                BorderThickness: =1
                                                 Color: =evVerdeEscuro
+                                                DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                                                 DisabledColor: =evVerdeEscuro
                                                 DisabledFill: =evVerdeFundo
                                                 DisplayMode: =DisplayMode.View
@@ -927,8 +935,10 @@ Screens:
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(evFogoTexto, 0.6)
+                                                BorderThickness: =1
                                                 Color: =evFogoTexto
+                                                DisabledBorderColor: =ColorFade(evFogoTexto, 0.6)
                                                 DisabledColor: =evFogoTexto
                                                 DisabledFill: =evFogoFundo
                                                 DisplayMode: =DisplayMode.View
@@ -948,8 +958,10 @@ Screens:
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(evTerraTexto, 0.6)
+                                                BorderThickness: =1
                                                 Color: =evTerraTexto
+                                                DisabledBorderColor: =ColorFade(evTerraTexto, 0.6)
                                                 DisabledColor: =evTerraTexto
                                                 DisabledFill: =evTerraFundo
                                                 DisplayMode: =DisplayMode.View
@@ -1061,9 +1073,13 @@ Screens:
                                     - btnDispGEstado:
                                         Control: Classic/Button@2.2.0
                                         Properties:
-                                          BorderThickness: =0
+                                          BorderColor: |-
+                                            =ColorFade(With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto)), 0.6)
+                                          BorderThickness: =1
                                           Color: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
+                                          DisabledBorderColor: |-
+                                            =ColorFade(With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto)), 0.6)
                                           DisabledColor: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
                                           DisabledFill: |-

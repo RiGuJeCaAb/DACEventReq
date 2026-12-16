@@ -228,6 +228,7 @@ Screens:
                               FillPortions: =1
                               Height: =44
                               LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
                             Children:
                               - lblNavUtilizadoresNome:
                                   Control: Label@2.5.1
@@ -237,7 +238,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
-                                    Text: =gblSessao.nome
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
                                     Wrap: =false
                               - lblNavUtilizadoresPerfil:
                                   Control: Label@2.5.1
@@ -386,8 +388,10 @@ Screens:
                         - btnUtilizadoresTopoPerfil:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
                               Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
                               DisplayMode: =DisplayMode.View
@@ -405,8 +409,10 @@ Screens:
                         - btnUtilizadoresTopoSessao:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
                               Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
                               DisplayMode: =DisplayMode.View
@@ -671,7 +677,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
+                                          TemplateSize: =If(Self.Width < 520 + 16, 112, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblUtilGNome:
@@ -696,15 +702,17 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.'E-mail' & "  ·  " & Text(ThisItem.Perfil)
-                                                Width: =Parent.TemplateWidth - btnUtilGEstado.Width - 48
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnUtilGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
+                                                Y: =If(Parent.TemplateWidth < 520, 42, 38)
                                           - btnUtilGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto), 0.6)
+                                                BorderThickness: =1
                                                 Color: =Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto)
+                                                DisabledBorderColor: =ColorFade(Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto), 0.6)
                                                 DisabledColor: =Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto)
                                                 DisabledFill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, Color.White, Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraFundo, 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoFundo, evSuperficie))
                                                 DisplayMode: =DisplayMode.View
@@ -719,8 +727,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Estado da conta')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
+                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recUtilGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:

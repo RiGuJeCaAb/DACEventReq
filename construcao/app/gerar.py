@@ -485,14 +485,16 @@ KPI_ALTURA = 130
 # No telemóvel a letra das pílulas desce para 11, mas 7 px por carácter partiam «Em manutenção» em duas linhas no iPhone
 # (visto a 15/12 às 15:00): 9 px por carácter em todos os tamanhos e menos margem no telemóvel, para «Externo» não ficar largo.
 PILULA = '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)'
+NOME_CURTO = 'With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))'
 # Títulos dos painéis de detalhe (evTamSeccao em negrito): quebram linha e a altura vai pelas linhas (11 px por letra, 26 por linha)
 TITULO_LINHAS = '=Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))'
 # Linhas das listas estreitas (telemóvel): o nome passa a ter a largura toda e a pílula desce para a linha do detalhe
 LINHA_ESTREITA = 'Parent.TemplateWidth < 520'
-# Altura das linhas das listas. Na lista estreita a pílula desce para a linha do detalhe e, com 72, ficava a 8 px do fundo da linha
-# (encostada ao fundo da lista no iPhone deitado, visto a 16/12): aí a linha tem 84, com 12 em cima e 12 em baixo.
+# Altura das linhas das listas. Na lista estreita vão três linhas: o nome e o detalhe com a largura toda e a pílula por baixo.
+# Com a pílula ao lado do detalhe, este ficava em «16/12 14:00 – 18:00 · ...» (visto a 16/12 num ecrã vertical), e com 72 de altura
+# a pílula encostava ao fundo da linha. 12 + 28 + 2 + 24 + 6 + 28 + 12 = 112.
 # (520 + 16: a largura da galeria inclui a barra de deslocamento, a do modelo não)
-ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 84, 72)'
+ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 112, 72)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
 
@@ -501,7 +503,10 @@ def chip(nome, texto, fundo, cor, largura=PILULA, **o):
     """Etiqueta de estado (botão só de leitura, porque o Rectangle clássico não tem cantos redondos). Cantos de RAIO_CAMPO, como
     os campos e os botões: está dentro dos mesmos painéis (26 = 10 + 16) e cartões (28 = 10 + 18), por isso segue a mesma regra
     dos raios concêntricos (com 14, meia altura, era a única peça com cantos diferentes, visto pelo Ricardo a 15/12)."""
-    p = {'BorderThickness': '=0', 'Color': cor, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'LayoutMinWidth': '=0',
+    # Contorno da cor do texto, esbatido: a pílula cinzenta numa linha branca e a branca na linha escolhida não tinham limites
+    # visíveis (visto a 16/12). ColorFade aclara a cor do texto sem a trocar por um cinzento sólido.
+    borda = f'=ColorFade({cor[1:]}, 0.6)'
+    p = {'BorderColor': borda, 'BorderThickness': '=1', 'Color': cor, 'DisabledBorderColor': borda, 'DisabledColor': cor, 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'LayoutMinWidth': '=0',
          'FontWeight': '=FontWeight.Semibold', 'Height': '=28', **raios(RAIO_CAMPO), 'Size': '=evTamMeta', 'Text': texto, 'Width': largura}
     p.update(o)
     return ctl(nome, 'Classic/Button@2.2.0', dict(sorted(p.items())))
@@ -594,8 +599,9 @@ def navegacao(s, nome_ecra, ativo):
             ctl(f'btnNav{s}Avatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                          'FontWeight': '=FontWeight.Bold', 'Height': '=36', 'RadiusBottomLeft': '=18', 'RadiusBottomRight': '=18', 'RadiusTopLeft': '=18', 'RadiusTopRight': '=18',
                                                          'Size': '=evTamMeta', 'Text': '=' + iniciais, 'Width': '=36'}),
-            caixa(f'conNav{s}PessoaTexto', {'FillPortions': '=1', 'Height': '=44'}, [
-                etiqueta(f'lblNav{s}Nome', '=gblSessao.nome', cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=24', Wrap='=false'),
+            caixa(f'conNav{s}PessoaTexto', {'FillPortions': '=1', 'Height': '=44', 'LayoutMinWidth': '=0'}, [
+                # primeiro e último nome: o nome completo cortava a meio («Bruno Afonso Borreg», visto a 16/12)
+                etiqueta(f'lblNav{s}Nome', '=' + NOME_CURTO, cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=24', Wrap='=false'),
                 etiqueta(f'lblNav{s}Perfil', '=gblSessao.perfil & " · até " & Text(gblSessao.expira, "hh:mm")', cor='=evNavSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
             ]),
         ], 'Horizontal'),
@@ -889,15 +895,16 @@ def ecra_conta():
     largura = f'=If({pequeno.replace("conContaCartoes.", "Parent.")}, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))'
     lado = {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0', 'Width': largura}
     dados_pares = ['Email', 'Perfil', 'Cliente', 'Acesso', 'Sessao']
-    # margens 36, contorno 2, topo 64, linha 1, título 32, os dados, a nota e 8 intervalos de 6
-    dados_altura = '=36 + 2 + 64 + 1 + 32 + ' + ' + '.join(f'conContaDet{n}.Height' for n in dados_pares) + ' + lblContaDadosNota.Height + 8 * 6'
+    # margens 36, contorno 2, topo (64 ou mais, com o nome em duas linhas), linha 1, título 32, os dados, a nota e 8 intervalos de 6
+    dados_altura = '=36 + 2 + conContaDadosTopo.Height + 1 + 32 + ' + ' + '.join(f'conContaDet{n}.Height' for n in dados_pares) + ' + lblContaDadosNota.Height + 8 * 6'
     dados = cartao('conContaDados', {**lado, 'Height': dados_altura, 'LayoutGap': '=6'}, [
-        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=64', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14', 'PaddingRight': '=2'}, [
+        # o nome quebra linha (cortava em «Bruno Afonso Borr…» e empurrava a pílula «Ativa» para fora do cartão, visto a 16/12)
+        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=Max(64, 12 + lblContaNome.Height + 22)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14', 'PaddingRight': '=2'}, [
             ctl('btnContaAvatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                        'FontWeight': '=FontWeight.Bold', 'Height': '=52', 'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
                                                        'Size': '=evTamSeccao', 'Text': '=Upper(Left(gblSessao.nome, 1))', 'Width': '=52'}),
-            caixa('conContaDadosNome', {'FillPortions': '=1', 'Height': '=52'}, [
-                etiqueta('lblContaNome', '=gblSessao.nome', FontWeight='=FontWeight.Bold', Height='=28', Size='=18', Wrap='=false'),
+            caixa('conContaDadosNome', {'FillPortions': '=1', 'Height': '=lblContaNome.Height + 22', 'LayoutMinWidth': '=0'}, [
+                etiqueta('lblContaNome', '=gblSessao.nome', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=18', VerticalAlign='=VerticalAlign.Top'),
                 etiqueta('lblContaPerfilTexto', '=gblSessao.perfil', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
             ]),
             chip('btnContaEstado', "=If(IsBlank(locEu), \"—\", Text(locEu.'Estado da conta'))",
@@ -974,11 +981,11 @@ def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor, selecionado
     fundo = f'=If({selecionado}, Color.White, {chip_fundo[1:]})'
     return [
         # o nome e o detalhe vão até à pílula, que tem a largura do texto (com 150 fixos cortavam «50 lugares» e os nomes).
-        # Numa lista estreita o nome fica com a largura toda e a pílula desce para a linha do detalhe (cortava «Associação Cultural…»).
+        # Numa lista estreita o nome e o detalhe ficam com a largura toda e a pílula desce para uma linha própria.
         etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)',
                  Width=f'=If({LINHA_ESTREITA}, Parent.TemplateWidth - 32, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 12, 8)', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width='=' + ao_lado, X='=16', Y=f'=If({LINHA_ESTREITA}, 46, 38)', Wrap='=false', FocusedBorderThickness='=0'),
-        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X='=Parent.TemplateWidth - 16 - Self.Width', Y=f'=If({LINHA_ESTREITA}, 44, 22)'),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width=f'=If({LINHA_ESTREITA}, Parent.TemplateWidth - 32, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 42, 38)', Wrap='=false', FocusedBorderThickness='=0'),
+        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X=f'=If({LINHA_ESTREITA}, 16, Parent.TemplateWidth - 16 - Self.Width)', Y=f'=If({LINHA_ESTREITA}, 72, 22)'),
         ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ]
 
@@ -1428,11 +1435,13 @@ def periodo_reserva(r, ano=True):
 
 
 def par_reserva(p, n, rot, valor, visivel):
-    """Rótulo à esquerda e valor à direita; o valor quebra linha e a altura acompanha-o."""
-    return caixa(f'con{p}Det{n}', {'FillPortions': '=0', 'Height': f'=Max(28, lbl{p}Det{n}.Height)', 'LayoutGap': '=12', 'Visible': '=' + visivel}, [
-        etiqueta(f'lbl{p}Det{n}Rot', f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold', Height='=28', Size='=evTamMeta',
-                 VerticalAlign='=VerticalAlign.Middle', Width='=120'),
-        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, auto=True, FillPortions='=1', Height='=28'),
+    """Rótulo à esquerda (140 px) e valor à direita. Os dois quebram linha e a altura vai pelas linhas de cada um: com 120 px e 28
+    de altura, «Tipo de pedido» e «Motivo da rejeição» ficavam cortados a meio (visto a 16/12). rot: texto, ou fórmula com «=»."""
+    return caixa(f'con{p}Det{n}', {'FillPortions': '=0', 'Height': f'=Max(lbl{p}Det{n}Rot.Height, lbl{p}Det{n}.Height)', 'LayoutGap': '=12', 'PaddingRight': '=2',
+                                   'Visible': '=' + visivel}, [
+        etiqueta(f'lbl{p}Det{n}Rot', rot if rot.startswith('=') else f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold',
+                 Height=f'=Max(28, {ALTURA_LINHAS})', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top', Width='=140'),
+        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, FillPortions='=1', Height=f'=Max(28, {ALTURA_LINHAS})', LayoutMinWidth='=0', VerticalAlign='=VerticalAlign.Top'),
     ], 'Horizontal')
 
 
@@ -1445,7 +1454,8 @@ def detalhe_reserva(p, var, ver, equipa):
         ('Origem', 'Origem', f'=Text({var}.Origem)', ver),
         ('Valor', 'Valor estimado', f"=If(IsBlank({var}.'Valor estimado (€)'), \"—\", Text({var}.'Valor estimado (€)', \"#,##0.00\", \"pt-PT\") & \" €\")", ver),
         ('Obs', 'Observações', f'={var}.\'Observações\'', f"{ver} && !IsBlank({var}.'Observações')"),
-        ('Motivo', 'Motivo da rejeição', f"={var}.'Motivo da rejeição'", f"{ver} && !IsBlank({var}.'Motivo da rejeição')"),
+        # a coluna guarda o motivo da rejeição e, desde 16/12, também o do cancelamento
+        ('Motivo', f"=If({var}.'Estado da reserva' = {R_EST}.Cancelada, \"Motivo do cancelamento\", \"Motivo da rejeição\")", f"={var}.'Motivo da rejeição'", f"{ver} && !IsBlank({var}.'Motivo da rejeição')"),
     ]
     if equipa:
         pares.insert(0, ('Cliente', 'Cliente', f'={var}.Cliente.Nome', ver))
@@ -1480,7 +1490,8 @@ def linha_reserva_galeria(p, titulo, var):
 # scrReservas (Funcionário e Gestor): lista, registo de reservas novas, validação, rejeição e cancelamento
 def decidir_reserva(acao, motivo=False):
     q = chr(34)
-    verificacao = f'    Len(Trim(txtResMotivo.Text)) < 3, {ERRO % (q + "Escreve o motivo da rejeição (vai no e-mail ao cliente)." + q)},\n' if motivo else ''
+    texto = 'Escreve o motivo ' + ('do cancelamento' if acao == 'cancelar' else 'da rejeição') + ' (vai no e-mail ao cliente).'
+    verificacao = f'    Len(Trim(txtResMotivo.Text)) < 3, {ERRO % (q + texto + q)},\n' if motivo else ''
     return (
         'If(\n'
         f'    Now() >= gblSessao.expira, {GUARDA},\n'
@@ -1542,10 +1553,15 @@ def ecra_reservas():
     decide = f'{ver} && {gestor} && {pv}'
     cancela = f'{ver} && (({gestor} && ({pv} || {conf})) || (gblSessao.perfil = "Funcionário" && {pv} && {meu}))'
     ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
-    cancelar = '=If(locConfirmar <> "cancelar", UpdateContext({locConfirmar: "cancelar", locMsg: ""}), ' + decidir_reserva('cancelar') + ')'
+    # o motivo pede-se logo no primeiro toque: vai no e-mail ao cliente, que pode já contar com a reserva (pedido do Ricardo a 16/12)
+    q = chr(34)
+    cancelar = (f'=If(Len(Trim(txtResMotivo.Text)) < 3, {ERRO % (q + "Escreve o motivo do cancelamento (vai no e-mail ao cliente)." + q)}, '
+                'locConfirmar <> "cancelar", UpdateContext({locConfirmar: "cancelar", locMsg: ""}), ' + decidir_reserva('cancelar', motivo=True) + ')')
     ver_filhos = detalhe_reserva(p, 'locRes', ver, True) + [
-        rotulo('lblResMotivoRot', 'Motivo (obrigatório para rejeitar)', Visible='=' + decide),
-        entrada('txtResMotivo', 'Motivo da rejeição', 'Vai no e-mail ao cliente', Mode='=TextMode.MultiLine', Height='=72', MaxLength='=2000', DisplayMode=ocupado, Visible='=' + decide),
+        rotulo('lblResMotivoRot', 'Motivo', Text=f'=If({decide}, "Motivo (obrigatório para rejeitar ou cancelar)", "Motivo do cancelamento (obrigatório)")',
+               Height=f'=Max(24, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top', Visible=f'=({decide}) || ({cancela})'),
+        entrada('txtResMotivo', 'Motivo da rejeição ou do cancelamento', 'Vai no e-mail ao cliente', Mode='=TextMode.MultiLine', Height='=72', MaxLength='=2000', DisplayMode=ocupado,
+                Visible=f'=({decide}) || ({cancela})'),
         caixa('conResDecidir', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
                                 'LayoutDirection': '=If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + decide}, [
             botao('btnResValidar', '=If(locAOcupado, "A gravar…", "Validar")', '=' + decidir_reserva('validar'), DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
@@ -1555,7 +1571,7 @@ def ecra_reservas():
         ], 'Horizontal'),
         botao('btnResCancelarReserva', '=If(locConfirmar = "cancelar", "Confirmar o cancelamento", "Cancelar reserva")', cancelar, 'perigo',
               AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible='=' + cancela, Width='=Min(240, Parent.Width - 42)'),
-        etiqueta('lblResNotaVer', f'=If({decide}, "Validar confirma a reserva e avisa o cliente por e-mail. Rejeitar também avisa, com o motivo. Os conflitos voltam a verificar-se ao validar.", "Só o Gestor valida e rejeita. O Funcionário cancela as reservas Por validar que registou.")',
+        etiqueta('lblResNotaVer', f'=If({decide}, "Validar confirma a reserva e avisa o cliente por e-mail. Rejeitar e cancelar também avisam, com o motivo. Os conflitos voltam a verificar-se ao validar.", "Só o Gestor valida e rejeita. O Funcionário cancela as reservas Por validar que registou. Cancelar avisa o cliente por e-mail, com o motivo.")',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
     ]
 
@@ -1633,13 +1649,15 @@ def ecra_reservas():
                  auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
         caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             entrada('txtResQtd', 'Quantidade do consumível', 'Quantidade', Visible='=' + cons, Width='=120', FillPortions='=0', AlignInContainer='=AlignInContainer.Center', Height='=44', DisplayMode=modo),
-            botao('btnResJuntar', '="Juntar à reserva"', juntar, 'secundario', DisplayMode=modo, FillPortions='=1', LayoutMinWidth='=0'),
+            # largura calculada: com FillPortions o contorno do canto de cima à esquerda desaparecia (visto a 16/12)
+            botao('btnResJuntar', '="Juntar à reserva"', juntar, 'secundario', DisplayMode=modo, FillPortions='=0', LayoutMinWidth='=0',
+                  Width=f'=Parent.Width - 4 - If({cons}, 120 + 8, 0)'),
         ], 'Horizontal'),
         etiqueta('lblResNovasTitulo', '="Recursos da reserva (" & CountRows(colResLinhas) & ")"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + novo, VerticalAlign='=VerticalAlign.Middle'),
         novas,
         etiqueta('lblResNovasVazio', '="Ainda sem recursos: escolhe um em cima e carrega em «Juntar à reserva»."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta',
                  Visible=f'={novo} && IsEmpty(colResLinhas)'),
-        etiqueta('lblResValor', f'="Valor estimado: " & Text({valor}, "#,##0.00", "pt-PT") & " € (" & Text(Max(0, {horas_txt}), "0.#", "pt-PT") & " h × preço por hora das salas e equipamentos; os consumíveis não entram)"',
+        etiqueta('lblResValor', f'="Valor estimado: " & Text({valor}, "#,##0.00", "pt-PT") & " € (" & With({{h: Max(0, {horas_txt})}}, If(Mod(h, 1) = 0, Text(h, "0"), Text(h, "0.0", "pt-PT"))) & " h × preço por hora das salas e equipamentos; os consumíveis não entram)"',
                  auto=True, FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamMeta', Visible='=' + novo),
         campo(p, 'Obs', 'Observações', entrada('txtResObs', 'Observações da reserva', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo), base=novo, altura='96'),
         caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
@@ -1684,7 +1702,7 @@ def ecra_pedidos():
     ver = '!IsBlank(locPed)'
     detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada: vê o motivo em baixo.")',
+        etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + detalhe_reserva(p, 'locPed', ver, False) + [
         etiqueta('lblPedNota', '="Para um pedido novo ou para mudar um pedido, contacta a GesEventos por e-mail ou telefone. O registo de pedidos na app chega numa próxima versão, com o envio de ficheiros."',
