@@ -1528,7 +1528,8 @@ def ecra_reservas():
              f'    "Confirmadas", {filtro("Confirmada")},\n'
              f"    Sort(Filter(Reservas, {procura}), 'Início', SortOrder.Descending)\n))")
     form = ['drpResCliente', 'drpResOrigem', 'dpkResData', 'drpResInicio', 'drpResFim', 'drpResRecurso', 'txtResQtd', 'txtResObs']
-    limpar_form = 'Clear(colResLinhas); ' + '; '.join(f'Reset({n})' for n in form)
+    # o motivo também se limpa: escrito numa reserva, ficava no campo e ia parar à decisão da reserva nova (Sourcery, PR 28)
+    limpar_form = 'Clear(colResLinhas); ' + '; '.join(f'Reset({n})' for n in form) + '; Reset(txtResMotivo)'
     galeria = ctl('galResLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Reservas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
         'OnSelect': '=UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Reset(txtResMotivo)',

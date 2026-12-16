@@ -716,3 +716,9 @@ def test_cancelar_reserva_grava_motivo_e_avisa_o_cliente():
     j = bruto.index('"Avisar_cliente"')
     assert "'cancelar'" not in bruto[j:j + 300]
     assert "'cancelada'" in bruto[j:]
+
+
+def test_nova_reserva_limpa_o_motivo():
+    # o motivo escrito numa reserva não pode passar para a reserva nova (Sourcery, PR 28)
+    (p,) = [c['Properties'] for nome, c in todos() if nome == 'btnResNova']
+    assert 'Reset(txtResMotivo)' in p['OnSelect']

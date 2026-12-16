@@ -526,7 +526,7 @@ Screens:
                                                 HoverColor: =Color.White
                                                 HoverFill: =evVerdeEscuro
                                                 OnSelect: |-
-                                                  =UpdateContext({locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs)
+                                                  =UpdateContext({locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerdeEscuro
                                                 RadiusBottomLeft: =10
@@ -1946,7 +1946,7 @@ Screens:
                                                 HoverFill: =evSuperficie
                                                 LayoutMinWidth: =0
                                                 OnSelect: |-
-                                                  =UpdateContext({locNovo: false, locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs)
+                                                  =UpdateContext({locNovo: false, locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
                                                 PressedColor: =evTexto
                                                 PressedFill: =evSuperficie
                                                 RadiusBottomLeft: =10
