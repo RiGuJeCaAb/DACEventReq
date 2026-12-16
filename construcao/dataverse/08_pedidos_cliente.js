@@ -1,0 +1,499 @@
+// DACEventReq · Pedidos do cliente · 08 · Tabelas dos pedidos e ficheiros, variáveis de ambiente e fluxo de envio.
+//
+// Corre na consola do navegador, no endereço da organização, depois do 01 ao 04 e do 07 (site SharePoint). Idempotente: o que
+// já existe é saltado e o fluxo que já existe é atualizado (desligado e ligado outra vez, para ler os valores novos das
+// variáveis de ambiente). Não lê nem mostra a chave do serviço de leitura.
+//
+// Tabelas novas (nomes próprios, para não chocarem com as tabelas da prova de conceito Ficheiro, LeituraPedido e Alerta, que
+// tinham colunas de texto onde aqui há escolhas e pesquisas):
+//   Pedido do cliente   (gev_pedidocliente)   um pedido enviado pelo Cliente na app, com o que se leu da ficha    RF08 RF09
+//   Ficheiro do pedido  (gev_ficheiropedido)  cada ficheiro desse pedido no SharePoint (a ficha e até 4 anexos)   RF07 RF10
+// Variáveis de ambiente (de texto; as da prova de conceito, se existirem, são reaproveitadas e juntas à solução DACEventReq):
+//   Site SharePoint (gev_SiteSharePoint), URL do serviço de leitura (gev_UrlServicoLeitura) e Chave do serviço de leitura
+//   (gev_ChaveServico). Os valores preenches tu no portal (guia, passo C1): o script só diz quais faltam.
+// Fluxo (gatilho Power Apps V2, responde resultado, mensagem e id, como os do 04):
+//   EvReq_Pedido_Enviar  o Cliente envia a ficha (cria o pedido) ou um anexo (junta-o ao pedido). Grava no SharePoint em
+//                        /Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>, regista no Dataverse, responde e só depois lê a ficha no
+//                        /api/ler-ficha (a leitura não conta para os 120 s da app).
+// O perfil e o cliente de quem envia vêm sempre da sessão no Dataverse, nunca da app.
+
+{ // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
+const SOLUCAO = 'DACEventReq';
+const PT = 2070; // português (Portugal)
+const API = '/api/data/v9.2/';
+const H = { 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0', Accept: 'application/json', 'MSCRM.SolutionUniqueName': SOLUCAO };
+const log = [];
+const avisos = [];
+const ESPERA = { ms: 15000, vezes: 10 };
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+function esperaPedida(r) {
+  const v = r.headers?.get?.('Retry-After');
+  if (!v) return null;
+  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1000 : Date.parse(v) - Date.now();
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+// Como no 01: espera e tenta outra vez quando o Dataverse está ocupado com outra alteração de metadados (429, 0x80071151),
+// e um POST de metadados que «já existe» (criado numa execução que não chegou a publicar) conta como já existe.
+async function chamar(metodo, p, b, cabecalhos = {}) {
+  let r, t;
+  for (let tentativa = 1; ; tentativa++) {
+    r = await fetch(API + p, { method: metodo, headers: { ...H, Prefer: 'return=representation', ...cabecalhos }, body: b ? JSON.stringify(b) : undefined });
+    t = await r.text();
+    const ocupado = r.status === 429 || /0x80071151/.test(t);
+    if (!ocupado || tentativa >= ESPERA.vezes) break;
+    const ms = esperaPedida(r) ?? ESPERA.ms;
+    console.log(`Dataverse ocupado (${metodo} ${p.split('?')[0]}), nova tentativa ${tentativa + 1}/${ESPERA.vezes} daqui a ${Math.round(ms / 1000)} s`);
+    await pausa(ms);
+  }
+  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|already exists|já existe/i.test(t)) return { jaExiste: true };
+  if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
+  return t ? JSON.parse(t) : {};
+}
+async function lerResposta(p) {
+  for (let tentativa = 1; ; tentativa++) {
+    const r = await fetch(API + p, { headers: { Accept: 'application/json' } });
+    if ((r.status !== 429 && r.status < 500) || tentativa >= ESPERA.vezes) return r;
+    await pausa(esperaPedida(r) ?? ESPERA.ms);
+  }
+}
+const ler = (p) => lerResposta(p).then((r) => (r.ok ? r.json() : null));
+const existe = (p) => lerResposta(p).then((r) => r.ok);
+const get = async (p) => { const r = await lerResposta(p); if (!r.ok) throw new Error(`GET ${p} ${r.status} ${(await r.text()).slice(0, 300)}`); return r.json(); };
+
+// 0 · Prefixo, valores das escolhas e conjuntos de entidades (lidos do ambiente) ------------------------------------------
+const editor = (await get("publishers?$select=customizationprefix,customizationoptionvalueprefix&$filter=uniquename eq 'GesEventos'")).value[0];
+if (!editor) throw new Error('Falta o editor GesEventos: corre primeiro o 01_modelo.js.');
+const PFX = editor.customizationprefix;
+const OPC = editor.customizationoptionvalueprefix * 10000;
+const c = (n) => `${PFX}_${n}`.toLowerCase(); // nome lógico de uma coluna ou tabela
+const nome = (n) => `${PFX}_${n}`; // nome de esquema
+
+// 1 · Referências de ligação: Dataverse (do 03) e SharePoint ---------------------------------------------------------------
+const refDe = async (logico) => (await get(`connectionreferences?$select=connectionreferenceid,connectionid&$filter=connectionreferencelogicalname eq '${logico}'`)).value[0];
+const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' } };
+if (!(await refDe(REFS.dv.nome))) throw new Error(`Falta a referência de ligação ${REFS.dv.nome}: corre primeiro o 03_fluxos.js.`);
+if (!(await refDe(REFS.sp.nome))) {
+  // Reaproveita a ligação ao SharePoint de outra referência (por exemplo a que o designer criou na prova de conceito)
+  const outra = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid&$filter=connectorid eq '/providers/Microsoft.PowerApps/apis/shared_sharepointonline'`)).value.find((r) => r.connectionid);
+  if (!outra) {
+    throw new Error('Não encontrei nenhuma ligação ao SharePoint. Em make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação, '
+      + 'escolhe o conector SharePoint, cria a ligação com a tua conta (Nova ligação) e grava. Depois corre este script outra vez.');
+  }
+  await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.sp.nome, connectionreferencedisplayname: 'DACEventReq · SharePoint', connectorid: '/providers/Microsoft.PowerApps/apis/shared_sharepointonline', connectionid: outra.connectionid });
+  log.push(`referência criada ${REFS.sp.nome} (a mesma ligação de ${outra.connectionreferencelogicalname})`);
+} else log.push('referência existe ' + REFS.sp.nome);
+const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { connectionReferenceLogicalName: REFS[k].nome }, api: { name: REFS[k].api } } });
+
+// 2 · Variáveis de ambiente --------------------------------------------------------------------------------------------------
+// Tipo Texto. A chave não é cifrada (o tipo Segredo exige o Azure Key Vault, fora deste trabalho): a ação HTTP tem as entradas
+// protegidas e, antes de exportar a solução, tiras o valor atual das três (guia, passo C1).
+const VARS = {
+  site: { schema: nome('SiteSharePoint'), mostra: 'Site SharePoint', desc: 'Endereço do site dos ficheiros dos pedidos, por exemplo https://<tenant>.sharepoint.com/sites/GesEventosDACEventReq' },
+  url: { schema: nome('UrlServicoLeitura'), mostra: 'URL do serviço de leitura', desc: 'Endereço do App Service do serviço de hash, que também lê as fichas (/api/ler-ficha), sem / no fim' },
+  chave: { schema: nome('ChaveServico'), mostra: 'Chave do serviço de leitura', desc: 'A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução.' },
+};
+for (const v of Object.values(VARS)) {
+  let d = (await get(`environmentvariabledefinitions?$select=environmentvariabledefinitionid,displayname&$filter=schemaname eq '${v.schema}'`)).value[0];
+  if (!d) {
+    d = await chamar('POST', 'environmentvariabledefinitions', { schemaname: v.schema, displayname: v.mostra, description: v.desc, type: 100000000 });
+    log.push('variável criada ' + v.schema);
+  } else {
+    // Criada na prova de conceito (noutra solução): junta-se também à DACEventReq, para a exportação a levar
+    await chamar('POST', 'AddSolutionComponent', { ComponentId: d.environmentvariabledefinitionid, ComponentType: 380, SolutionUniqueName: SOLUCAO, AddRequiredComponents: false, DoNotIncludeSubcomponents: false });
+    log.push('variável existe ' + v.schema);
+  }
+  v.id = d.environmentvariabledefinitionid;
+  v.mostraAtual = d.displayname || v.mostra;
+  // Só se pergunta se há valor. O valor da chave nunca é lido.
+  const sel = v === VARS.chave ? 'environmentvariablevalueid' : 'environmentvariablevalueid,value';
+  const val = (await get(`environmentvariablevalues?$select=${sel}&$filter=_environmentvariabledefinitionid_value eq ${v.id}`)).value[0];
+  const vazio = !val || (v !== VARS.chave && !String(val.value || '').trim());
+  if (vazio) avisos.push(`Falta o valor de «${v.mostraAtual}» (${v.schema}).`);
+  else if (v !== VARS.chave && !/^https:\/\/[^/\s]+(\/[^\s]*)?[^/\s]$/.test(String(val.value).trim())) avisos.push(`O valor de «${v.mostraAtual}» devia ser um endereço https:// sem / no fim. Está «${val.value}».`);
+}
+// Nos fluxos de uma solução, uma variável de ambiente entra como parâmetro da definição com o nome «mostra (esquema)», como a
+// Ligação à app no 03. O valor vem do ambiente quando o fluxo é ligado.
+const PARAM = (k) => `${VARS[k].mostraAtual} (${VARS[k].schema})`;
+const paramsVars = Object.fromEntries(Object.keys(VARS).map((k) => [PARAM(k), { defaultValue: '', type: 'String', metadata: { schemaName: VARS[k].schema, description: VARS[k].desc } }]));
+
+// 3 · Tabelas ---------------------------------------------------------------------------------------------------------------
+const lbl = (t) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.Label', LocalizedLabels: [{ '@odata.type': 'Microsoft.Dynamics.CRM.LocalizedLabel', Label: t, LanguageCode: PT }] });
+const obrig = (s) => ({ Value: s ? 'ApplicationRequired' : 'None', CanBeChanged: true, ManagedPropertyLogicalName: 'canmodifyrequirementlevelsettings' });
+const base = (tipo, n, mostra, o) => ({ '@odata.type': `Microsoft.Dynamics.CRM.${tipo}`, SchemaName: nome(n), DisplayName: lbl(mostra), Description: lbl(o.desc || mostra), RequiredLevel: obrig(o.obrig) });
+const textoCol = (n, mostra, max, o = {}) => ({ ...base('StringAttributeMetadata', n, mostra, o), MaxLength: max, FormatName: { Value: 'Text' }, ...(o.autonumero ? { AutoNumberFormat: o.autonumero } : {}) });
+const memo = (n, mostra, max, o = {}) => ({ ...base('MemoAttributeMetadata', n, mostra, o), MaxLength: max, Format: 'TextArea' });
+const inteiro = (n, mostra, min, max, o = {}) => ({ ...base('IntegerAttributeMetadata', n, mostra, o), MinValue: min, MaxValue: max, Format: 'None' });
+// Escolha local. Os valores são OPC, OPC + 1, … pela ordem da lista: o fluxo abaixo calcula-os da mesma forma.
+const escolha = (n, mostra, opcoes, def, o = {}) => ({
+  ...base('PicklistAttributeMetadata', n, mostra, o), DefaultFormValue: def === undefined ? -1 : OPC + def,
+  OptionSet: { '@odata.type': 'Microsoft.Dynamics.CRM.OptionSetMetadata', IsGlobal: false, OptionSetType: 'Picklist', Options: opcoes.map((t, i) => ({ Value: OPC + i, Label: lbl(t) })) },
+});
+const ESTADOS_PEDIDO = ['Recebido', 'Em análise', 'Convertido em reserva', 'Recusado'];
+const ESTADOS_LEITURA = ['Por ler', 'Lida', 'Incompleta', 'Sem leitura', 'Erro de leitura'];
+const PAPEIS = ['Ficha de pedido', 'Anexo'];
+const TABELAS = [
+  {
+    n: 'PedidoCliente', mostra: 'Pedido do cliente', plural: 'Pedidos do cliente',
+    desc: 'Pedidos enviados pelo Cliente na app, com a ficha e os anexos. Os dados vêm da ficha (o cliente não os escreve). A equipa transforma-os em reservas.',
+    primaria: textoCol('Numero', 'Número', 20, { autonumero: 'P-{SEQNUM:4}', desc: 'Número sequencial atribuído pelo Dataverse (P-0001)' }),
+    colunas: [
+      escolha('EstadoPedido', 'Estado do pedido', ESTADOS_PEDIDO, 0, { obrig: true, desc: 'Recebido: à espera da equipa. Em análise: a equipa está a tratar. Convertido em reserva: há reserva. Recusado: vê o motivo.' }),
+      escolha('EstadoLeitura', 'Estado da leitura', ESTADOS_LEITURA, 0, { obrig: true, desc: 'Leitura automática da ficha pelo serviço /api/ler-ficha. Sem leitura: tipo de ficheiro que só a equipa lê (fotos, DOC, RTF…).' }),
+      textoCol('TipoPedidoLido', 'Tipo de pedido (lido)', 100),
+      textoCol('RecursoLido', 'Recurso (lido)', 200),
+      textoCol('DataLida', 'Dia (lido)', 20, { desc: 'Como veio da ficha, em AAAA-MM-DD' }),
+      textoCol('HoraInicioLida', 'Hora de início (lida)', 10),
+      textoCol('HoraFimLida', 'Hora de fim (lida)', 10),
+      inteiro('PessoasLidas', 'Pessoas (lido)', 0, 100000),
+      memo('EquipamentoLido', 'Equipamento extra (lido)', 2000),
+      memo('ObservacoesLidas', 'Observações (lidas)', 4000),
+      textoCol('ContactoLido', 'Contacto (lido)', 200),
+      textoCol('CamposEmFalta', 'Campos em falta', 500, { desc: 'Campos obrigatórios da ficha que vieram vazios' }),
+      memo('AvisosLeitura', 'Avisos da leitura', 2000),
+      memo('LeituraJson', 'Resposta da leitura (JSON)', 20000, { desc: 'Resposta do /api/ler-ficha, para auditoria e estatísticas' }),
+      memo('MotivoRecusa', 'Motivo da recusa', 2000),
+    ],
+  },
+  {
+    n: 'FicheiroPedido', mostra: 'Ficheiro do pedido', plural: 'Ficheiros dos pedidos',
+    desc: 'Ficheiros dos pedidos dos clientes, guardados no SharePoint (biblioteca Pedidos). Aqui ficam só os metadados.',
+    primaria: textoCol('Nome', 'Nome', 255, { obrig: true, desc: 'Nome normalizado no SharePoint: AAAAMMDD-HHmmss_papel_nome.ext' }),
+    colunas: [
+      textoCol('NomeOriginal', 'Nome original', 255),
+      textoCol('Extensao', 'Extensão', 10),
+      inteiro('Tamanho', 'Tamanho (bytes)', 0, 2000000000),
+      escolha('Papel', 'Papel', PAPEIS, 0, { obrig: true }),
+      textoCol('Caminho', 'Caminho SharePoint', 1000),
+      textoCol('IdSharePoint', 'Id SharePoint', 1000),
+      inteiro('ItemId', 'ItemId SharePoint', 0, 2000000000),
+      textoCol('Pasta', 'Pasta', 30, { desc: '01-Recebidos, 02-EmValidacao, 03-Confirmados ou 09-Rejeitados' }),
+      textoCol('Sha256', 'SHA-256', 64, { desc: 'Resumo do conteúdo devolvido pelo serviço de leitura (só nas fichas lidas)' }),
+    ],
+  },
+];
+const defTabela = (t) => `EntityDefinitions(LogicalName='${c(t.n)}')`;
+for (const t of TABELAS) {
+  if (!(await existe(defTabela(t)))) {
+    const r = await chamar('POST', 'EntityDefinitions', {
+      '@odata.type': 'Microsoft.Dynamics.CRM.EntityMetadata', SchemaName: nome(t.n), DisplayName: lbl(t.mostra), DisplayCollectionName: lbl(t.plural), Description: lbl(t.desc),
+      OwnershipType: 'UserOwned', HasActivities: false, HasNotes: false, IsActivity: false,
+      PrimaryNameAttribute: t.primaria.SchemaName.toLowerCase(), Attributes: [{ ...t.primaria, IsPrimaryName: true }],
+    });
+    log.push((r.jaExiste ? 'tabela já existia (por publicar) ' : 'tabela criada ') + c(t.n));
+  } else log.push('tabela existe ' + c(t.n));
+  for (const col of t.colunas) {
+    if (await existe(`${defTabela(t)}/Attributes(LogicalName='${col.SchemaName.toLowerCase()}')`)) continue;
+    const r = await chamar('POST', `${defTabela(t)}/Attributes`, col);
+    log.push((r.jaExiste ? '  coluna já existia (por publicar) ' : '  coluna ') + col.SchemaName.toLowerCase());
+  }
+}
+const relacoes = [];
+async function pesquisa(relacao, filha, coluna, mostra, pai, o = {}) {
+  const sn = `${PFX}_${relacao}`;
+  relacoes.push([sn, !!o.paternal]);
+  if (await existe(`RelationshipDefinitions(SchemaName='${sn}')`)) return;
+  const r = await chamar('POST', 'RelationshipDefinitions', {
+    '@odata.type': 'Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata', SchemaName: sn,
+    ReferencedEntity: c(pai), ReferencingEntity: c(filha),
+    CascadeConfiguration: o.paternal
+      ? { Assign: 'Cascade', Delete: 'Cascade', Merge: 'Cascade', Reparent: 'Cascade', Share: 'Cascade', Unshare: 'Cascade' }
+      : { Assign: 'NoCascade', Delete: 'RemoveLink', Merge: 'NoCascade', Reparent: 'NoCascade', Share: 'NoCascade', Unshare: 'NoCascade' },
+    Lookup: { '@odata.type': 'Microsoft.Dynamics.CRM.LookupAttributeMetadata', SchemaName: nome(coluna), DisplayName: lbl(mostra), Description: lbl(o.desc || mostra), RequiredLevel: obrig(o.obrig) },
+  });
+  log.push((r.jaExiste ? 'relação já existia (por publicar) ' : 'relação ') + sn);
+}
+await pesquisa('Cliente_PedidoCliente', 'PedidoCliente', 'Cliente', 'Cliente', 'Cliente', { obrig: true });
+await pesquisa('Utilizador_PedidoCliente_Enviado', 'PedidoCliente', 'EnviadoPor', 'Enviado por', 'Utilizador');
+await pesquisa('Reserva_PedidoCliente', 'PedidoCliente', 'Reserva', 'Reserva', 'Reserva', { desc: 'A reserva criada a partir deste pedido, quando a equipa o converte' });
+// Apagar um pedido apaga os metadados dos ficheiros dele (os ficheiros no SharePoint ficam)
+await pesquisa('PedidoCliente_FicheiroPedido', 'FicheiroPedido', 'Pedido', 'Pedido', 'PedidoCliente', { obrig: true, paternal: true });
+await chamar('POST', 'PublishXml', { ParameterXml: `<importexportxml><entities>${TABELAS.map((t) => `<entity>${c(t.n)}</entity>`).join('')}</entities></importexportxml>` });
+log.push('publicado');
+// Verificar, já publicado, as cascatas (o que vinha de uma execução anterior não foi criado agora)
+const erros = [];
+for (const [sn, paternal] of relacoes) {
+  const rel = await ler(`RelationshipDefinitions(SchemaName='${sn}')/Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata?$select=CascadeConfiguration`);
+  const cc = rel?.CascadeConfiguration || {};
+  const quer = paternal ? { Delete: 'Cascade', Share: 'Cascade', Unshare: 'Cascade' } : { Delete: 'RemoveLink', Share: 'NoCascade', Unshare: 'NoCascade' };
+  for (const [acao, valor] of Object.entries(quer)) if (cc[acao] !== valor) erros.push(`relação ${sn}: ${acao} ${cc[acao]} em vez de ${valor}`);
+}
+if (erros.length) throw new Error('Há relações com uma definição diferente da pedida. Manda esta lista ao Claude antes de continuar:\n' + erros.join('\n'));
+
+const conjunto = async (t) => (await get(`EntityDefinitions(LogicalName='${c(t)}')?$select=EntitySetName`)).EntitySetName;
+const UT = await conjunto('Utilizador');
+const SES = await conjunto('Sessao');
+const ATI = await conjunto('Atividade');
+const CLI = await conjunto('Cliente');
+const PED = await conjunto('PedidoCliente');
+const FIC = await conjunto('FicheiroPedido');
+const PERFIL = { cliente: OPC, funcionario: OPC + 1, gestor: OPC + 2 };
+const CONTA = { ativa: OPC + 1 };
+const ESTADO_PEDIDO = { recebido: OPC, emanalise: OPC + 1, convertido: OPC + 2, recusado: OPC + 3 };
+const LEITURA = { porler: OPC, lida: OPC + 1, incompleta: OPC + 2, semleitura: OPC + 3, erro: OPC + 4 };
+const PAPEL = { ficha: OPC, anexo: OPC + 1 };
+
+// 4 · Peças das definições (as mesmas do 04) ----------------------------------------------------------------------------------
+const AUTH = "@parameters('$authentication')";
+const host = (k, op) => ({ connectionName: REFS[k].api, operationId: op, apiId: '/providers/Microsoft.PowerApps/apis/' + REFS[k].api });
+const def = (fluxo) => ({ $schema: 'https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#', contentVersion: '1.0.0.0', parameters: { $connections: { defaultValue: {}, type: 'Object' }, $authentication: { defaultValue: {}, type: 'SecureObject' }, ...paramsVars }, triggers: fluxo.gatilho, actions: fluxo.acoes });
+const SEGURO = { secureData: { properties: ['inputs', 'outputs'] } };
+const SEGURO_ENTRADAS = { secureData: { properties: ['inputs'] } };
+const comCampos = (campos) => Object.fromEntries(Object.entries(campos).map(([k, v]) => ['item/' + k, v]));
+const dv = (op, parameters, runAfter = {}, runtimeConfiguration) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('dv', op), parameters, authentication: AUTH }, ...(runtimeConfiguration ? { runtimeConfiguration } : {}) });
+const atualizar = (conj, id, campos, runAfter = {}) => dv('UpdateOnlyRecord', { entityName: conj, recordId: id, ...comCampos(campos) }, runAfter);
+const criar = (conj, campos, runAfter = {}) => dv('CreateRecord', { entityName: conj, ...comCampos(campos) }, runAfter);
+const terminar = (runAfter) => ({ runAfter, type: 'Terminate', inputs: { runStatus: 'Succeeded' } });
+const texto = (titulo, desc) => ({ title: titulo, type: 'string', description: desc, 'x-ms-content-hint': 'TEXT', 'x-ms-dynamically-added': true });
+// Gatilho Power Apps (V2) com um ficheiro primeiro (chave file) e as entradas de texto depois (text, text_1, …), como no exemplo
+// da Microsoft para o controlo Anexos e na prova de conceito. A app passa {file: {name, contentBytes}} e depois os textos.
+const gatilhoComFicheiro = (titulo, desc, campos) => ({
+  manual: {
+    type: 'Request', kind: 'PowerAppV2', runtimeConfiguration: { secureData: { properties: ['outputs'] } },
+    inputs: { schema: { type: 'object', properties: {
+      file: { title: titulo, type: 'object', description: desc, 'x-ms-dynamically-added': true, 'x-ms-content-hint': 'FILE', properties: { name: { type: 'string' }, contentBytes: { type: 'string', format: 'byte' } } },
+      ...Object.fromEntries(campos.map(([t, d], i) => [i ? 'text_' + i : 'text', texto(t, d)])),
+    }, required: ['file', ...campos.map((_, i) => (i ? 'text_' + i : 'text'))] } },
+  },
+});
+const ENTRADA = (i) => `triggerBody()?['${i ? 'text_' + i : 'text'}']`;
+const LIMPA = (i) => `trim(coalesce(${ENTRADA(i)},''))`;
+const aspas = (expr) => `replace(${expr},'''','''''')`;
+const CAMPOS = ['resultado', 'mensagem', 'id'];
+const responder = (valores, runAfter = {}) => ({
+  runAfter, type: 'Response', kind: 'PowerApp',
+  inputs: { statusCode: 200, body: Object.fromEntries(CAMPOS.map((k) => [k, valores[k] ?? ''])), schema: { type: 'object', properties: Object.fromEntries(CAMPOS.map((k) => [k, { title: k, type: 'string', 'x-ms-dynamically-added': true }])) } },
+});
+const recusar = (msg, ramo) => ({ actions: { [`Responder_${ramo}`]: responder({ resultado: 'erro', mensagem: msg }), [`Terminar_${ramo}`]: terminar({ [`Responder_${ramo}`]: ['Succeeded'] }) } });
+const se = (expression, runAfter, ramoSim, ramoNao = { actions: {} }) => ({ runAfter, type: 'If', expression, ...ramoSim, else: ramoNao });
+const variavel = (nomeV, tipo, valor, runAfter) => ({ runAfter, type: 'InitializeVariable', inputs: { variables: [{ name: nomeV, type: tipo, value: valor }] } });
+const definir = (nomeV, valor, runAfter = {}) => ({ runAfter, type: 'SetVariable', inputs: { name: nomeV, value: valor } });
+const comVariaveis = (vars, actions) => {
+  const nomes = Object.keys(vars);
+  const iniciar = Object.fromEntries(nomes.map((n, i) => [n, { ...vars[n], runAfter: i ? { [nomes[i - 1]]: ['Succeeded'] } : {} }]));
+  return { ...iniciar, Tentar: { runAfter: { [nomes[nomes.length - 1]]: ['Succeeded'] }, type: 'Scope', actions } };
+};
+const erroTecnico = (msg) => ({ Tratar_erro: { runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope', actions: { Responder_erro: responder({ resultado: 'erro', mensagem: msg }) } } });
+const depoisDaResposta = (sufixo, runAfter, actions) => ({
+  [`Depois_${sufixo}`]: { runAfter, type: 'Scope', actions },
+  [`Fim_${sufixo}`]: { runAfter: { [`Depois_${sufixo}`]: ['Succeeded', 'Failed', 'Skipped', 'TimedOut'] }, type: 'Compose', inputs: 'fim' },
+});
+const atividade = (acao, tabela, registo, detalhe, quem, runAfter) => criar(ATI, {
+  [c('acao')]: acao, [c('tabela')]: tabela, [c('registo')]: registo, [c('detalhe')]: detalhe, [`${PFX}_Utilizador@odata.bind`]: `/${UT}(@{${quem}})`,
+}, runAfter);
+// Sessão de quem chama, como no 04, e também o cliente da conta (só as contas Cliente o têm)
+const SESSAO = "first(outputs('Ler_sessao')?['body/value'])";
+const QUEM = "outputs('Ler_quem')?['body']";
+const QUEM_ID = `${QUEM}?['${c('utilizadorid')}']`;
+const CLIENTE_ID = `${QUEM}?['_${c('cliente')}_value']`;
+const validarSessao = (iToken) => ({
+  Ler_sessao: dv('ListRecords', {
+    entityName: SES, $top: 1, $select: `${c('sessaoid')},_${c('utilizador')}_value`,
+    $filter: `${c('testemunho')} eq '@{${aspas(LIMPA(iToken))}}' and ${c('expiraem')} gt @{utcNow()} and ${c('terminadaem')} eq null`,
+  }, {}, SEGURO),
+  Sem_sessao: se({ equals: ["@length(outputs('Ler_sessao')?['body/value'])", 0] }, { Ler_sessao: ['Succeeded'] }, recusar('A sessão expirou ou não é válida. Entra de novo.', 'sem_sessao')),
+  Ler_quem: dv('GetItem', { entityName: UT, recordId: `@${SESSAO}?['_${c('utilizador')}_value']`, $select: `${c('utilizadorid')},${c('nome')},${c('perfil')},${c('estadoconta')},_${c('cliente')}_value` }, { Sem_sessao: ['Succeeded'] }),
+  Quem_inativo: se({ not: { equals: [`@${QUEM}?['${c('estadoconta')}']`, CONTA.ativa] } }, { Ler_quem: ['Succeeded'] }, recusar('A tua conta já não está ativa. Fala com o Gestor.', 'quem_inativo')),
+});
+const lista = (xs) => `createArray(${xs.map((x) => `'${x}'`).join(',')})`;
+// Os textos que vão para o Dataverse cortam-se ao tamanho da coluna. take aceita um tamanho maior do que o texto, ao contrário
+// de substring, e as duas partes de um if podem ser avaliadas, por isso nada aqui pode falhar com valores vazios.
+const corta = (expr, n) => `take(${expr},${n})`;
+// Nome de pasta ou de ficheiro sem os carateres que o SharePoint recusa (e sem pontos, que no fim do nome também dão erro)
+const limparNome = (expr) => ['"', '*', ':', '<', '>', '?', '/', '\\', '|', '#', '%', '.', '~', '&', '{', '}', '\t'].reduce((e, ch) => `replace(${e},'${ch}','-')`, expr);
+
+// 5 · EvReq_Pedido_Enviar (só Cliente) ------------------------------------------------------------------------------------------
+// Entradas: file {name, contentBytes}, 0 Token, 1 PedidoId (vazio na ficha, o id do pedido nos anexos), 2 Papel (ficha ou anexo)
+// Tipos admitidos (secção 7 do plano, mais .tif): 22 extensões. Os que o /api/ler-ficha lê são só estes 9; os outros ficam
+// «Sem leitura» e a equipa abre-os.
+const TIPOS = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'heic', 'webp', 'jxl', 'doc', 'docx', 'rtf', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'msg', 'eml'];
+const LIDOS = ['xlsx', 'ods', 'docx', 'odt', 'pdf', 'txt', 'csv', 'msg', 'eml'];
+const MAX_BYTES = 20000000; // 20 MB decimais, como o controlo Anexos (1 MB = 1 000 000 bytes) e o serviço de leitura
+const NOME = "trim(coalesce(triggerBody()?['file']?['name'],''))";
+const B64 = "string(coalesce(triggerBody()?['file']?['contentBytes'],''))";
+const EXT = `toLower(last(split(${NOME},'.')))`;
+// Tamanho exato a partir do Base64 (3 bytes por cada 4 carateres, menos o enchimento)
+const TAM = `sub(div(mul(length(${B64}),3),4),if(endsWith(${B64},'=='),2,if(endsWith(${B64},'='),1,0)))`;
+const E_PAPEL = `toLower(${LIMPA(2)})`;
+const PID = LIMPA(1);
+const E_FICHA = `equals(${E_PAPEL},'ficha')`;
+const E_LIDO = `contains(${lista(LIDOS)},${EXT})`;
+const AGORA = "variables('agora')";
+const P_SITE = `parameters('${PARAM('site')}')`;
+const P_URL = `parameters('${PARAM('url')}')`;
+const P_CHAVE = `parameters('${PARAM('chave')}')`;
+const CLIENTE_R = "outputs('Ler_cliente')?['body']";
+const PEDIDO_R = "outputs('Ler_pedido')?['body']";
+const PASTA_CLIENTE = `if(empty(trim(${limparNome(`coalesce(${CLIENTE_R}?['${c('nome')}'],'')`)})),'cliente',${corta(`trim(${limparNome(`${CLIENTE_R}?['${c('nome')}']`)})`, 60)})`;
+const PASTA = `concat('/Pedidos/01-Recebidos/',${PASTA_CLIENTE},'/',convertFromUtc(${AGORA},'GMT Standard Time','yyyy'),'/',convertFromUtc(${AGORA},'GMT Standard Time','MM'))`;
+// O Validar já garantiu que o nome tem um ponto, por isso lastIndexOf nunca dá -1 aqui
+const BASE_NOME = corta(`trim(${limparNome(`substring(${NOME},0,lastIndexOf(${NOME},'.'))`)})`, 80);
+const NOME_SP = `concat(convertFromUtc(${AGORA},'GMT Standard Time','yyyyMMdd-HHmmss'),'_',${E_PAPEL},'_',${BASE_NOME},'.',${EXT})`;
+const SP = "outputs('Gravar_sharepoint')?['body']";
+// A resposta do serviço só se usa quando é 200 (nos outros casos pode nem ser JSON): fica um objeto vazio
+const SC = "outputs('Ler_ficha')?['statusCode']";
+const RESP = "outputs('Resposta_ficha')";
+const lido = (k, n) => `@if(empty(string(coalesce(${RESP}?['campos']?['${k}'],''))),null,${corta(`string(${RESP}?['campos']?['${k}'])`, n)})`;
+const PESSOAS = `string(coalesce(${RESP}?['campos']?['pessoas'],''))`;
+const pedidoEnviar = {
+  gatilho: gatilhoComFicheiro('Ficheiro', 'A ficha de pedido ou um anexo, até 20 MB', [
+    ['Token', 'Testemunho de sessão'], ['PedidoId', 'Vazio ao enviar a ficha; o GUID do pedido ao juntar um anexo'], ['Papel', 'ficha ou anexo'],
+  ]),
+  acoes: {
+    ...comVariaveis({
+      Iniciar_agora: variavel('agora', 'string', '@{utcNow()}'),
+      Iniciar_pedido: variavel('pedido', 'string', ''),
+      Iniciar_numero: variavel('numero', 'string', ''),
+    }, {
+      ...validarSessao(0),
+      So_cliente: se({ or: [
+        { not: { equals: [`@${QUEM}?['${c('perfil')}']`, PERFIL.cliente] } },
+        { equals: [`@empty(coalesce(${CLIENTE_ID},''))`, true] },
+      ] }, { Quem_inativo: ['Succeeded'] }, recusar('Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.', 'so_cliente')),
+      Validar: {
+        runAfter: { So_cliente: ['Succeeded'] }, type: 'Switch',
+        expression: `@if(not(contains(createArray('ficha','anexo'),${E_PAPEL})),'papel',if(and(${E_FICHA},not(empty(${PID}))),'papel',if(and(not(${E_FICHA}),empty(${PID})),'pedido',`
+          + `if(or(empty(${NOME}),not(contains(${NOME},'.'))),'nome',if(greater(length(${NOME}),200),'nome_longo',if(not(contains(${lista(TIPOS)},${EXT})),'tipo',`
+          + `if(lessOrEquals(${TAM},0),'vazio',if(greater(${TAM},${MAX_BYTES}),'grande','ok'))))))))`,
+        cases: {
+          papel: { case: 'papel', ...recusar('Pedido inválido: a ficha abre um pedido novo e os anexos juntam-se a um pedido que já existe.', 'papel') },
+          pedido: { case: 'pedido', ...recusar('Para juntar um anexo é preciso o pedido a que pertence.', 'pedido') },
+          nome: { case: 'nome', ...recusar('O ficheiro tem de ter nome e extensão (por exemplo ficha.xlsx).', 'nome') },
+          nome_longo: { case: 'nome_longo', ...recusar('O nome do ficheiro tem mais de 200 carateres: muda-lhe o nome e tenta de novo.', 'nome_longo') },
+          tipo: { case: 'tipo', ...recusar(`Este tipo de ficheiro (.@{${EXT}}) não é aceite. Aceitam-se PDF, imagens, Office, OpenDocument, TXT, CSV, MSG e EML.`, 'tipo') },
+          vazio: { case: 'vazio', ...recusar('O ficheiro está vazio.', 'vazio') },
+          grande: { case: 'grande', ...recusar(`O ficheiro tem @{formatNumber(div(float(${TAM}),1000000),'0.0','pt-PT')} MB. O máximo é 20 MB por ficheiro.`, 'grande') },
+        },
+        default: { actions: {} },
+      },
+      Configurado: se({ equals: [`@empty(trim(coalesce(${P_SITE},'')))`, true] }, { Validar: ['Succeeded'] }, recusar('O envio de ficheiros ainda não está configurado. Avisa a GesEventos.', 'configuracao')),
+      Ler_cliente: dv('GetItem', { entityName: CLI, recordId: `@${CLIENTE_ID}`, $select: `${c('clienteid')},${c('nome')}` }, { Configurado: ['Succeeded'] }),
+      // Um anexo só se junta a um pedido do mesmo cliente, ainda Recebido, e com menos de 5 ficheiros
+      E_anexo: se({ equals: [`@${E_FICHA}`, false] }, { Ler_cliente: ['Succeeded'] }, {
+        actions: {
+          Ler_pedido: dv('GetItem', { entityName: PED, recordId: `@{${PID}}`, $select: `${c('pedidoclienteid')},${c('numero')},${c('estadopedido')},_${c('cliente')}_value` }),
+          Pedido_alheio: se({ or: [
+            { not: { equals: [`@toLower(string(coalesce(${PEDIDO_R}?['_${c('cliente')}_value'],'')))`, `@toLower(string(${CLIENTE_ID}))`] } },
+            { not: { equals: [`@${PEDIDO_R}?['${c('estadopedido')}']`, ESTADO_PEDIDO.recebido] } },
+          ] }, { Ler_pedido: ['Succeeded'] }, recusar('Este pedido já não aceita anexos (a GesEventos já o está a tratar).', 'alheio')),
+          Listar_ficheiros: dv('ListRecords', { entityName: FIC, $select: c('ficheiropedidoid'), $filter: `_${c('pedido')}_value eq @{${PID}}` }, { Pedido_alheio: ['Succeeded'] }),
+          Demasiados: se({ greaterOrEquals: ["@length(outputs('Listar_ficheiros')?['body/value'])", 5] }, { Listar_ficheiros: ['Succeeded'] }, recusar('Este pedido já tem 5 ficheiros (a ficha e 4 anexos).', 'demasiados')),
+          Pedido_do_anexo: definir('pedido', `@{${PEDIDO_R}?['${c('pedidoclienteid')}']}`, { Demasiados: ['Succeeded'] }),
+          Numero_do_anexo: definir('numero', `@{${PEDIDO_R}?['${c('numero')}']}`, { Pedido_do_anexo: ['Succeeded'] }),
+        },
+      }),
+      // O conector cria as subpastas do cliente, do ano e do mês que faltarem («Add folders if needed»). Conteúdo protegido no histórico.
+      Gravar_sharepoint: {
+        runAfter: { E_anexo: ['Succeeded'] }, type: 'OpenApiConnection',
+        inputs: { host: host('sp', 'CreateFile'), parameters: { dataset: `@${P_SITE}`, folderPath: `@{${PASTA}}`, name: `@{${NOME_SP}}`, body: `@base64ToBinary(${B64})` }, authentication: AUTH },
+        runtimeConfiguration: { contentTransfer: { transferMode: 'Chunked' }, ...SEGURO_ENTRADAS },
+      },
+      Registar: {
+        runAfter: { Gravar_sharepoint: ['Succeeded'] }, type: 'Scope',
+        actions: {
+          E_ficha: se({ equals: [`@${E_FICHA}`, true] }, {}, {
+            actions: {
+              Criar_pedido: criar(PED, {
+                [`${PFX}_Cliente@odata.bind`]: `/${CLI}(@{${CLIENTE_ID}})`,
+                [`${PFX}_EnviadoPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})`,
+                [c('estadopedido')]: ESTADO_PEDIDO.recebido,
+                [c('estadoleitura')]: `@if(${E_LIDO},${LEITURA.porler},${LEITURA.semleitura})`,
+              }),
+              Pedido_novo: definir('pedido', `@{outputs('Criar_pedido')?['body/${c('pedidoclienteid')}']}`, { Criar_pedido: ['Succeeded'] }),
+              Numero_novo: definir('numero', `@{outputs('Criar_pedido')?['body/${c('numero')}']}`, { Pedido_novo: ['Succeeded'] }),
+            },
+          }),
+          Criar_ficheiro: criar(FIC, {
+            [c('nome')]: `@{${NOME_SP}}`, [c('nomeoriginal')]: `@{${corta(NOME, 255)}}`, [c('extensao')]: `@{${EXT}}`,
+            [c('tamanho')]: `@int(coalesce(${SP}?['Size'],${TAM}))`, [c('papel')]: `@if(${E_FICHA},${PAPEL.ficha},${PAPEL.anexo})`,
+            [c('caminho')]: `@{${corta(`string(coalesce(${SP}?['Path'],''))`, 1000)}}`, [c('idsharepoint')]: `@{${corta(`string(coalesce(${SP}?['Id'],''))`, 1000)}}`,
+            [c('itemid')]: `@${SP}?['ItemId']`, [c('pasta')]: '01-Recebidos',
+            [`${PFX}_Pedido@odata.bind`]: `/${PED}(@{variables('pedido')})`,
+          }, { E_ficha: ['Succeeded'] }),
+        },
+      },
+      // Se o registo no Dataverse falhar, o ficheiro não fica sozinho no SharePoint nem o pedido fica sem ficha
+      Desfazer: {
+        runAfter: { Registar: ['Failed', 'TimedOut'] }, type: 'Scope',
+        actions: {
+          Apagar_ficheiro_sp: { runAfter: {}, type: 'OpenApiConnection', inputs: { host: host('sp', 'DeleteFile'), parameters: { dataset: `@${P_SITE}`, id: `@${SP}?['Id']` }, authentication: AUTH } },
+          Apagar_pedido: se({ and: [{ equals: [`@${E_FICHA}`, true] }, { equals: ["@empty(variables('pedido'))", false] }] }, { Apagar_ficheiro_sp: ['Succeeded', 'Failed', 'TimedOut'] }, {
+            actions: { Apagar_pedido_novo: dv('DeleteRecord', { entityName: PED, recordId: "@variables('pedido')" }) },
+          }),
+          Responder_falha_registo: responder({ resultado: 'erro', mensagem: 'Não foi possível registar o ficheiro, por isso não ficou gravado. Tenta de novo.' }, { Apagar_pedido: ['Succeeded', 'Failed', 'TimedOut', 'Skipped'] }),
+          Terminar_falha_registo: terminar({ Responder_falha_registo: ['Succeeded'] }),
+        },
+      },
+      Responder_ok: responder({
+        resultado: 'ok', id: "@{variables('pedido')}",
+        mensagem: `@{if(${E_FICHA},concat('Pedido ',variables('numero'),' enviado. ',if(${E_LIDO},'A GesEventos vai ler a ficha e confirmar o pedido.','Este tipo de ficheiro não se lê sozinho: a equipa da GesEventos vai abri-lo.')),concat('Anexo junto ao pedido ',variables('numero'),'.'))}`,
+      }, { Registar: ['Succeeded'] }),
+      ...depoisDaResposta('enviado', { Responder_ok: ['Succeeded'] }, {
+        Atividade_enviado: atividade(`@{if(${E_FICHA},'Pedido recebido','Anexo recebido')}`, 'Pedido do cliente', "@{variables('numero')}",
+          `Cliente @{${CLIENTE_R}?['${c('nome')}']}. Ficheiro .@{${EXT}}, @{${TAM}} bytes.`, QUEM_ID, {}),
+        // A leitura só se faz na ficha, num formato que o serviço lê, e com o serviço configurado
+        Ler: se({ and: [{ equals: [`@${E_FICHA}`, true] }, { equals: [`@${E_LIDO}`, true] }] }, { Atividade_enviado: ['Succeeded', 'Failed'] }, {
+          actions: {
+            Servico_configurado: se({ or: [{ equals: [`@empty(trim(coalesce(${P_URL},'')))`, true] }, { equals: [`@empty(trim(coalesce(${P_CHAVE},'')))`, true] }] }, {}, {
+              actions: { Avisar_sem_servico: atualizar(PED, "@variables('pedido')", { [c('estadoleitura')]: LEITURA.semleitura, [c('avisosleitura')]: 'A leitura automática ainda não está configurada: a equipa lê a ficha.' }) },
+            }, {
+              actions: {
+                // Corpo em binário, como expressão inteira (dentro de @{…} seguiria como texto). Entradas protegidas: chave e conteúdo.
+                Ler_ficha: {
+                  runAfter: {}, type: 'Http', runtimeConfiguration: SEGURO_ENTRADAS,
+                  inputs: { method: 'POST', uri: `@{concat(${P_URL},'/api/ler-ficha')}`, headers: { 'x-api-key': `@{${P_CHAVE}}`, 'Content-Type': 'application/octet-stream', 'x-nome-ficheiro': `@{encodeUriComponent(${NOME})}` }, body: `@base64ToBinary(${B64})` },
+                },
+                Resposta_ficha: { runAfter: { Ler_ficha: ['Succeeded', 'Failed', 'TimedOut'] }, type: 'Compose', inputs: `@if(equals(${SC},200),body('Ler_ficha'),json('{}'))` },
+                Gravar_leitura: atualizar(PED, "@variables('pedido')", {
+                  [c('estadoleitura')]: `@if(equals(${SC},200),if(equals(${RESP}?['lido'],true),${LEITURA.lida},${LEITURA.incompleta}),if(equals(${SC},415),${LEITURA.semleitura},${LEITURA.erro}))`,
+                  [c('tipopedidolido')]: lido('tipo_pedido', 100), [c('recursolido')]: lido('recurso', 200), [c('datalida')]: lido('data', 20),
+                  [c('horainiciolida')]: lido('hora_inicio', 10), [c('horafimlida')]: lido('hora_fim', 10),
+                  [c('pessoaslidas')]: `@if(isInt(${PESSOAS}),int(if(isInt(${PESSOAS}),${PESSOAS},'0')),null)`,
+                  [c('equipamentolido')]: lido('equipamento_extra', 2000), [c('observacoeslidas')]: lido('observacoes', 4000), [c('contactolido')]: lido('contacto', 200),
+                  [c('camposemfalta')]: `@{${corta(`join(coalesce(${RESP}?['em_falta'],createArray()),', ')`, 500)}}`,
+                  [c('avisosleitura')]: `@{${corta(`if(equals(${SC},200),join(coalesce(${RESP}?['avisos'],createArray()),'; '),if(equals(${SC},415),'Formato que o serviço não lê: a equipa abre o ficheiro.',concat('O serviço de leitura respondeu ',string(coalesce(${SC},'sem resposta')),'. A equipa lê a ficha.')))`, 2000)}}`,
+                  [c('leiturajson')]: `@{${corta(`if(equals(${SC},200),string(${RESP}),concat('HTTP ',string(coalesce(${SC},'sem resposta')),' ',string(coalesce(body('Ler_ficha'),''))))`, 20000)}}`,
+                }, { Resposta_ficha: ['Succeeded'] }),
+                Gravar_sha: se({ equals: [`@empty(string(coalesce(${RESP}?['sha256'],'')))`, false] }, { Gravar_leitura: ['Succeeded'] }, {
+                  actions: { Gravar_sha_ficheiro: atualizar(FIC, `@outputs('Criar_ficheiro')?['body/${c('ficheiropedidoid')}']`, { [c('sha256')]: `@{${corta(`string(${RESP}?['sha256'])`, 64)}}` }) },
+                }),
+              },
+            }),
+          },
+        }),
+      }),
+    }),
+    ...erroTecnico('Não foi possível enviar o ficheiro. Confirma a tua ligação à internet e tenta de novo. Se o erro continuar, avisa a GesEventos.'),
+  },
+};
+
+// 6 · Criar ou atualizar o fluxo e ligá-lo ------------------------------------------------------------------------------------
+const FLUXOS = [
+  { nome: 'EvReq_Pedido_Enviar', desc: 'DACEventReq · RF07 a RF10. O Cliente envia a ficha de pedido (cria o pedido) ou um anexo. Grava no SharePoint, regista no Dataverse e lê a ficha no /api/ler-ficha depois de responder.', refs: { ...ref('dv'), ...ref('sp') }, def: def(pedidoEnviar) },
+];
+const ids = {};
+for (const f of FLUXOS) {
+  const clientdata = JSON.stringify({ properties: { connectionReferences: f.refs, definition: f.def, templateName: null }, schemaVersion: '1.0.0.0' });
+  const ex = (await get('workflows?$select=workflowid,statecode&$filter=' + encodeURIComponent(`category eq 5 and name eq '${f.nome}'`))).value[0];
+  if (ex) {
+    // Desligar e ligar outra vez também faz o fluxo ler os valores atuais das variáveis de ambiente
+    if (ex.statecode === 1) await chamar('PATCH', `workflows(${ex.workflowid})`, { statecode: 0, statuscode: 1 });
+    await chamar('PATCH', `workflows(${ex.workflowid})`, { clientdata, description: f.desc });
+    log.push('fluxo atualizado ' + f.nome); ids[f.nome] = ex.workflowid;
+  } else {
+    const w = await chamar('POST', 'workflows', { name: f.nome, description: f.desc, category: 5, type: 1, primaryentity: 'none', clientdata });
+    log.push('fluxo criado ' + f.nome); ids[f.nome] = w.workflowid;
+  }
+}
+for (const [n, id] of Object.entries(ids)) {
+  const r = await fetch(API + `workflows(${id})`, { method: 'PATCH', headers: H, body: JSON.stringify({ statecode: 1, statuscode: 2 }) });
+  log.push('ativar ' + n + ' ' + r.status + (r.ok ? '' : ' ' + (await r.text()).slice(0, 400)));
+}
+if (avisos.length) {
+  log.push('');
+  log.push('POR FAZER (guia, passo C1): em make.powerapps.com › Soluções › DACEventReq › Variáveis de ambiente, abre cada uma e, em Valor atual, «+ Novo valor».');
+  log.push(...avisos);
+  log.push('Depois corre este script outra vez: o fluxo é desligado e ligado e passa a ler os valores novos.');
+}
+console.log(log.join('\n'));
+({ log, ids, avisos });
+}
