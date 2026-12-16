@@ -98,8 +98,9 @@ def test_chamadas_aos_fluxos_batem_com_as_entradas():
                 if ch == '"':
                     aspas = not aspas
                 elif not aspas:
-                    nivel += ch in '(' or 0
-                    nivel -= ch in ')' or 0
+                    # registos e tabelas também abrem nível: {file: {name: …, contentBytes: …}} é um só argumento
+                    nivel += ch in '({[' or 0
+                    nivel -= ch in ')}]' or 0
                     if ch == ',' and nivel == 1:
                         args += 1
                 i += 1
@@ -399,10 +400,10 @@ def test_reservas_so_para_a_equipa_e_pedidos_so_do_cliente():
 
 def test_fluxos_so_usam_funcoes_que_existem():
     """O simulador não avalia expressões. Uma função que não existe (como round) só falharia ao ativar o fluxo."""
-    wdl = set('''add addDays addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
+    wdl = set('''add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
         convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
         float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
-        join json last length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
+        join json last lastIndexOf length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
         string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables xml'''.split())
     erros = set()
     for f in os.listdir(SAIDA_FLUXOS):
@@ -722,3 +723,22 @@ def test_nova_reserva_limpa_o_motivo():
     # o motivo escrito numa reserva não pode passar para a reserva nova (Sourcery, PR 28)
     (p,) = [c['Properties'] for nome, c in todos() if nome == 'btnResNova']
     assert 'Reset(txtResMotivo)' in p['OnSelect']
+
+
+def test_novo_pedido_bate_com_o_fluxo_de_envio():
+    """Os tipos e o tamanho que o controlo Anexos aceita são os que o EvReq_Pedido_Enviar aceita, e só o Cliente envia."""
+    texto = open(os.path.join(ECRAS, 'scrNovoPedido.pa.yaml'), encoding='utf-8').read()
+    script = open(os.path.join(RAIZ, 'dataverse', '08_pedidos_cliente.js'), encoding='utf-8').read()
+    tipos_fluxo = re.findall(r"'(\w+)'", re.search(r'const TIPOS = \[([^\]]+)\]', script).group(1))
+    controlos_anexos = {n: c for n, c in todos() if c and c['Control'].startswith('ModernAttachments')}
+    assert set(controlos_anexos) == {'anxNovFicha', 'anxNovAnexos', 'anxNovJuntar'}
+    for nome, c in controlos_anexos.items():
+        p = c['Properties']
+        assert sorted(re.findall(r'"\.(\w+)"', p['AcceptedFileTypes'])) == sorted(tipos_fluxo), nome
+        assert p['MaxAttachmentSize'] == '=20' and 'MAX_BYTES = 20000000' in script, nome
+        assert p['Items'] == '=Blank()', nome
+    assert controlos_anexos['anxNovFicha']['Properties']['MaxAttachments'] == '=1'
+    assert controlos_anexos['anxNovAnexos']['Properties']['MaxAttachments'] == '=4'
+    assert 'gblSessao.token, "", "ficha")' in texto and 'gblSessao.token, r.id, "anexo")' in texto
+    assert 'gblSessao.perfil <> "Cliente", Navigate(scrPainel' in texto
+    assert 'GUID(gblSessao.clienteid)' in texto

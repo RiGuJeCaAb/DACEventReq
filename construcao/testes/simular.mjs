@@ -37,12 +37,26 @@ function responder(metodo, url, corpo) {
     if (u.includes('businessunits?')) return json({ value: [{ businessunitid: guid(900) }] });
     if (u.includes('privileges?')) {
       const nomes = [...u.matchAll(/name eq '([^']+)'/g)].map((m) => m[1]);
-      return json({ value: nomes.map((name) => ({ name, privilegeid: guid(contador++) })) });
+      return json({ value: nomes.filter((n) => !estado.semPrivilegios?.test(n)).map((name) => ({ name, privilegeid: guid(contador++) })) });
     }
     if (u.includes('roles?')) return json({ value: [] });
     if (u.includes('connectors?')) return json({ value: [{ connectorid: guid(800) }] });
+    // 08: a referência do SharePoint ainda não existe; a ligação reaproveita-se de outra referência (da prova de conceito)
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqsharepoint')) return json({ value: [] });
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('connectorid eq')) return json({ value: estado.semSharePoint ? [] : [{ connectionreferencelogicalname: 'gev_prova_sp', connectionid: 'ligacao-sp' }] });
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
-    if (u.includes('environmentvariabledefinitions?')) return json({ value: [] });
+    // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
+    if (u.includes('environmentvariabledefinitions?')) {
+      if (!estado.fase08) return json({ value: [] });
+      if (u.includes("'gev_SiteSharePoint'")) return json({ value: [{ environmentvariabledefinitionid: guid(950), displayname: 'Site SharePoint' }] });
+      if (u.includes("'gev_ChaveServico'")) return json({ value: [{ environmentvariabledefinitionid: guid(951), displayname: 'Chave do serviço' }] });
+      return json({ value: [] });
+    }
+    if (u.includes('environmentvariablevalues?')) {
+      if (u.includes(guid(950))) return json({ value: [{ environmentvariablevalueid: guid(960), value: estado.valorSite ?? 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq' }] });
+      if (u.includes(guid(951))) return json({ value: [{ environmentvariablevalueid: guid(961) }] });
+      return json({ value: [] });
+    }
     if (u.includes('workflows?')) return json({ value: [] });
     // 06: os clientes e recursos do 05 já existem. A Sala Douro está em manutenção (como no ambiente) e a reserva E-05 já existe.
     if (estado.fase06 && u.startsWith('gev_clientes?')) {
@@ -96,6 +110,7 @@ function responder(metodo, url, corpo) {
     return json({ error: { code: '0x80060892', message: 'A record with matching key values already exists.' } }, 412);
   }
   if (metodo === 'POST' && u === 'gev_reservas') return json({ gev_reservaid: guid(5000 + contador++), gev_numero: 'R-' + String(contador).padStart(4, '0') });
+  if (metodo === 'POST' && u === 'environmentvariabledefinitions') return json({ environmentvariabledefinitionid: guid(970 + contador++), displayname: corpo.displayname });
   if (metodo === 'POST' && u === 'workflows') return json({ workflowid: guid(contador++) });
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
@@ -121,8 +136,8 @@ globalThis.fetch = async (url, o = {}) => {
 };
 globalThis.console = { ...console, log: () => {} };
 
-async function correr(ficheiro) {
-  const codigo = readFileSync(join(raiz, 'dataverse', ficheiro), 'utf8');
+async function correr(ficheiro, pasta = 'dataverse') {
+  const codigo = readFileSync(join(raiz, pasta, ficheiro), 'utf8');
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
   const linhas = codigo.trimEnd().split('\n');
   assert.equal(linhas[linhas.length - 1], '}', ficheiro + ' tem de acabar no fecho do bloco');
@@ -185,7 +200,7 @@ const p2 = pedidos.slice(antes2);
 const funcoes = p2.filter((p) => p.url === 'roles' && p.metodo === 'POST').map((p) => p.corpo.name);
 assert.deepEqual(funcoes, ['DACEventReq Cliente', 'DACEventReq Funcionário', 'DACEventReq Gestor', 'DACEventReq Abrir app']);
 const substituicoes = p2.filter((p) => p.url.endsWith('ReplacePrivilegesRole'));
-assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [4, 24, 38, 5]);
+assert.deepEqual(substituicoes.map((p) => p.corpo.Privileges.length), [6, 26, 40, 7]);
 for (const s of substituicoes) for (const pr of s.corpo.Privileges) assert.ok(pr.PrivilegeId && ['Basic', 'Global'].includes(pr.Depth));
 // Ninguém altera nem elimina a Atividade; ninguém escreve na Sessão
 const nomesPedidos = p2.filter((p) => p.url.startsWith('privileges?')).flatMap((p) => [...decodeURIComponent(p.url).matchAll(/name eq '([^']+)'/g)].map((m) => m[1]));
@@ -315,6 +330,95 @@ const tiposPorCliente = {};
 for (const r of res6) (tiposPorCliente[r['gev_Cliente@odata.bind']] ??= new Set()).add(r.gev_tipopedido);
 assert.ok(Object.values(tiposPorCliente).every((t) => t.size === 2), 'cada cliente tem reservas de sala e requisições de equipamento');
 
+// 02 outra vez, antes de o 08 criar as tabelas dos pedidos: deixa-as de fora e diz para o correr outra vez
+estado.semPrivilegios = /PedidoCliente|FicheiroPedido/;
+const antes2b = pedidos.length;
+const r2b = await correr('02_funcoes_seguranca.js');
+estado.semPrivilegios = null;
+assert.deepEqual(pedidos.slice(antes2b).filter((p) => p.url.endsWith('ReplacePrivilegesRole')).map((p) => p.corpo.Privileges.length), [4, 24, 38, 5]);
+assert.ok(r2b.some((l) => l.includes('corre o 02 outra vez depois do 08')), r2b.join('\n'));
+
+// 07 · site SharePoint (corre numa página do SharePoint, com outra API simulada)
+const fetchDataverse = globalThis.fetch;
+function correrSP(sp) {
+  const pedidosSP = [];
+  globalThis.location = { hostname: sp.anfitriao || 'contoso.sharepoint.com', origin: 'https://' + (sp.anfitriao || 'contoso.sharepoint.com') };
+  globalThis.fetch = async (url, o = {}) => {
+    const u = decodeURIComponent(String(url)).replace('https://contoso.sharepoint.com', '');
+    const metodo = o.method || 'GET';
+    const corpo = o.body ? JSON.parse(o.body) : undefined;
+    pedidosSP.push({ metodo, url: u, corpo, cabecalhos: o.headers });
+    const r = (obj, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(obj) });
+    if (u.endsWith('/_api/contextinfo')) return r({ FormDigestValue: 'resumo-de-teste' });
+    if (u.startsWith('/_api/SPSiteManager/status')) return r({ SiteStatus: sp.estados.length > 1 ? sp.estados.shift() : sp.estados[0] });
+    if (u === '/_api/SPSiteManager/create') return r({ SiteStatus: 1 });
+    if (u.startsWith('/sites/GesEventosDACEventReq/_api/web?')) return r({ Title: 'GesEventos DACEventReq' });
+    if (u.includes("GetByTitle('Pedidos')")) return sp.biblioteca ? r({ Id: 'x', BaseTemplate: sp.biblioteca, RootFolder: { ServerRelativeUrl: '/sites/GesEventosDACEventReq/Pedidos' } }) : r({}, 404);
+    if (u.endsWith('/_api/web/lists') && metodo === 'POST') return r({ d: { Id: 'lista-nova' } });
+    if (u.includes("lists(guid'lista-nova')/RootFolder")) return r({ ServerRelativeUrl: '/sites/GesEventosDACEventReq/Pedidos' });
+    if (u.includes('GetFolderByServerRelativePath')) return sp.pastas ? r({ Exists: true }) : r({ error: 'File Not Found' }, 404);
+    if (u.endsWith('/_api/web/folders') && metodo === 'POST') return r({});
+    return r({ error: 'não simulado ' + u }, 500);
+  };
+  globalThis.setTimeout = (f) => esperaAntes(f, 0);
+  return correr('07_site_pedidos.js', 'sharepoint').finally(() => { globalThis.fetch = fetchDataverse; globalThis.setTimeout = esperaAntes; delete globalThis.location; }).then((log) => ({ log, pedidosSP }));
+}
+// Nada existe: cria o site (que demora), a biblioteca e as quatro pastas, sempre com o resumo do formulário
+const s7 = await correrSP({ estados: [0, 1, 1, 2] });
+const escritas7 = s7.pedidosSP.filter((p) => p.metodo === 'POST' && !p.url.endsWith('contextinfo'));
+assert.deepEqual(escritas7.map((p) => p.url.replace('/sites/GesEventosDACEventReq', '')), ['/_api/SPSiteManager/create', '/_api/web/lists', '/_api/web/folders', '/_api/web/folders', '/_api/web/folders', '/_api/web/folders']);
+for (const p of escritas7) assert.equal(p.cabecalhos['X-RequestDigest'], 'resumo-de-teste');
+const pedidoSite = escritas7[0].corpo.request;
+assert.equal(pedidoSite.Url, 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq');
+assert.equal(pedidoSite.WebTemplate, 'SITEPAGEPUBLISHING#0');
+assert.equal(pedidoSite.Lcid, 2070);
+assert.equal(escritas7[1].corpo.BaseTemplate, 101);
+assert.deepEqual(escritas7.slice(2).map((p) => p.corpo.ServerRelativeUrl.split('/').pop()), ['01-Recebidos', '02-EmValidacao', '03-Confirmados', '09-Rejeitados']);
+assert.equal(s7.log.at(-1), 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq');
+// Tudo já existe (a prova de conceito): não escreve nada
+const s7b = await correrSP({ estados: [2], biblioteca: 101, pastas: true });
+assert.equal(s7b.pedidosSP.filter((p) => p.metodo === 'POST' && !p.url.endsWith('contextinfo')).length, 0);
+assert.ok(s7b.log.includes('biblioteca já existe /sites/GesEventosDACEventReq/Pedidos'));
+// Uma lista Pedidos que não é biblioteca, o site que não fica pronto e o sítio errado param com uma explicação
+await assert.rejects(correrSP({ estados: [2], biblioteca: 100 }), /não é uma biblioteca de documentos/);
+await assert.rejects(correrSP({ estados: [1] }), /não ficou pronto ao fim de 5 minutos/);
+await assert.rejects(correrSP({ estados: [2], anfitriao: 'contoso-admin.sharepoint.com' }), /Abre primeiro uma página do SharePoint/);
+
+// 08 · pedidos do cliente
+estado.fase08 = true;
+// Sem nenhuma ligação ao SharePoint: para antes de mudar o que quer que seja e diz como a criar
+estado.semSharePoint = true;
+const antes8x = pedidos.length;
+await assert.rejects(correr('08_pedidos_cliente.js'), /Referência de ligação/);
+assert.equal(pedidos.slice(antes8x).filter((p) => p.metodo !== 'GET').length, 0);
+estado.semSharePoint = false;
+const antes8 = pedidos.length;
+const r8 = await correr('08_pedidos_cliente.js');
+const p8 = pedidos.slice(antes8);
+assert.deepEqual(p8.filter((p) => p.metodo === 'POST' && p.url === 'EntityDefinitions').map((p) => p.corpo.SchemaName), ['gev_PedidoCliente', 'gev_FicheiroPedido']);
+assert.equal(p8.find((p) => p.corpo?.SchemaName === 'gev_PedidoCliente').corpo.Attributes[0].AutoNumberFormat, 'P-{SEQNUM:4}');
+assert.deepEqual(p8.filter((p) => p.url === 'RelationshipDefinitions').map((p) => p.corpo.SchemaName), ['gev_Cliente_PedidoCliente', 'gev_Utilizador_PedidoCliente_Enviado', 'gev_Reserva_PedidoCliente', 'gev_PedidoCliente_FicheiroPedido']);
+for (const p of p8.filter((x) => x.metodo === 'POST' && x.url !== 'PublishXml')) assert.equal(p.cabecalhos['MSCRM.SolutionUniqueName'], 'DACEventReq', p.url);
+const refSP = p8.find((p) => p.metodo === 'POST' && p.url === 'connectionreferences');
+assert.equal(refSP.corpo.connectionreferencelogicalname, 'gev_daceventreqsharepoint');
+assert.equal(refSP.corpo.connectionid, 'ligacao-sp');
+// Variáveis: cria só a que falta, junta à solução as da prova de conceito e nunca lê o valor da chave
+assert.deepEqual(p8.filter((p) => p.metodo === 'POST' && p.url === 'environmentvariabledefinitions').map((p) => [p.corpo.schemaname, p.corpo.type]), [['gev_UrlServicoLeitura', 100000000]]);
+assert.deepEqual(p8.filter((p) => p.url === 'AddSolutionComponent').map((p) => [p.corpo.ComponentId, p.corpo.ComponentType]), [[guid(950), 380], [guid(951), 380]]);
+const leituraChave = p8.find((p) => p.url.includes('environmentvariablevalues?') && decodeURIComponent(p.url).includes(guid(951)));
+assert.ok(!/select=[^&]*value\b(?!id)/.test(decodeURIComponent(leituraChave.url).replace('environmentvariablevalueid', '')), 'o valor da chave não se lê');
+assert.ok(r8.avisos.some((a) => a.includes('gev_UrlServicoLeitura')), r8.avisos.join('\n'));
+assert.ok(!r8.avisos.some((a) => a.includes('gev_SiteSharePoint') || a.includes('gev_ChaveServico')), r8.avisos.join('\n'));
+const fluxos8 = p8.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos8.map((f) => f.corpo.name), ['EvReq_Pedido_Enviar']);
+assert.equal(r8.log.filter((l) => l.startsWith('ativar')).length, 1);
+// Um valor do site que não é um endereço https sem / no fim dá aviso
+estado.valorSite = 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq/';
+const r8b = await correr('08_pedidos_cliente.js');
+estado.valorSite = undefined;
+assert.ok(r8b.avisos.some((a) => a.includes('sem / no fim')), r8b.avisos.join('\n'));
+estado.fase08 = false;
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -329,7 +433,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -357,7 +461,31 @@ for (const f of [...fluxos, ...fluxos4]) {
   }
   assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
-  const esquema = fluxos4.includes(f) ? ['resultado', 'mensagem', 'id'] : ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) ? ['resultado', 'mensagem', 'id'] : ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length} fluxos (definições em construcao/testes/saida)\n`);
+// EvReq_Pedido_Enviar: variáveis de ambiente como parâmetros, entradas protegidas, nenhum endereço nem chave escritos à mão
+{
+  const cd = JSON.parse(fluxos8[0].corpo.clientdata);
+  const d = cd.properties.definition;
+  const todas = acoesDe(d.actions);
+  const params = { site: 'Site SharePoint (gev_SiteSharePoint)', url: 'URL do serviço de leitura (gev_UrlServicoLeitura)', chave: 'Chave do serviço (gev_ChaveServico)' };
+  for (const [k, n] of Object.entries(params)) assert.equal(d.parameters[n]?.metadata?.schemaName, n.match(/\((\w+)\)/)[1], k);
+  const texto = JSON.stringify(d);
+  for (const m of texto.matchAll(/parameters\('([^']+)'\)/g)) assert.ok(d.parameters[m[1]], 'parâmetro não declarado: ' + m[1]);
+  assert.ok(!/https:\/\/[a-z0-9-]+\.sharepoint\.com|azurewebsites|x-api-key":"[^@]/.test(texto), 'endereço ou chave escritos no fluxo');
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_sharepointonline']);
+  assert.equal(todas.Ler_ficha.type, 'Http');
+  for (const n of ['Ler_ficha', 'Gravar_sharepoint', 'Ler_sessao']) assert.ok(todas[n].runtimeConfiguration?.secureData?.properties.includes('inputs'), n + ' sem entradas protegidas');
+  assert.equal(todas.Gravar_sharepoint.inputs.host.operationId, 'CreateFile');
+  assert.match(todas.Gravar_sharepoint.inputs.parameters.folderPath, /^@\{concat\('\/Pedidos\/01-Recebidos\//);
+  assert.equal(d.triggers.manual.inputs.schema.properties.file['x-ms-content-hint'], 'FILE');
+  // A leitura só começa depois de responder à app, e um registo falhado apaga o ficheiro do SharePoint
+  assert.deepEqual(d.actions.Tentar.actions.Depois_enviado.runAfter, { Responder_ok: ['Succeeded'] });
+  assert.deepEqual(todas.Desfazer.runAfter, { Registar: ['Failed', 'TimedOut'] });
+  assert.equal(todas.Apagar_ficheiro_sp.inputs.host.operationId, 'DeleteFile');
+  // Os casos do Validar recusam com uma mensagem e terminam
+  assert.deepEqual(Object.keys(todas.Validar.cases), ['papel', 'pedido', 'nome', 'nome_longo', 'tipo', 'vazio', 'grande']);
+  assert.match(todas.Validar.expression, /greater\(sub\(div\(mul\(length\(.*20000000\)/);
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length} fluxos (definições em construcao/testes/saida)\n`);
