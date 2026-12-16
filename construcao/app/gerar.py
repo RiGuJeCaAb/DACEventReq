@@ -1696,7 +1696,10 @@ def ecra_pedidos():
     }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & Text(ThisItem.'Tipo de pedido')", 'locPed'), 'Vertical')
     seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank()') for n, t, w in [('Curso', 'Em curso', 110), ('Todos', 'Todos', 90)]]
     lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
-        etiqueta('lblPedTitulo', '="Os meus pedidos"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        caixa('conPedListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+            etiqueta('lblPedTitulo', '="Os meus pedidos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnPedNovo', '="Enviar pedido"', '=Navigate(scrNovoPedido, ScreenTransition.None)', Width='=150'),
+        ], 'Horizontal'),
         caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, seps, 'Horizontal'),
         etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPedLista.AllItems)'),
@@ -1708,11 +1711,162 @@ def ecra_pedidos():
         etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + detalhe_reserva(p, 'locPed', ver, False) + [
-        etiqueta('lblPedNota', '="Para um pedido novo ou para mudar um pedido, contacta a GesEventos por e-mail ou telefone. O registo de pedidos na app chega numa próxima versão, com o envio de ficheiros."',
+        etiqueta('lblPedNota', '="Para um pedido novo, carrega em Enviar pedido e junta a ficha preenchida. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrPedidos', lista_painel, detalhe)
     return ecra_sessao('scrPedidos', 'Os meus pedidos', conteudo, 'locFiltro: "Em curso", locPed: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos')
+
+
+# scrNovoPedido (Cliente): enviar a ficha de pedido e até 4 anexos, e acompanhar os pedidos enviados (a leitura da ficha e os
+# ficheiros). Cada ficheiro vai numa chamada ao EvReq_Pedido_Enviar: a ficha cria o pedido e os anexos juntam-se a ele.
+P_EST = "'Estado do pedido (Pedidos do cliente)'"
+TIPOS_FICHEIRO = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'heic', 'webp', 'jxl', 'doc', 'docx', 'rtf', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'msg', 'eml']
+MAX_MB = 20  # como o fluxo e o serviço de leitura (1 MB = 1 000 000 bytes, como o controlo Anexos)
+
+
+def anexos(nome, rotulo_acessivel, maximo, altura, **o):
+    """Controlo Anexos moderno, sem registo por trás (Items em branco): os ficheiros ficam na app até o botão os enviar."""
+    p = {
+        'AcceptedFileTypes': '=[' + ', '.join(f'".{t}"' for t in TIPOS_FICHEIRO) + ']', 'AccessibleLabel': f'="{rotulo_acessivel}"',
+        'AlignInContainer': '=AlignInContainer.Stretch', 'DisplayMode': '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)',
+        'DropZoneVisibility': '=DropZoneVisibility.Auto', 'FillPortions': '=0', 'Height': f'={altura}', 'Items': '=Blank()', 'LayoutMinWidth': '=0',
+        'MaxAttachments': f'={maximo}', 'MaxAttachmentSize': f'={MAX_MB}', 'OnError': f'={ERRO % "Self.LastError.Message"}', 'ShowFooter': '=true',
+    }
+    p.update(o)
+    return ctl(nome, 'ModernAttachments@1.5.0', dict(sorted(p.items())))
+
+
+def enviar_ficheiro(a, pedido, papel):
+    return (f'IfError(EvReq_Pedido_Enviar.Run({{file: {{name: {a}.DisplayName, contentBytes: {a}.Value}}}}, gblSessao.token, {pedido}, "{papel}"), {FALHA_ID})')
+
+
+# Os anexos vão um a um; os que o fluxo recusar ficam numa coleção para a mensagem (ForAll não deixa usar UpdateContext)
+def enviar_anexos(controlo, pedido):
+    return (f'Clear(colNovFalhas); '
+            f'ForAll({controlo}.Attachments As a, With({{x: {enviar_ficheiro("a", pedido, "anexo")}}}, '
+            'If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))))')
+
+
+FALHAS = 'Concat(colNovFalhas, nome & ": " & mensagem, " ")'
+
+
+def ecra_novo_pedido():
+    p = 'Nov'
+    cliente = 'gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)'
+    reler = "IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false)"
+    escolher = "UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))})"
+    enviar = (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    !({cliente}), {ERRO % '\"Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.\"'},\n'
+        f'    IsEmpty(anxNovFicha.Attachments), {ERRO % '\"Junta a ficha de pedido preenchida.\"'},\n'
+        f'    anxNovFicha.IsUploading || anxNovAnexos.IsUploading, {ERRO % '\"Espera que os ficheiros acabem de carregar e tenta de novo.\"'},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: {enviar_ficheiro("First(anxNovFicha.Attachments)", chr(34) * 2, "ficha")}}},\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        f'            {enviar_anexos("anxNovAnexos", "r.id")};\n'
+        '            UpdateContext({locAOcupado: false}); Reset(anxNovFicha); Reset(anxNovAnexos);\n'
+        f'            {reler}; {escolher};\n'
+        f'            If(IsEmpty(colNovFalhas), {OK % "r.mensagem"}, '
+        f'{ERRO % ("r.mensagem & " + chr(34) + " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " + chr(34) + " & " + FALHAS)}),\n'
+        f'            UpdateContext({{locAOcupado: false}}); {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    juntar = (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    IsEmpty(anxNovJuntar.Attachments), {ERRO % '\"Escolhe os anexos a juntar.\"'},\n'
+        f'    anxNovJuntar.IsUploading, {ERRO % '\"Espera que os ficheiros acabem de carregar e tenta de novo.\"'},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        f"    {enviar_anexos('anxNovJuntar', 'Text(locEnv.' + chr(39) + 'Pedido do cliente' + chr(39) + ')')};\n"
+        f'    UpdateContext({{locAOcupado: false}}); Reset(anxNovJuntar); {reler};\n'
+        f"    If(IsEmpty(colNovFalhas), {OK % (chr(34) + 'Anexos juntos ao pedido ' + chr(34) + ' & locEnv.' + chr(39) + 'Número' + chr(39))}, "
+        f'{ERRO % (chr(34) + "Estes anexos não seguiram: " + chr(34) + " & " + FALHAS)})\n'
+        ')'
+    )
+    formulario = painel_branco('conNovEnviar', {'altura': 820, 'LayoutGap': '=12', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblNovTitulo', '="Enviar um pedido"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        etiqueta('lblNovSub', '="Junta a ficha de pedido preenchida e, se precisares, até 4 anexos (plantas, fotografias, listas). A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+        rotulo('lblNovFichaRot', 'Ficha de pedido (obrigatória)'),
+        anexos('anxNovFicha', 'Ficha de pedido preenchida', 1, 150),
+        rotulo('lblNovAnexosRot', 'Anexos (opcional, até 4)'),
+        anexos('anxNovAnexos', 'Anexos do pedido', 4, 240),
+        etiqueta('lblNovRegras', f'="Até {MAX_MB} MB por ficheiro. Aceitam-se PDF, imagens (JPG, PNG, GIF, TIFF, HEIC, WEBP, JXL), Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, MSG e EML. A ficha lê-se sozinha em Excel, Word, PDF, OpenDocument, TXT, CSV, MSG e EML."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+        botao('btnNovEnviar', '=If(locAOcupado, "A enviar…", "Enviar pedido")', enviar, AlignInContainer='=AlignInContainer.Stretch',
+              DisplayMode='=If(locAOcupado || anxNovFicha.IsUploading || anxNovAnexos.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0'),
+        etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece à direita como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
+    ])
+    cores_fundo = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraFundo, {P_EST}.'Em análise', evAguaFundo, {P_EST}.'Convertido em reserva', evVerdeFundo, {P_EST}.Recusado, evFogoFundo, evSuperficie)"
+    cores_texto = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraTexto, {P_EST}.'Em análise', evAgua, {P_EST}.'Convertido em reserva', evVerdeEscuro, {P_EST}.Recusado, evFogoTexto, evMetalTexto)"
+    escolhido = "!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente'"
+    info = "=\"Leitura: \" & Text(ThisItem.'Estado da leitura') & If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & ThisItem.'Tipo de pedido (lido)')"
+    galeria = ctl('galNovEnv', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Pedidos enviados"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': '=Min(4, Max(1, galNovEnv.AllItemsCount)) * If(Self.Width < 520 + 16, 112, 72)',
+        'Items': f"=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))",
+        'OnSelect': '=UpdateContext({locEnv: ThisItem}); Reset(anxNovJuntar)',
+        'TabIndex': '=0', 'TemplateFill': f'=If({escolhido}, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
+    }, linha_galeria(p, "=ThisItem.'Número'", info, "=Text(ThisItem.'Estado do pedido')", '=' + cores_fundo, '=' + cores_texto, escolhido), 'Vertical')
+    ver = '!IsBlank(locEnv)'
+    lido = lambda col: f"{ver} && !IsBlank(locEnv.'{col}')"
+    pares = [
+        ('Estado', 'Estado', "=Text(locEnv.'Estado do pedido')", ver),
+        ('Leitura', 'Leitura da ficha', "=Text(locEnv.'Estado da leitura')", ver),
+        ('Tipo', 'Tipo de pedido', "=locEnv.'Tipo de pedido (lido)'", lido('Tipo de pedido (lido)')),
+        ('Recurso', 'Sala ou equipamento', "=locEnv.'Recurso (lido)'", lido('Recurso (lido)')),
+        ('Dia', 'Dia', "=locEnv.'Dia (lido)' & If(IsBlank(locEnv.'Hora de início (lida)'), \"\", \", \" & locEnv.'Hora de início (lida)' & \" – \" & locEnv.'Hora de fim (lida)')", lido('Dia (lido)')),
+        ('Pessoas', 'Pessoas', "=Text(locEnv.'Pessoas (lido)')", lido('Pessoas (lido)')),
+        ('Equip', 'Equipamento extra', "=locEnv.'Equipamento extra (lido)'", lido('Equipamento extra (lido)')),
+        ('Obs', 'Observações', "=locEnv.'Observações (lidas)'", lido('Observações (lidas)')),
+        ('Contacto', 'Contacto', "=locEnv.'Contacto (lido)'", lido('Contacto (lido)')),
+        ('Falta', 'Em falta na ficha', "=locEnv.'Campos em falta'", lido('Campos em falta')),
+        ('Avisos', 'Avisos da leitura', "=locEnv.'Avisos da leitura'", lido('Avisos da leitura')),
+        ('Motivo', 'Motivo da recusa', "=locEnv.'Motivo da recusa'", lido('Motivo da recusa')),
+    ]
+    ficheiros = ctl('galNovFicheiros', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Ficheiros do pedido"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': '=Max(1, galNovFicheiros.AllItemsCount) * 52',
+        'Items': "=With({g: locEnv.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))",
+        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
+    }, [
+        ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Attachment)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
+        etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=2'),
+        etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & Text(ThisItem.'Tamanho (bytes)' / 1000000, \"0.0\") & \" MB\"", esticar=False, cor='=evTextoSuave',
+                 FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=26'),
+        ctl('recNovFLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ], 'Vertical')
+    pode_juntar = f"{ver} && locEnv.'Estado do pedido' = {P_EST}.Recebido && galNovFicheiros.AllItemsCount < 5"
+    lista_painel = painel_branco('conNovLista', {'altura': 1100, 'LayoutGap': '=10', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        caixa('conNovListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+            etiqueta('lblNovEnvTitulo', '="Pedidos enviados"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnNovAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locEnv: With({{g: locEnv.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))}})", 'secundario', Width='=110'),
+        ], 'Horizontal'),
+        etiqueta('lblNovVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Ainda não enviaste pedidos pela app.")',
+                 auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galNovEnv.AllItems)'),
+        galeria,
+        linha_sep('conNovSepDet'),
+        etiqueta('lblNovDetTitulo', "=If(IsBlank(locEnv), \"Escolhe um pedido para ver o que a GesEventos leu da ficha\", \"Pedido \" & locEnv.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta('lblNovDetSub', "=If(IsBlank(locEnv), \"\", \"Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro.\")",
+                 auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=' + ver),
+    ] + [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares] + [
+        etiqueta('lblNovFicheirosTitulo', '="Ficheiros"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver, VerticalAlign='=VerticalAlign.Middle'),
+        ficheiros,
+        rotulo('lblNovJuntarRot', 'Juntar anexos a este pedido', Visible='=' + pode_juntar),
+        anexos('anxNovJuntar', 'Anexos a juntar ao pedido escolhido', 'Max(1, 5 - galNovFicheiros.AllItemsCount)', 200, Visible='=' + pode_juntar),
+        botao('btnNovJuntar', '=If(locAOcupado, "A enviar…", "Juntar anexos")', juntar, 'secundario', AlignInContainer='=AlignInContainer.Stretch',
+              DisplayMode='=If(locAOcupado || anxNovJuntar.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Visible='=' + pode_juntar),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrNovoPedido', formulario, lista_painel)
+    return ecra_sessao('scrNovoPedido', 'Enviar pedido', conteudo, 'locEnv: Blank()', voltar='scrPedidos',
                        guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos')
 
 
@@ -1768,6 +1922,7 @@ ECRAS = {
     'scrDisponibilidade.pa.yaml': ecra_disponibilidade,
     'scrReservas.pa.yaml': ecra_reservas,
     'scrPedidos.pa.yaml': ecra_pedidos,
+    'scrNovoPedido.pa.yaml': ecra_novo_pedido,
 }
 
 def para_pt(formula: str) -> str:
