@@ -609,7 +609,7 @@ Screens:
                                                 Height: =24
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
-                                                Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & Text(ThisItem.'Tipo de pedido')
+                                                Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnPedGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16

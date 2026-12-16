@@ -1483,7 +1483,9 @@ def detalhe_reserva(p, var, ver, equipa):
 
 def linha_reserva_galeria(p, titulo, var):
     fundo, cor = cores_estado_reserva("ThisItem.'Estado da reserva'")
-    info = '=' + periodo_reserva('ThisItem', ano=False) + " & \"  ·  \" & Text(ThisItem.'Tipo de pedido')"
+    # na lista, o tipo em forma curta: «Requisição de equipamento» cortava num telemóvel ao alto (validado a 16/12, 430 px)
+    tipo = "If(Text(ThisItem.'Tipo de pedido') = \"Reserva de sala\", \"Sala\", \"Equipamento\")"
+    info = '=' + periodo_reserva('ThisItem', ano=False) + f" & \"  ·  \" & {tipo}"
     return linha_galeria(p, titulo, info, "=Text(ThisItem.'Estado da reserva')", fundo, cor, f'!IsBlank({var}) && ThisItem.Reserva = {var}.Reserva')
 
 
