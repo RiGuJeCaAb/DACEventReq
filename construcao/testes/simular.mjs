@@ -424,7 +424,8 @@ assert.ok(r8.avisos.some((a) => a.includes('gev_UrlServicoLeitura')), r8.avisos.
 assert.ok(!r8.avisos.some((a) => a.includes('gev_SiteSharePoint') || a.includes('gev_ChaveServico')), r8.avisos.join('\n'));
 const fluxos8 = p8.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
 assert.deepEqual(fluxos8.map((f) => f.corpo.name), ['EvReq_Pedido_Enviar']);
-assert.equal(r8.log.filter((l) => l.startsWith('ativar')).length, 1);
+assert.deepEqual(r8.log.filter((l) => l.startsWith('ativar')), ['ativar EvReq_Pedido_Enviar adiado: faltam valores (gev_UrlServicoLeitura)']);
+assert.ok(!p8.some((p) => p.metodo === 'PATCH' && p.corpo?.statecode === 1), 'sem valores não se liga o fluxo');
 // Um valor do site que não é um endereço https sem / no fim dá aviso
 estado.valorSite = 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq/';
 const r8b = await correr('08_pedidos_cliente.js');

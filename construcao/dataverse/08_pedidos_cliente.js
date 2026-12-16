@@ -24,6 +24,7 @@ const API = '/api/data/v9.2/';
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0', Accept: 'application/json', 'MSCRM.SolutionUniqueName': SOLUCAO };
 const log = [];
 const avisos = [];
+const semValor = []; // variáveis sem valor: com elas o Power Automate não deixa ligar o fluxo
 const ESPERA = { ms: 15000, vezes: 10 };
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 function esperaPedida(r) {
@@ -108,7 +109,7 @@ for (const v of Object.values(VARS)) {
   const sel = v === VARS.chave ? 'environmentvariablevalueid' : 'environmentvariablevalueid,value';
   const val = (await get(`environmentvariablevalues?$select=${sel}&$filter=_environmentvariabledefinitionid_value eq ${v.id}`)).value[0];
   const vazio = !val || (v !== VARS.chave && !String(val.value || '').trim());
-  if (vazio) avisos.push(`Falta o valor de «${v.mostraAtual}» (${v.schema}).`);
+  if (vazio) { semValor.push(v.schema); avisos.push(`Falta o valor de «${v.mostraAtual}» (${v.schema}).`); }
   else if (v !== VARS.chave && !/^https:\/\/[^/\s]+(\/[^\s]*)?[^/\s]$/.test(String(val.value).trim())) avisos.push(`O valor de «${v.mostraAtual}» devia ser um endereço https:// sem / no fim. Está «${val.value}».`);
 }
 // Nos fluxos de uma solução, uma variável de ambiente entra como parâmetro da definição com o nome «mostra (esquema)», como a
@@ -487,7 +488,11 @@ for (const f of FLUXOS) {
   }
 }
 // Ativar pode falhar logo a seguir a gravar (a ligação ainda não está pronta): tenta 3 vezes e, se falhar, fica em POR FAZER
-for (const [n, id] of Object.entries(ids)) {
+if (semValor.length) {
+  // Ligar um fluxo cujas variáveis não têm valor dá 400 (XrmEnvironmentVariableAttributeNotFound): fica desligado até haver valores
+  for (const n of Object.keys(ids)) log.push(`ativar ${n} adiado: faltam valores (${semValor.join(', ')})`);
+}
+else for (const [n, id] of Object.entries(ids)) {
   let r = null;
   for (let t = 1; t <= 3; t++) {
     r = await fetch(API + `workflows(${id})`, { method: 'PATCH', headers: H, body: JSON.stringify({ statecode: 1, statuscode: 2 }) });
