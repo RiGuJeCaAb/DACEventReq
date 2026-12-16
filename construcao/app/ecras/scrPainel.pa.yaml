@@ -228,6 +228,7 @@ Screens:
                               FillPortions: =1
                               Height: =44
                               LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
                             Children:
                               - lblNavPainelNome:
                                   Control: Label@2.5.1
@@ -237,7 +238,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
-                                    Text: =gblSessao.nome
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
                                     Wrap: =false
                               - lblNavPainelPerfil:
                                   Control: Label@2.5.1
@@ -376,8 +378,10 @@ Screens:
                         - btnPainelTopoPerfil:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
                               Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
                               DisplayMode: =DisplayMode.View
@@ -395,8 +399,10 @@ Screens:
                         - btnPainelTopoSessao:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
                               Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
                               DisplayMode: =DisplayMode.View
@@ -909,8 +915,10 @@ Screens:
                               - btnPainelMosEstado:
                                   Control: Classic/Button@2.2.0
                                   Properties:
-                                    BorderThickness: =0
+                                    BorderColor: =ColorFade(If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave), 0.6)
+                                    BorderThickness: =1
                                     Color: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
+                                    DisabledBorderColor: =ColorFade(If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave), 0.6)
                                     DisabledColor: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
                                     DisabledFill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
                                     DisplayMode: =DisplayMode.View

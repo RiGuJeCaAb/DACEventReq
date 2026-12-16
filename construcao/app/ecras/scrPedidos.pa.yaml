@@ -228,6 +228,7 @@ Screens:
                               FillPortions: =1
                               Height: =44
                               LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
                             Children:
                               - lblNavPedidosNome:
                                   Control: Label@2.5.1
@@ -237,7 +238,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
-                                    Text: =gblSessao.nome
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
                                     Wrap: =false
                               - lblNavPedidosPerfil:
                                   Control: Label@2.5.1
@@ -386,8 +388,10 @@ Screens:
                         - btnPedidosTopoPerfil:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
                               Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
                               DisplayMode: =DisplayMode.View
@@ -405,8 +409,10 @@ Screens:
                         - btnPedidosTopoSessao:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
                               Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
                               DisplayMode: =DisplayMode.View
@@ -579,7 +585,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
+                                          TemplateSize: =If(Self.Width < 520 + 16, 112, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblPedGNome:
@@ -603,16 +609,18 @@ Screens:
                                                 Height: =24
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
-                                                Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & Text(ThisItem.'Tipo de pedido')
-                                                Width: =Parent.TemplateWidth - btnPedGEstado.Width - 48
+                                                Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnPedGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
+                                                Y: =If(Parent.TemplateWidth < 520, 42, 38)
                                           - btnPedGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto), 0.6)
+                                                BorderThickness: =1
                                                 Color: =Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)
+                                                DisabledBorderColor: =ColorFade(Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto), 0.6)
                                                 DisabledColor: =Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)
                                                 DisabledFill: =If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, Color.White, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie))
                                                 DisplayMode: =DisplayMode.View
@@ -627,8 +635,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Estado da reserva')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
+                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recPedGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
@@ -685,7 +693,7 @@ Screens:
                                           Height: =24
                                           Size: =evTamMeta
                                           Text: |-
-                                            =If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada: vê o motivo em baixo.")
+                                            =If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.")
                                           VerticalAlign: =VerticalAlign.Top
                                     - conPedDetEstado:
                                         Control: GroupContainer@1.5.0
@@ -693,9 +701,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetEstado.Height)
+                                          Height: =Max(lblPedDetEstadoRot.Height, lblPedDetEstado.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed)
                                         Children:
                                           - lblPedDetEstadoRot:
@@ -704,19 +713,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Estado"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetEstado:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =Text(locPed.'Estado da reserva')
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetPeriodo:
@@ -725,9 +734,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetPeriodo.Height)
+                                          Height: =Max(lblPedDetPeriodoRot.Height, lblPedDetPeriodo.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed)
                                         Children:
                                           - lblPedDetPeriodoRot:
@@ -736,19 +746,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Período"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetPeriodo:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =Text(locPed.'Início', "dd/mm/yyyy hh:mm") & " – " & If(Text(locPed.'Início', "yyyymmdd") = Text(locPed.Fim, "yyyymmdd"), Text(locPed.Fim, "hh:mm"), Text(locPed.Fim, "dd/mm/yyyy hh:mm"))
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetTipo:
@@ -757,9 +767,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetTipo.Height)
+                                          Height: =Max(lblPedDetTipoRot.Height, lblPedDetTipo.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed)
                                         Children:
                                           - lblPedDetTipoRot:
@@ -768,19 +779,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Tipo de pedido"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetTipo:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =Text(locPed.'Tipo de pedido')
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetOrigem:
@@ -789,9 +800,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetOrigem.Height)
+                                          Height: =Max(lblPedDetOrigemRot.Height, lblPedDetOrigem.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed)
                                         Children:
                                           - lblPedDetOrigemRot:
@@ -800,19 +812,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Origem"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetOrigem:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =Text(locPed.Origem)
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetValor:
@@ -821,9 +833,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetValor.Height)
+                                          Height: =Max(lblPedDetValorRot.Height, lblPedDetValor.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed)
                                         Children:
                                           - lblPedDetValorRot:
@@ -832,19 +845,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Valor estimado"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetValor:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =If(IsBlank(locPed.'Valor estimado (€)'), "—", Text(locPed.'Valor estimado (€)', "#,##0.00", "pt-PT") & " €")
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetObs:
@@ -853,9 +866,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetObs.Height)
+                                          Height: =Max(lblPedDetObsRot.Height, lblPedDetObs.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed) && !IsBlank(locPed.'Observações')
                                         Children:
                                           - lblPedDetObsRot:
@@ -864,19 +878,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
                                                 Text: ="Observações"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetObs:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =locPed.'Observações'
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conPedDetMotivo:
@@ -885,9 +899,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(28, lblPedDetMotivo.Height)
+                                          Height: =Max(lblPedDetMotivoRot.Height, lblPedDetMotivo.Height)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
+                                          PaddingRight: =2
                                           Visible: =!IsBlank(locPed) && !IsBlank(locPed.'Motivo da rejeição')
                                         Children:
                                           - lblPedDetMotivoRot:
@@ -896,19 +911,19 @@ Screens:
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
-                                                Text: ="Motivo da rejeição"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Width: =120
+                                                Text: =If(locPed.'Estado da reserva' = 'Estado da reserva (Reservas)'.Cancelada, "Motivo do cancelamento", "Motivo da rejeição")
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
                                           - lblPedDetMotivo:
                                               Control: Label@2.5.1
                                               Properties:
-                                                AutoHeight: =true
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =28
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
                                                 Text: =locPed.'Motivo da rejeição'
                                                 VerticalAlign: =VerticalAlign.Top
                                     - lblPedLinhasTitulo:

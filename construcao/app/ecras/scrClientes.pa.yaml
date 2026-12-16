@@ -228,6 +228,7 @@ Screens:
                               FillPortions: =1
                               Height: =44
                               LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
                             Children:
                               - lblNavClientesNome:
                                   Control: Label@2.5.1
@@ -237,7 +238,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =24
-                                    Text: =gblSessao.nome
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
                                     Wrap: =false
                               - lblNavClientesPerfil:
                                   Control: Label@2.5.1
@@ -386,8 +388,10 @@ Screens:
                         - btnClientesTopoPerfil:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
                               Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
                               DisplayMode: =DisplayMode.View
@@ -405,8 +409,10 @@ Screens:
                         - btnClientesTopoSessao:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              BorderThickness: =0
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
                               Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
                               DisplayMode: =DisplayMode.View
@@ -676,7 +682,7 @@ Screens:
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
-                                          TemplateSize: =If(Self.Width < 520 + 16, 84, 72)
+                                          TemplateSize: =If(Self.Width < 520 + 16, 112, 72)
                                           Visible: =!IsEmpty(Self.AllItems)
                                         Children:
                                           - lblCliGNome:
@@ -701,15 +707,17 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: ="NIF " & ThisItem.NIF & If(IsBlank(ThisItem.'E-mail'), "", "  ·  " & ThisItem.'E-mail')
-                                                Width: =Parent.TemplateWidth - btnCliGEstado.Width - 48
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnCliGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
-                                                Y: =If(Parent.TemplateWidth < 520, 46, 38)
+                                                Y: =If(Parent.TemplateWidth < 520, 42, 38)
                                           - btnCliGEstado:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderThickness: =0
+                                                BorderColor: =ColorFade(If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro), 0.6)
+                                                BorderThickness: =1
                                                 Color: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
+                                                DisabledBorderColor: =ColorFade(If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro), 0.6)
                                                 DisabledColor: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
                                                 DisabledFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, Color.White, If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo))
                                                 DisplayMode: =DisplayMode.View
@@ -724,8 +732,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.Tipo)
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =Parent.TemplateWidth - 16 - Self.Width
-                                                Y: =If(Parent.TemplateWidth < 520, 44, 22)
+                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recCliGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
