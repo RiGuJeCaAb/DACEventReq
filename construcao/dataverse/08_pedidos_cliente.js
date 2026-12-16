@@ -109,8 +109,11 @@ for (const v of Object.values(VARS)) {
   const sel = v === VARS.chave ? 'environmentvariablevalueid' : 'environmentvariablevalueid,value';
   const val = (await get(`environmentvariablevalues?$select=${sel}&$filter=_environmentvariabledefinitionid_value eq ${v.id}`)).value[0];
   const vazio = !val || (v !== VARS.chave && !String(val.value || '').trim());
-  if (vazio) { semValor.push(v.schema); avisos.push(`Falta o valor de «${v.mostraAtual}» (${v.schema}).`); }
-  else if (v !== VARS.chave && !/^https:\/\/[^/\s]+(\/[^\s]*)?[^/\s]$/.test(String(val.value).trim())) avisos.push(`O valor de «${v.mostraAtual}» devia ser um endereço https:// sem / no fim. Está «${val.value}».`);
+  // O valor predefinido fica na própria definição e vai na exportação da solução. Só se pergunta se existe (nunca se lê).
+  const comPredefinido = (await get(`environmentvariabledefinitions?$select=environmentvariabledefinitionid&$filter=environmentvariabledefinitionid eq ${v.id} and defaultvalue ne null`)).value.length > 0;
+  if (comPredefinido) avisos.push(`«${v.mostraAtual}» tem um Valor predefinido. Esse valor vai dentro da solução exportada: copia-o para «Valor atual › + Novo valor» e depois apaga o Valor predefinido.`);
+  if (vazio && !comPredefinido) { semValor.push(v.schema); avisos.push(`Falta o valor de «${v.mostraAtual}» (${v.schema}).`); }
+  else if (!vazio && v !== VARS.chave && !/^https:\/\/[^/\s]+(\/[^\s]*)?[^/\s]$/.test(String(val.value).trim())) avisos.push(`O valor de «${v.mostraAtual}» devia ser um endereço https:// sem / no fim. Está «${val.value}».`);
 }
 // Nos fluxos de uma solução, uma variável de ambiente entra como parâmetro da definição com o nome «mostra (esquema)», como a
 // Ligação à app no 03. O valor vem do ambiente quando o fluxo é ligado.

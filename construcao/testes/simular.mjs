@@ -48,6 +48,7 @@ function responder(metodo, url, corpo) {
     // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
     if (u.includes('environmentvariabledefinitions?')) {
       if (!estado.fase08) return json({ value: [] });
+      if (decodeURIComponent(u).includes('defaultvalue ne null')) return json({ value: estado.predefinido && decodeURIComponent(u).includes(estado.predefinido) ? [{ environmentvariabledefinitionid: estado.predefinido }] : [] });
       if (u.includes("'gev_SiteSharePoint'")) return json({ value: [{ environmentvariabledefinitionid: guid(950), displayname: 'Site SharePoint' }] });
       if (u.includes("'gev_ChaveServico'")) return json({ value: [{ environmentvariabledefinitionid: guid(951), displayname: 'Chave do serviço' }] });
       return json({ value: [] });
@@ -431,6 +432,11 @@ estado.valorSite = 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq/'
 const r8b = await correr('08_pedidos_cliente.js');
 estado.valorSite = undefined;
 assert.ok(r8b.avisos.some((a) => a.includes('sem / no fim')), r8b.avisos.join('\n'));
+// Um valor posto em «Valor predefinido» (vai na exportação) conta como valor mas dá aviso para o passar a Valor atual
+estado.predefinido = guid(951);
+const r8c = await correr('08_pedidos_cliente.js');
+estado.predefinido = undefined;
+assert.ok(r8c.avisos.some((a) => a.includes('Valor predefinido') && a.includes('Chave')), r8c.avisos.join('\n'));
 estado.fase08 = false;
 
 // Verificações de cada definição
