@@ -6,11 +6,12 @@
 Os links acima são privados (claude.ai). O passo a passo de construção e os testes de cada parte estão em
 [`../construcao/README.md`](../construcao/README.md).
 
-## Mockups e screenshots
+## Mockups e capturas de ecrã
 
 Os mockups não vão ser refeitos. Ficam como o desenho da fase de planeamento, como pede o enunciado. No fim do projeto
-tiram-se **screenshots reais da app publicada** para [`mockups/`](mockups/README.md) e para o relatório, e o relatório põe os
-dois lado a lado para mostrar o que mudou entre o planeado e o construído.
+exportam-se os mockups em PDF e tiram-se **capturas de ecrã reais da app publicada**, as duas coisas para
+[`mockups/`](mockups/README.md) e para o relatório. O relatório põe-nas lado a lado para mostrar o que mudou entre o
+planeado e o construído.
 
 ## Decisões principais
 
@@ -32,7 +33,12 @@ dois lado a lado para mostrar o que mudou entre o planeado e o construído.
 - O testemunho de sessão fica numa coluna protegida por segurança de coluna, e não como resumo, porque o Power Automate não
   calcula hashes.
 - Dois Gestores não gravam um por cima do outro: os fluxos de decisão recebem o estado que estava no ecrã e recusam se mudou.
+  O Power Automate não tem gravação condicional atómica, por isso fica uma janela curta entre a leitura e a gravação, que
+  o relatório refere.
 - Ocupam um recurso as reservas Por validar, Confirmada e Em uso. O conflito procura-se ao registar e outra vez ao validar.
+  Dois registos ao mesmo segundo para o mesmo recurso podem passar os dois a verificação. Nesse caso nenhum chega a
+  Confirmada, porque a validação volta a procurar conflitos contra as outras reservas ativas: o Gestor tem de rejeitar ou
+  cancelar uma delas. Este limite também entra no relatório.
   Consumíveis ficam fora dos conflitos, com quantidade até ao stock.
 - Valor estimado = horas × preço/hora das salas e equipamentos.
 - Rejeitar e cancelar uma reserva pedem motivo, que vai no e-mail ao cliente e fica guardado na reserva.

@@ -10,10 +10,13 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 
 ## Perfis da app
 
-- **Cliente** (interno ou externo): regista pedidos carregando um ficheiro e acompanha o estado em «Os meus pedidos». Não
-  escreve os dados à mão: a app lê-os da ficha de pedido (XLSX, DOCX, ODT ou PDF preenchível, até 20 MB).
-- **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e saídas de equipamento.
-- **Gestor**: tudo o que o Funcionário faz, mais validar ou rejeitar reservas, gerir recursos e contas, alertas e estatísticas.
+- **Cliente** (interno ou externo): acompanha as suas reservas em «Os meus pedidos». *Em construção:* registar pedidos
+  carregando um ficheiro, sem escrever os dados à mão, porque a app lê-os da ficha de pedido (XLSX, DOCX, ODT ou PDF
+  preenchível, até 20 MB).
+- **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e cancela as que registou e ainda estão por
+  validar. *Por fazer:* saídas e devoluções de equipamento.
+- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas.
+  *Por fazer:* alertas e estatísticas.
 
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
@@ -49,7 +52,7 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 | Pasta | Conteúdo |
 |---|---|
 | `docs/` | Decisões, referências ao plano e aos mockups |
-| `docs/mockups/` | Screenshots da app publicada, no fim do projeto (ver o README da pasta) |
+| `docs/mockups/` | Exportação dos mockups do planeamento e capturas de ecrã da app publicada, no fim do projeto |
 | `construcao/dataverse/` | Scripts colados na consola do ambiente: modelo, funções de segurança, fluxos, dados de exemplo |
 | `construcao/app/` | Gerador (`gerar.py`) e os ecrãs `.pa.yaml` para colar no Power Apps Studio |
 | `construcao/testes/` | Simulação da Web API e verificações dos ecrãs |
@@ -58,6 +61,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 
 ## Verificar o kit sem tocar no ambiente
 
+Precisas de Node.js e de Python 3 com o pytest e o PyYAML (`python3 -m pip install pytest pyyaml`).
+
 ```bash
 node construcao/testes/simular.mjs        # corre os scripts contra uma Web API simulada
 python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
@@ -65,12 +70,15 @@ python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
 
 ## Como guardar uma versão da app
 
-1. Tira o valor atual das variáveis de ambiente da solução (levam dados do tenant).
+1. Tira o valor atual das variáveis de ambiente da solução (levam dados do tenant). Enquanto estiverem vazias, os e-mails
+   dos fluxos não levam a ligação certa para a app, por isso faz os passos seguintes de seguida.
 2. No Power Apps, exporta a solução DACEventReq (não gerida) para um `.zip`.
 3. Desempacota com a Power Platform CLI:
    ```bash
    pac solution unpack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged
    ```
-4. Confirma que não ficaram valores de variáveis nem ligações e faz commit com uma mensagem que diga o que mudou.
+4. Volta a pôr o valor atual das variáveis no ambiente.
+5. Confirma que não ficaram valores de variáveis nem ligações no que foi desempacotado e faz commit com uma mensagem que
+   diga o que mudou.
 
 Para voltar a importar, usa `pac solution pack` e importa o `.zip` gerado. Nunca edites os ficheiros da solução à mão.
