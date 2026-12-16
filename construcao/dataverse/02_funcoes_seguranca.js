@@ -35,21 +35,26 @@ const PFX = editor.customizationprefix;
 // Cada entrada é 'letras:profundidade', separadas por espaço.
 const MATRIZ = {
   'DACEventReq Cliente': {
-    Cliente: 'R:U', Recurso: 'R:O', Reserva: 'R:U', LinhaReserva: 'R:U',
+    Cliente: 'R:U', Recurso: 'R:O', Reserva: 'R:U', LinhaReserva: 'R:U', PedidoCliente: 'R:U', FicheiroPedido: 'R:U',
   },
   'DACEventReq Funcionário': {
     Utilizador: 'RT:O', Atividade: 'CA:U', Cliente: 'CRWAT:O', Recurso: 'RWAT:O', Reserva: 'CRWATS:O', LinhaReserva: 'CRWAT:O',
+    PedidoCliente: 'R:O', FicheiroPedido: 'R:O',
   },
   'DACEventReq Gestor': {
     Utilizador: 'RT:O', Sessao: 'R:O', Atividade: 'CRA:O', Cliente: 'CRWDATSP:O', Recurso: 'CRWDATSP:O', Reserva: 'CRWDATSP:O', LinhaReserva: 'CRWDATSP:O',
+    PedidoCliente: 'R:O', FicheiroPedido: 'R:O',
   },
   // A que se dá a uma identidade Microsoft não administradora que abra a app (por exemplo a do docente): só lê o que os
-  // ecrãs leem diretamente (Utilizadores, Clientes, Recursos, Reservas e Linhas de reserva). Tudo o que escreve passa pelos
-  // fluxos, com o perfil da sessão.
+  // ecrãs leem diretamente (Utilizadores, Clientes, Recursos, Reservas, Linhas de reserva, Pedidos do cliente e os
+  // Ficheiros desses pedidos). Tudo o que escreve passa pelos fluxos, com o perfil da sessão.
   'DACEventReq Abrir app': {
-    Utilizador: 'R:O', Cliente: 'R:O', Recurso: 'R:O', Reserva: 'R:O', LinhaReserva: 'R:O',
+    Utilizador: 'R:O', Cliente: 'R:O', Recurso: 'R:O', Reserva: 'R:O', LinhaReserva: 'R:O', PedidoCliente: 'R:O', FicheiroPedido: 'R:O',
   },
 };
+// Tabelas criadas pelo 08_pedidos_cliente.js. Se ainda não existirem, ficam de fora e o script diz para o correres outra vez
+// depois do 08. Os pedidos e ficheiros só se escrevem pelo fluxo EvReq_Pedido_Enviar.
+const DO_08 = ['PedidoCliente', 'FicheiroPedido'];
 const VERBO = { C: 'Create', R: 'Read', W: 'Write', D: 'Delete', A: 'Append', T: 'AppendTo', S: 'Assign', P: 'Share' };
 const PROF = { U: 'Basic', O: 'Global' };
 
@@ -70,7 +75,11 @@ for (let i = 0; i < unicos.length; i += 20) {
   const filtro = unicos.slice(i, i + 20).map((n) => `name eq '${n}'`).join(' or ');
   for (const p of (await ler(`privileges?$select=privilegeid,name&$filter=${encodeURIComponent(filtro)}`)).value) ids[p.name.toLowerCase()] = p.privilegeid;
 }
-const faltam = unicos.filter((n) => !ids[n.toLowerCase()]);
+const semPrivilegio = (n) => !ids[n.toLowerCase()];
+const adiadas = DO_08.filter((t) => unicos.some((n) => n.endsWith(`${PFX}_${t}`) && semPrivilegio(n)));
+for (const tabelas of Object.values(MATRIZ)) for (const t of adiadas) delete tabelas[t];
+if (adiadas.length) log.push(`ainda sem as tabelas ${adiadas.join(' e ')}: corre o 02 outra vez depois do 08_pedidos_cliente.js`);
+const faltam = unicos.filter((n) => semPrivilegio(n) && !adiadas.some((t) => n.endsWith(`${PFX}_${t}`)));
 if (faltam.length) throw new Error('Privilégios não encontrados (as tabelas existem e estão publicadas?): ' + faltam.join(', '));
 
 for (const [funcao, tabelas] of Object.entries(MATRIZ)) {
