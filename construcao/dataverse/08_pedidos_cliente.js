@@ -157,7 +157,7 @@ const TABELAS = [
   {
     n: 'FicheiroPedido', mostra: 'Ficheiro do pedido', plural: 'Ficheiros dos pedidos',
     desc: 'Ficheiros dos pedidos dos clientes, guardados no SharePoint (biblioteca Pedidos). Aqui ficam só os metadados.',
-    primaria: textoCol('Nome', 'Nome', 255, { obrig: true, desc: 'Nome normalizado no SharePoint: AAAAMMDD-HHmmss_papel_nome.ext' }),
+    primaria: textoCol('Nome', 'Nome', 255, { obrig: true, desc: 'Nome normalizado no SharePoint: AAAAMMDD-HHmmss_xxxxxxxx_papel_nome.ext' }),
     colunas: [
       textoCol('NomeOriginal', 'Nome original', 255),
       textoCol('Extensao', 'Extensão', 10),
@@ -327,7 +327,8 @@ const PASTA_CLIENTE = `if(empty(trim(${limparNome(`coalesce(${CLIENTE_R}?['${c('
 const PASTA = `concat('/Pedidos/01-Recebidos/',${PASTA_CLIENTE},'/',convertFromUtc(${AGORA},'GMT Standard Time','yyyy'),'/',convertFromUtc(${AGORA},'GMT Standard Time','MM'))`;
 // O Validar já garantiu que o nome tem um ponto, por isso lastIndexOf nunca dá -1 aqui
 const BASE_NOME = corta(`trim(${limparNome(`substring(${NOME},0,lastIndexOf(${NOME},'.'))`)})`, 80);
-const NOME_SP = `concat(convertFromUtc(${AGORA},'GMT Standard Time','yyyyMMdd-HHmmss'),'_',${E_PAPEL},'_',${BASE_NOME},'.',${EXT})`;
+// O fragmento único (calculado uma vez por execução) evita que dois envios no mesmo segundo, com o mesmo nome, colidam
+const NOME_SP = `concat(convertFromUtc(${AGORA},'GMT Standard Time','yyyyMMdd-HHmmss'),'_',variables('unico'),'_',${E_PAPEL},'_',${BASE_NOME},'.',${EXT})`;
 const SP = "outputs('Gravar_sharepoint')?['body']";
 // A resposta do serviço só se usa quando é 200 (nos outros casos pode nem ser JSON): fica um objeto vazio
 const SC = "outputs('Ler_ficha')?['statusCode']";
@@ -341,6 +342,7 @@ const pedidoEnviar = {
   acoes: {
     ...comVariaveis({
       Iniciar_agora: variavel('agora', 'string', '@{utcNow()}'),
+      Iniciar_unico: variavel('unico', 'string', "@{substring(guid(),0,8)}"),
       Iniciar_pedido: variavel('pedido', 'string', ''),
       Iniciar_numero: variavel('numero', 'string', ''),
     }, {
@@ -433,8 +435,8 @@ const pedidoEnviar = {
         // A leitura só se faz na ficha, num formato que o serviço lê, e com o serviço configurado
         Ler: se({ and: [{ equals: [`@${E_FICHA}`, true] }, { equals: [`@${E_LIDO}`, true] }] }, { Atividade_enviado: ['Succeeded', 'Failed'] }, {
           actions: {
-            Servico_configurado: se({ or: [{ equals: [`@empty(trim(coalesce(${P_URL},'')))`, true] }, { equals: [`@empty(trim(coalesce(${P_CHAVE},'')))`, true] }] }, {}, {
-              actions: { Avisar_sem_servico: atualizar(PED, "@variables('pedido')", { [c('estadoleitura')]: LEITURA.semleitura, [c('avisosleitura')]: 'A leitura automática ainda não está configurada: a equipa lê a ficha.' }) },
+            Servico_configurado: se({ or: [{ equals: [`@empty(trim(coalesce(${P_CHAVE},'')))`, true] }, { equals: [`@startsWith(toLower(trim(coalesce(${P_URL},''))),'https://')`, false] }] }, {}, {
+              actions: { Avisar_sem_servico: atualizar(PED, "@variables('pedido')", { [c('estadoleitura')]: LEITURA.semleitura, [c('avisosleitura')]: 'A leitura automática ainda não está configurada (falta a chave ou o endereço https:// do serviço): a equipa lê a ficha.' }) },
             }, {
               actions: {
                 // Corpo em binário, como expressão inteira (dentro de @{…} seguiria como texto). Entradas protegidas: chave e conteúdo.
@@ -449,8 +451,8 @@ const pedidoEnviar = {
                   [c('horainiciolida')]: lido('hora_inicio', 10), [c('horafimlida')]: lido('hora_fim', 10),
                   [c('pessoaslidas')]: `@if(isInt(${PESSOAS}),int(if(isInt(${PESSOAS}),${PESSOAS},'0')),null)`,
                   [c('equipamentolido')]: lido('equipamento_extra', 2000), [c('observacoeslidas')]: lido('observacoes', 4000), [c('contactolido')]: lido('contacto', 200),
-                  [c('camposemfalta')]: `@{${corta(`join(coalesce(${RESP}?['em_falta'],createArray()),', ')`, 500)}}`,
-                  [c('avisosleitura')]: `@{${corta(`if(equals(${SC},200),join(coalesce(${RESP}?['avisos'],createArray()),'; '),if(equals(${SC},415),'Formato que o serviço não lê: a equipa abre o ficheiro.',concat('O serviço de leitura respondeu ',string(coalesce(${SC},'sem resposta')),'. A equipa lê a ficha.')))`, 2000)}}`,
+                  [c('camposemfalta')]: `@{${corta(`join(coalesce(${RESP}?['em_falta'],json('[]')),', ')`, 500)}}`,
+                  [c('avisosleitura')]: `@{${corta(`if(equals(${SC},200),join(coalesce(${RESP}?['avisos'],json('[]')),'; '),if(equals(${SC},415),'Formato que o serviço não lê: a equipa abre o ficheiro.',concat('O serviço de leitura respondeu ',string(coalesce(${SC},'sem resposta')),'. A equipa lê a ficha.')))`, 2000)}}`,
                   [c('leiturajson')]: `@{${corta(`if(equals(${SC},200),string(${RESP}),concat('HTTP ',string(coalesce(${SC},'sem resposta')),' ',string(coalesce(body('Ler_ficha'),''))))`, 20000)}}`,
                 }, { Resposta_ficha: ['Succeeded'] }),
                 Gravar_sha: se({ equals: [`@empty(string(coalesce(${RESP}?['sha256'],'')))`, false] }, { Gravar_leitura: ['Succeeded'] }, {
@@ -484,9 +486,17 @@ for (const f of FLUXOS) {
     log.push('fluxo criado ' + f.nome); ids[f.nome] = w.workflowid;
   }
 }
+// Ativar pode falhar logo a seguir a gravar (a ligação ainda não está pronta): tenta 3 vezes e, se falhar, fica em POR FAZER
 for (const [n, id] of Object.entries(ids)) {
-  const r = await fetch(API + `workflows(${id})`, { method: 'PATCH', headers: H, body: JSON.stringify({ statecode: 1, statuscode: 2 }) });
-  log.push('ativar ' + n + ' ' + r.status + (r.ok ? '' : ' ' + (await r.text()).slice(0, 400)));
+  let r = null;
+  for (let t = 1; t <= 3; t++) {
+    r = await fetch(API + `workflows(${id})`, { method: 'PATCH', headers: H, body: JSON.stringify({ statecode: 1, statuscode: 2 }) });
+    if (r.ok) break;
+    if (t < 3) await new Promise((ok) => setTimeout(ok, 3000 * t));
+  }
+  const erro = r.ok ? '' : (await r.text()).slice(0, 400);
+  log.push('ativar ' + n + ' ' + r.status + (r.ok ? '' : ' ' + erro));
+  if (!r.ok) avisos.push(`O fluxo ${n} não ficou ativo (${r.status}). Abre-o em Soluções › DACEventReq › Fluxos de nuvem, vê o erro e liga-o à mão.`);
 }
 if (avisos.length) {
   log.push('');

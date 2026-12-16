@@ -484,6 +484,11 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   assert.deepEqual(d.actions.Tentar.actions.Depois_enviado.runAfter, { Responder_ok: ['Succeeded'] });
   assert.deepEqual(todas.Desfazer.runAfter, { Registar: ['Failed', 'TimedOut'] });
   assert.equal(todas.Apagar_ficheiro_sp.inputs.host.operationId, 'DeleteFile');
+  // Nome no SharePoint com fragmento único, createArray() sem argumentos não existe, e o serviço só se chama por https://
+  assert.match(todas.Gravar_sharepoint.inputs.parameters.name, /variables\('unico'\)/);
+  assert.ok(JSON.stringify(todas.Criar_ficheiro).includes("variables('unico')"), 'o registo guarda o mesmo nome do SharePoint');
+  assert.ok(!texto.includes('createArray()'), 'createArray() sem argumentos');
+  assert.match(JSON.stringify(todas.Servico_configurado.expression), /startsWith\(toLower\(trim/);
   // Os casos do Validar recusam com uma mensagem e terminam
   assert.deepEqual(Object.keys(todas.Validar.cases), ['papel', 'pedido', 'nome', 'nome_longo', 'tipo', 'vazio', 'grande']);
   assert.match(todas.Validar.expression, /greater\(sub\(div\(mul\(length\(.*20000000\)/);
