@@ -1981,7 +1981,9 @@ def ecra_novo_pedido():
     cores_fundo = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraFundo, {P_EST}.'Em análise', evAguaFundo, {P_EST}.'Convertido em reserva', evVerdeFundo, {P_EST}.Recusado, evFogoFundo, evSuperficie)"
     cores_texto = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraTexto, {P_EST}.'Em análise', evAgua, {P_EST}.'Convertido em reserva', evVerdeEscuro, {P_EST}.Recusado, evFogoTexto, evMetalTexto)"
     escolhido = "!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente'"
-    info = "=\"Leitura: \" & Text(ThisItem.'Estado da leitura') & If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & ThisItem.'Tipo de pedido (lido)')"
+    # curto em vez de cortado (pedido do Ricardo a 18/12): na lista estreita «Preenchido na app · Reserva de sala» não cabia
+    info = ("=\"Leitura: \" & With({l: Text(ThisItem.'Estado da leitura')}, If(l = \"Preenchido na app\", \"Na app\", l)) & "
+            "If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & Substitute(ThisItem.'Tipo de pedido (lido)', \"Requisição de equipamento\", \"Equipamento\"))")
     galeria = ctl('galNovEnv', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Pedidos enviados"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
         'Height': '=Min(4, Max(1, galNovEnv.AllItemsCount)) * If(Self.Width < 520 + 16, 112, 72)',

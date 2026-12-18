@@ -1400,7 +1400,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: |-
-                                                  ="Leitura: " & Text(ThisItem.'Estado da leitura') & If(IsBlank(ThisItem.'Tipo de pedido (lido)'), "", "  ·  " & ThisItem.'Tipo de pedido (lido)')
+                                                  ="Leitura: " & With({l: Text(ThisItem.'Estado da leitura')}, If(l = "Preenchido na app", "Na app", l)) & If(IsBlank(ThisItem.'Tipo de pedido (lido)'), "", "  ·  " & Substitute(ThisItem.'Tipo de pedido (lido)', "Requisição de equipamento", "Equipamento"))
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnNovGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
