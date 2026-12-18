@@ -1938,7 +1938,7 @@ def ecra_novo_pedido():
         ], 'Horizontal'),
         etiqueta('lblNovModelosNota', '=If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")',
                  auto=True, cor='=evTextoSuave', Height='=22', Size='=evTamMeta', Visible='=' + ficha),
-        rotulo('lblNovFichaRot', 'Ficha de pedido preenchida (obrigatória)', Visible='=' + ficha),
+        rotulo('lblNovFichaRot', 'Ficha preenchida (obrigatória)', auto=True, Visible='=' + ficha),
         anexos('anxNovFicha', 'Ficha de pedido preenchida', 1, 150, Visible='=' + ficha),
         # Preencher aqui: os mesmos campos da ficha
         etiqueta('lblNovAppSub', '="Os mesmos campos da ficha. Os assinalados com * são obrigatórios. A GesEventos confirma o pedido e cria a reserva."',
@@ -1956,7 +1956,7 @@ def ecra_novo_pedido():
         campo(p, 'Obs', 'Observações', entrada('txtNovObs', 'Observações do pedido', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo), base=na_app, altura='96'),
         campo(p, 'Contacto', 'Contacto', entrada('txtNovContacto', 'Contacto para este pedido', 'Telefone ou e-mail', MaxLength='=200', DisplayMode=modo), base=na_app),
         # Comum aos dois
-        rotulo('lblNovAnexosRot', 'Anexos (opcional, até 4)'),
+        rotulo('lblNovAnexosRot', 'Anexos (opcional, até 4)', auto=True),
         anexos('anxNovAnexos', 'Anexos do pedido', 4, 240),
         etiqueta('lblNovRegras', f'="Até {MAX_MB} MB por ficheiro. Aceitam-se PDF, imagens (JPG, PNG, GIF, TIFF, HEIC, WEBP, JXL), Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, MSG e EML. A ficha lê-se sozinha em Excel, Word, PDF, OpenDocument, TXT, CSV, MSG e EML."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),

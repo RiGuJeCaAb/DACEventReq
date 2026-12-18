@@ -720,12 +720,14 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =24
                                           Size: =evTamCorpo
-                                          Text: ="Ficha de pedido preenchida (obrigatória)"
+                                          Text: ="Ficha preenchida (obrigatória)"
+                                          VerticalAlign: =VerticalAlign.Top
                                           Visible: =locModo = "ficha"
                                     - anxNovFicha:
                                         Control: ModernAttachments@1.5.0
@@ -1156,12 +1158,14 @@ Screens:
                                         Control: Label@2.5.1
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
                                           Height: =24
                                           Size: =evTamCorpo
                                           Text: ="Anexos (opcional, até 4)"
+                                          VerticalAlign: =VerticalAlign.Top
                                     - anxNovAnexos:
                                         Control: ModernAttachments@1.5.0
                                         Properties:
