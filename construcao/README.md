@@ -1,15 +1,34 @@
+# Kit de construção
+
+Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
+passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
+
+| Parte | Scripts | Ecrãs | Estado (16/12/2026) |
+|---|---|---|---|
+| [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
+| [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
+| [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
+| [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
+
+Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
+muda as fórmulas partilhadas, cola só `app/ecras/App.Formulas.pt.txt` na barra de fórmulas da propriedade Formulas: o
+`App.pa.yaml` nunca se cola inteiro, porque colado nas Formulas deu milhares de erros. Quando muda um ecrã, elimina no Studio
+a versão antiga e cola o `.pa.yaml` novo desse ecrã, como diz o passo da parte respetiva.
+
+---
+
 # Incremento 1 · acesso e autenticação
 
 Este é o kit para montares o incremento 1 da DACEventReq no teu ambiente: tabelas do Dataverse e relações, funções de segurança, criar conta, entrar, recuperar a palavra-passe, sessão de 8 horas, aprovação de contas e painel por perfil. No fim entras com cada perfil e vês o painel certo, como pede o plano (secção 3).
 
-O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo o que mexe no ambiente corre com a tua sessão: três scripts que colas na consola do navegador e cinco ecrãs que colas no Power Apps Studio. Os scripts são idempotentes, por isso podes repetir qualquer passo depois de um erro. Conta com umas 3 horas, que dá para partir em duas sessões (passos 0 a 4 e passos 5 a 9).
+O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo o que mexe no ambiente corre com a tua sessão: três scripts que colas na consola do navegador e seis ecrãs que colas no Power Apps Studio. Os scripts são idempotentes, por isso podes repetir qualquer passo depois de um erro. Conta com umas 3 horas, que dá para partir em duas sessões (passos 0 a 4 e passos 5 a 9).
 
 | Pasta | Conteúdo |
 |---|---|
 | `dataverse/01_modelo.js` | Editor GesEventos (prefixo `gev`), solução DACEventReq e as sete tabelas que não dependem da prova de conceito |
 | `dataverse/02_funcoes_seguranca.js` | Funções DACEventReq Cliente, Funcionário e Gestor, com a matriz da secção 8 do plano |
 | `dataverse/03_fluxos.js` | Referências de ligação, variável de ambiente e os seis fluxos da autenticação |
-| `app/ecras/` | `App.pt.txt` e os cinco ecrãs em `.pa.yaml`, gerados por `app/gerar.py` |
+| `app/ecras/` | `App.pt.txt` e os seis ecrãs em `.pa.yaml`, gerados por `app/gerar.py` |
 | `testes/` | Simulação da Web API (`simular.mjs`) e verificações dos ecrãs (`test_ecras.py`) |
 
 ## O que fica à espera da prova de conceito
@@ -99,9 +118,9 @@ As contas de teste são contas **da app**, criadas na própria app em **Pedir ac
 
 1. Em **Soluções › DACEventReq › Novo › Aplicação › Aplicação de tela**, nome `DACEventReq`, formato **Tablet**.
 2. **Dados › Adicionar dados**: as tabelas **Utilizadores** e **Clientes**.
-3. **Power Automate › Adicionar fluxo**: os seis fluxos `EvReq_…`.
+3. **Power Automate › Adicionar fluxo**: os sete fluxos `EvReq_…` do `03_fluxos.js` (incluindo o `EvReq_Conta_MudarPassword`, que o ecrã A minha conta chama).
 4. Abre `app/ecras/App.pt.txt`. Seleciona o objeto **App** na Vista de árvore e cola cada bloco na **barra de fórmulas** da propriedade com o mesmo nome (Formulas, OnStart, StartScreen), a substituir o que lá estiver. Na barra de fórmulas, não na árvore: colado na árvore, o Studio lê o texto como YAML e dá `PA1001`.
-5. Cola os ecrãs por esta ordem: `scrEntrar`, `scrCriarConta`, `scrRecuperar`, `scrPainel`, `scrUtilizadores`. Para cada um, abre o ficheiro no GitHub, **Raw**, copia tudo, clica na Vista de árvore e faz Ctrl+V. O Studio converte as fórmulas para o formato português ao colar, e só aceita a colagem com um Ctrl+V teu.
+5. Cola os ecrãs por esta ordem: `scrEntrar`, `scrCriarConta`, `scrRecuperar`, `scrPainel`, `scrUtilizadores`, `scrConta`. Para cada um, abre o ficheiro no GitHub, **Raw**, copia tudo, clica na Vista de árvore e faz Ctrl+V. O Studio converte as fórmulas para o formato português ao colar, e só aceita a colagem com um Ctrl+V teu.
 6. Elimina o `Screen1` que vem com a app nova (eliminar, nunca renomear).
 7. **Guardar**, fechar o Studio e voltar a abrir a app. Os ecrãs referem-se uns aos outros (o `scrEntrar` abre o `scrPainel` e o `scrPainel` volta ao `scrEntrar`), por isso os primeiros podem mostrar um erro de nome desconhecido até os outros entrarem. Ao recarregar, esses erros desaparecem. Se algum ficar, abre o **Verificador de aplicações** e manda-me o texto do erro.
 8. No Verificador, os avisos de acessibilidade esperados são só os de tabulação em etiquetas decorativas. O Desempenho deve ficar a zero.
