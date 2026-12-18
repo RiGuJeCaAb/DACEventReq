@@ -1308,10 +1308,13 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =44
+                                          Height: =48
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          PaddingBottom: =2
+                                          PaddingRight: =2
+                                          PaddingTop: =2
                                         Children:
                                           - lblNovEnvTitulo:
                                               Control: Label@2.5.1

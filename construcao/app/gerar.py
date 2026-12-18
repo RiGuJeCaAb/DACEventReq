@@ -2028,7 +2028,7 @@ def ecra_novo_pedido():
     ], 'Vertical')
     pode_juntar = f"{ver} && locEnv.'Estado do pedido' = {P_EST}.Recebido && galNovFicheiros.AllItemsCount < 5"
     lista_painel = painel_branco('conNovLista', {'altura': 1100, 'LayoutGap': '=10', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        caixa('conNovListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+        caixa('conNovListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [  # folga: o contorno do Atualizar ficava cortado (18/12)
             etiqueta('lblNovEnvTitulo', '="Pedidos enviados"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnNovAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locEnv: With({{g: locEnv.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
