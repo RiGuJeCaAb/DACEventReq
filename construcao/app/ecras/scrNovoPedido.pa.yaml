@@ -1367,11 +1367,12 @@ Screens:
                                           FillPortions: =0
                                           FocusedBorderColor: =evVerde
                                           FocusedBorderThickness: =1
-                                          Height: =Min(4, Max(1, galNovEnv.AllItemsCount)) * If(Self.Width < 520 + 16, 112, 72)
+                                          Height: =Max(1, galNovEnv.AllItemsCount) * If(Self.Width < 520 + 16, 112, 72)
                                           Items: |-
                                             =If(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid), With({g: GUID(gblSessao.clienteid)}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))
                                           OnSelect: |-
                                             =UpdateContext({locEnv: ThisItem}); Reset(anxNovJuntar)
+                                          ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente', evVerdeFundo, Color.White)
                                           TemplatePadding: =0

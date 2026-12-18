@@ -1986,7 +1986,8 @@ def ecra_novo_pedido():
             "If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & Substitute(ThisItem.'Tipo de pedido (lido)', \"Requisição de equipamento\", \"Equipamento\"))")
     galeria = ctl('galNovEnv', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Pedidos enviados"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': '=Min(4, Max(1, galNovEnv.AllItemsCount)) * If(Self.Width < 520 + 16, 112, 72)',
+        # todos os pedidos de uma vez: a lista que deslizava dentro do painel escondia os mais antigos (visto a 18/12). Desliza só o painel.
+        'Height': '=Max(1, galNovEnv.AllItemsCount) * If(Self.Width < 520 + 16, 112, 72)', 'ShowScrollbar': '=false',
         'Items': f"=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))",
         'OnSelect': '=UpdateContext({locEnv: ThisItem}); Reset(anxNovJuntar)',
         'TabIndex': '=0', 'TemplateFill': f'=If({escolhido}, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
