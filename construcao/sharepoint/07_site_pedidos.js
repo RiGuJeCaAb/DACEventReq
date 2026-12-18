@@ -132,6 +132,15 @@ for (const [nomeF, b64] of MODELOS) {
   log.push(`ficha ${nomeF} gravada (${bytes.length} bytes)`);
 }
 
+// Identificador da biblioteca Modelos para o conector Excel Online (Business) do fluxo EvReq_Modelos_Recursos. O fluxo não o
+// pode pedir sozinho porque a política de dados do tenant da escola bloqueia a ação «Enviar um pedido HTTP ao SharePoint».
+const drives = await pedido('GET', `${SITE}/_api/v2.0/drives?$select=id,name`, { Accept: 'application/json' });
+const driveModelos = drives.ok ? (drives.json().value || []).find((d) => d.name === MODELOS_BIBLIOTECA) : null;
+log.push('');
+if (driveModelos) {
+  log.push('Identificador da biblioteca Modelos, para a variável de ambiente «Biblioteca Modelos (id)» (passo C1 do guia, ponto 5):');
+  log.push(driveModelos.id);
+} else log.push(`Não consegui ler o identificador da biblioteca Modelos (${drives.status}). Corre o 07 outra vez daqui a pouco.`);
 log.push('');
 log.push('Endereço do site, para a variável de ambiente «Site SharePoint» (passo C1 do guia):');
 log.push(SITE);

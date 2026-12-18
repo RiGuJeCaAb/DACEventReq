@@ -55,12 +55,14 @@ function responder(metodo, url, corpo) {
       if (!estado.fase08) return json({ value: [] });
       if (decodeURIComponent(u).includes('defaultvalue ne null')) return json({ value: estado.predefinido && decodeURIComponent(u).includes(estado.predefinido) ? [{ environmentvariabledefinitionid: estado.predefinido }] : [] });
       if (u.includes("'gev_SiteSharePoint'")) return json({ value: [{ environmentvariabledefinitionid: guid(950), displayname: 'Site SharePoint' }] });
+      if (u.includes("'gev_BibliotecaModelos'") && estado.comExcel) return json({ value: [{ environmentvariabledefinitionid: guid(952), displayname: 'Biblioteca Modelos (id)' }] });
       if (u.includes("'gev_ChaveServico'")) return json({ value: [{ environmentvariabledefinitionid: guid(951), displayname: 'Chave do serviço' }] });
       return json({ value: [] });
     }
     if (u.includes('environmentvariablevalues?')) {
       if (u.includes(guid(950))) return json({ value: [{ environmentvariablevalueid: guid(960), value: estado.valorSite ?? 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq' }] });
       if (u.includes(guid(951))) return json({ value: [{ environmentvariablevalueid: guid(961) }] });
+      if (u.includes(guid(952))) return json({ value: [{ environmentvariablevalueid: guid(962), value: 'b!AbCdEfGhIjKlMnOpQrStUvWxYz_-0123' }] });
       return json({ value: [] });
     }
     if (u.includes('workflows?')) return json({ value: [] });
@@ -376,6 +378,7 @@ function correrSP(sp) {
     if (u.includes('/Files/AddUsingPath(') && metodo === 'POST') return r({});
     if (u.includes('GetFolderByServerRelativePath')) return sp.pastas ? r({ Exists: true }) : r({ error: 'File Not Found' }, 404);
     if (u.endsWith('/_api/web/folders') && metodo === 'POST') return r({});
+    if (u.startsWith('/sites/GesEventosDACEventReq/_api/v2.0/drives')) return r({ value: [{ id: 'b!pedidos', name: 'Pedidos' }, { id: 'b!modelos', name: 'Modelos' }] });
     return r({ error: 'não simulado ' + u }, 500);
   };
   globalThis.setTimeout = (f) => esperaAntes(f, 0);
@@ -398,6 +401,7 @@ assert.equal(pedidoSite.Lcid, 2070);
 assert.equal(escritas7[1].corpo.BaseTemplate, 101);
 assert.deepEqual(escritas7.slice(2, 6).map((p) => p.corpo.ServerRelativeUrl.split('/').pop()), ['01-Recebidos', '02-EmValidacao', '03-Confirmados', '09-Rejeitados']);
 assert.equal(s7.log.at(-1), 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq');
+assert.ok(s7.log.includes('b!modelos'), 'o 07 mostra o identificador da biblioteca Modelos');
 // Tudo já existe (a prova de conceito): só volta a gravar as 4 fichas, por cima, para ficarem iguais às do repositório
 const s7b = await correrSP({ estados: [2], biblioteca: 101, pastas: true, modelos: true });
 assert.deepEqual(s7b.pedidosSP.filter((p) => p.metodo === 'POST' && !p.url.endsWith('contextinfo')).map((p) => /overwrite=true/.test(p.url)), [true, true, true, true]);
@@ -430,7 +434,7 @@ const refSP = p8.find((p) => p.metodo === 'POST' && p.url === 'connectionreferen
 assert.equal(refSP.corpo.connectionreferencelogicalname, 'gev_daceventreqsharepoint');
 assert.equal(refSP.corpo.connectionid, 'ligacao-sp');
 // Variáveis: cria só a que falta, junta à solução as da prova de conceito e nunca lê o valor da chave
-assert.deepEqual(p8.filter((p) => p.metodo === 'POST' && p.url === 'environmentvariabledefinitions').map((p) => [p.corpo.schemaname, p.corpo.type]), [['gev_UrlServicoLeitura', 100000000]]);
+assert.deepEqual(p8.filter((p) => p.metodo === 'POST' && p.url === 'environmentvariabledefinitions').map((p) => [p.corpo.schemaname, p.corpo.type]), [['gev_UrlServicoLeitura', 100000000], ['gev_BibliotecaModelos', 100000000]]);
 assert.deepEqual(p8.filter((p) => p.url === 'AddSolutionComponent').map((p) => [p.corpo.ComponentId, p.corpo.ComponentType]), [[guid(950), 380], [guid(951), 380]]);
 const leituraChave = p8.find((p) => p.url.includes('environmentvariablevalues?') && decodeURIComponent(p.url).includes(guid(951)));
 assert.ok(!/select=[^&]*value\b(?!id)/.test(decodeURIComponent(leituraChave.url).replace('environmentvariablevalueid', '')), 'o valor da chave não se lê');
@@ -471,10 +475,10 @@ const fluxoXl = p8e.find((p) => p.url === 'workflows' && p.metodo === 'POST' && 
 assert.ok(fluxoXl, 'fluxo da lista de recursos criado');
 fluxos8.push(fluxoXl);
 // Referência criada à mão com maiúsculas: o fluxo usa o nome exato que está no Dataverse (o Power Automate distingue)
-estado.excelMaiusculas = true;
+estado.excelMaiusculas = true; estado.comExcel = true;
 const antes8f = pedidos.length;
 await correr('08_pedidos_cliente.js');
-estado.excelMaiusculas = false;
+estado.excelMaiusculas = false; estado.comExcel = false;
 const fluxoXlM = pedidos.slice(antes8f).find((p) => p.url === 'workflows' && p.metodo === 'POST' && p.corpo.name === 'EvReq_Modelos_Recursos');
 assert.equal(JSON.parse(fluxoXlM.corpo.clientdata).properties.connectionReferences.shared_excelonlinebusiness.connection.connectionReferenceLogicalName, 'gev_DACEventReqExcel');
 assert.deepEqual(inseridas.map((p) => [p.corpo.AttributeLogicalName, p.corpo.Value, p.corpo.Label.LocalizedLabels[0].Label]), [['gev_estadoleitura', opcLeitura[0].Value + 5, 'Preenchido na app']]);
@@ -582,12 +586,16 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   assert.equal(g.runtimeConfiguration.concurrency.runs, 1);
   assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_excelonlinebusiness', 'shared_sharepointonline']);
   const texto = JSON.stringify(d);
-  assert.ok(!/https:\/\/[a-z0-9-]+\.sharepoint\.com|b!/.test(texto), 'endereço ou biblioteca escritos no fluxo');
+  assert.ok(!/https:\/\/[a-z0-9-]+\.sharepoint\.com|b![A-Za-z0-9_-]{10}/.test(texto), 'endereço ou biblioteca escritos no fluxo');
   for (const n of ['Ler_linhas', 'Acrescentar_linha', 'Apagar_linha']) {
     assert.equal(todas[n].inputs.host.connectionName, 'shared_excelonlinebusiness');
     assert.equal(todas[n].inputs.parameters.table, 'tblRecursos');
     assert.match(todas[n].inputs.parameters.source, /^@parameters\('Site SharePoint/);
+    assert.equal(todas[n].inputs.parameters.drive, "@parameters('Biblioteca Modelos (id) (gev_BibliotecaModelos)')");
   }
+  assert.ok(d.parameters['Biblioteca Modelos (id) (gev_BibliotecaModelos)'], 'a variável da biblioteca é parâmetro deste fluxo');
+  assert.ok(!Object.values(todas).some((a) => a.inputs?.host?.operationId === 'HttpRequest'), 'a política do tenant bloqueia o pedido HTTP ao SharePoint');
+  assert.equal(todas.Ler_ficheiro.inputs.host.operationId, 'GetFileMetadataByPath');
   assert.deepEqual(todas.Apagar_antigas.runAfter, { Acrescentar: ['Succeeded'] }, 'acrescenta antes de apagar');
   assert.equal(todas.Apagar_linha.inputs.parameters.idColumn, 'Lote');
   assert.ok(todas.Sem_recursos && todas.Lista_igual, 'não mexe na tabela sem recursos nem quando a lista é igual');

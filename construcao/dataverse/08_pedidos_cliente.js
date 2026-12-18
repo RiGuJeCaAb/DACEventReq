@@ -142,6 +142,21 @@ for (const v of Object.values(VARS)) {
 // Nos fluxos de uma solução, uma variável de ambiente entra como parâmetro da definição com o nome «mostra (esquema)», como a
 // Ligação à app no 03. O valor vem do ambiente quando o fluxo é ligado.
 const PARAM = (k) => `${VARS[k].mostraAtual} (${VARS[k].schema})`;
+// Biblioteca Modelos (id): só o fluxo EvReq_Modelos_Recursos a usa, por isso fica fora de VARS (uma variável sem valor nos
+// parâmetros de um fluxo impede-o de ligar, e os fluxos dos pedidos não podem ficar parados por causa dela). O valor é o
+// identificador «b!…» que o 07 mostra no fim. O fluxo não o lê sozinho: a política de dados do tenant da escola bloqueia a ação
+// «Enviar um pedido HTTP ao SharePoint» (ApiPolicyConnectorActionViolation, 18/12).
+const BIB = { schema: nome('BibliotecaModelos'), mostra: 'Biblioteca Modelos (id)', desc: 'Identificador da biblioteca Modelos para o conector Excel Online (Business), o b!… que o 07 mostra no fim' };
+{
+  let d = (await get(`environmentvariabledefinitions?$select=environmentvariabledefinitionid,displayname&$filter=schemaname eq '${BIB.schema}'`)).value[0];
+  if (!d) { d = await chamar('POST', 'environmentvariabledefinitions', { schemaname: BIB.schema, displayname: BIB.mostra, description: BIB.desc, type: 100000000 }); log.push('variável criada ' + BIB.schema); }
+  else log.push('variável existe ' + BIB.schema);
+  BIB.mostraAtual = d.displayname || BIB.mostra;
+  const val = (await get(`environmentvariablevalues?$select=environmentvariablevalueid,value&$filter=_environmentvariabledefinitionid_value eq ${d.environmentvariabledefinitionid}`)).value[0];
+  BIB.valor = String(val?.value || '').trim();
+  if (BIB.valor && !/^b![A-Za-z0-9_-]{20,}$/.test(BIB.valor)) { avisos.push(`O valor de «${BIB.mostraAtual}» devia ser o identificador b!… que o 07 mostra no fim. Está «${BIB.valor}».`); BIB.valor = ''; }
+}
+const P_BIB = `parameters('${BIB.mostraAtual} (${BIB.schema})')`;
 const paramsVars = Object.fromEntries(Object.keys(VARS).map((k) => [PARAM(k), { defaultValue: '', type: 'String', metadata: { schemaName: VARS[k].schema, description: VARS[k].desc } }]));
 
 // 3 · Tabelas ---------------------------------------------------------------------------------------------------------------
@@ -276,6 +291,7 @@ const PAPEL = { ficha: OPC, anexo: OPC + 1 };
 const AUTH = "@parameters('$authentication')";
 const host = (k, op) => ({ connectionName: REFS[k].api, operationId: op, apiId: '/providers/Microsoft.PowerApps/apis/' + REFS[k].api });
 const def = (fluxo) => ({ $schema: 'https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#', contentVersion: '1.0.0.0', parameters: { $connections: { defaultValue: {}, type: 'Object' }, $authentication: { defaultValue: {}, type: 'SecureObject' }, ...paramsVars }, triggers: fluxo.gatilho, actions: fluxo.acoes });
+const defBib = (fluxo) => { const d = def(fluxo); d.parameters[`${BIB.mostraAtual} (${BIB.schema})`] = { defaultValue: '', type: 'String', metadata: { schemaName: BIB.schema, description: BIB.desc } }; return d; };
 const SEGURO = { secureData: { properties: ['inputs', 'outputs'] } };
 const SEGURO_ENTRADAS = { secureData: { properties: ['inputs'] } };
 const comCampos = (campos) => Object.fromEntries(Object.entries(campos).map(([k, v]) => ['item/' + k, v]));
@@ -596,15 +612,14 @@ const pedidoModelos = {
 // A ficha (biblioteca Modelos) tem uma folha escondida «Listas» com a tabela tblRecursos (Recurso, Lote). Quando um recurso é
 // criado, alterado ou apagado, o fluxo lê as salas e equipamentos que não estão inativos e, se a lista mudou, acrescenta as
 // linhas novas (Lote = esta execução) e só depois apaga as antigas pelo Lote: a tabela nunca fica vazia. A biblioteca e o
-// ficheiro procuram-se em cada execução pela API do SharePoint (_api/v2.0/drives), porque o 07 pode voltar a gravar a ficha.
+// ficheiro: a biblioteca vem da variável «Biblioteca Modelos (id)» e o ficheiro procura-se em cada execução pelo caminho, porque
+// o 07 pode voltar a gravar a ficha.
 // Uma execução de cada vez; as que ficam à espera e já encontram a lista certa acabam logo (uma leitura só).
 const REC = await conjunto('Recurso');
 const FICHA_XLSX = 'Ficha_pedido_GesEventos.xlsx';
 const TIPO_RECURSO = { sala: OPC, equipamento: OPC + 1, consumivel: OPC + 2 };
 const ESTADO_RECURSO = { inativo: OPC + 2 };
-const spHttp = (uri, runAfter) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('sp', 'HttpRequest'), parameters: { dataset: `@${P_SITE}`, 'parameters/method': 'GET', 'parameters/uri': uri, 'parameters/headers': { Accept: 'application/json' } }, authentication: AUTH } });
-const DRIVE = "first(body('Biblioteca_modelos'))?['id']";
-const ONDE = () => ({ source: `@${P_SITE}`, drive: `@{${DRIVE}}`, file: `@{body('Ler_ficheiro')?['id']}`, table: 'tblRecursos' });
+const ONDE = () => ({ source: `@${P_SITE}`, drive: `@${P_BIB}`, file: `@{outputs('Ler_ficheiro')?['body/Id']}`, table: 'tblRecursos' });
 const xl = (op, parameters, runAfter) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('xl', op), parameters: { ...ONDE(), ...parameters }, authentication: AUTH } });
 const modelosRecursos = {
   gatilho: {
@@ -618,9 +633,8 @@ const modelosRecursos = {
       $filter: `${c('tipo')} ne ${TIPO_RECURSO.consumivel} and ${c('estado')} ne ${ESTADO_RECURSO.inativo}` }),
     Nomes_novos: { runAfter: { Ler_recursos: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_recursos')?['body/value']", select: `@trim(coalesce(item()?['${c('nome')}'],''))` } },
     Sem_recursos: se({ equals: ["@length(body('Nomes_novos'))", 0] }, { Nomes_novos: ['Succeeded'] }, { actions: { Terminar_sem_recursos: terminar({}) } }),
-    Ler_bibliotecas: spHttp('_api/v2.0/drives?$select=id,name', { Sem_recursos: ['Succeeded'] }),
-    Biblioteca_modelos: { runAfter: { Ler_bibliotecas: ['Succeeded'] }, type: 'Query', inputs: { from: "@body('Ler_bibliotecas')?['value']", where: "@equals(item()?['name'],'Modelos')" } },
-    Ler_ficheiro: spHttp(`_api/v2.0/drives/@{${DRIVE}}/root:/${FICHA_XLSX}?$select=id,name`, { Biblioteca_modelos: ['Succeeded'] }),
+    // O Id que o SharePoint devolve serve de ficheiro ao conector Excel (Microsoft Learn, «macro-enabled files in Power Automate»)
+    Ler_ficheiro: { runAfter: { Sem_recursos: ['Succeeded'] }, type: 'OpenApiConnection', inputs: { host: host('sp', 'GetFileMetadataByPath'), parameters: { dataset: `@${P_SITE}`, path: `/Modelos/${FICHA_XLSX}` }, authentication: AUTH } },
     Ler_linhas: xl('GetItems', {}, { Ler_ficheiro: ['Succeeded'] }),
     Nomes_atuais: { runAfter: { Ler_linhas: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_linhas')?['body/value']", select: "@trim(coalesce(item()?['Recurso'],''))" } },
     Lista_igual: se({ equals: ["@join(body('Nomes_novos'),'|')", "@join(body('Nomes_atuais'),'|')"] }, { Nomes_atuais: ['Succeeded'] }, { actions: { Terminar_igual: terminar({}) } }),
@@ -635,12 +649,15 @@ const modelosRecursos = {
   },
 };
 
+if (comExcel && !BIB.valor) avisos.push(`Falta o valor de «${BIB.mostraAtual}» (${BIB.schema}), por isso o fluxo EvReq_Modelos_Recursos ficou de fora. `
+  + 'Copia o identificador b!… que o 07 mostra no fim para Soluções › DACEventReq › Variáveis de ambiente › Biblioteca Modelos (id) › Valor atual › + Novo valor, e corre o 08 outra vez.');
+
 // 6 · Criar ou atualizar o fluxo e ligá-lo ------------------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Pedido_Enviar', desc: 'DACEventReq · RF07 a RF10. O Cliente envia a ficha de pedido (cria o pedido) ou um anexo. Grava no SharePoint, regista no Dataverse e lê a ficha no /api/ler-ficha depois de responder.', refs: { ...ref('dv'), ...ref('sp') }, def: def(pedidoEnviar) },
   { nome: 'EvReq_Pedido_Preencher', desc: 'DACEventReq · RF07. O Cliente preenche na app os campos da ficha de pedido (cria o pedido, estado da leitura «Preenchido na app»).', refs: { ...ref('dv') }, def: def(pedidoPreencher) },
   { nome: 'EvReq_Pedido_Modelos', desc: 'DACEventReq · RF07. Devolve à app o endereço da biblioteca Modelos (ficha de pedido em branco), lido da variável de ambiente do site.', refs: { ...ref('dv') }, def: def(pedidoModelos) },
-  ...(comExcel ? [{ nome: 'EvReq_Modelos_Recursos', desc: 'DACEventReq · RF07. Quando um recurso muda, reescreve a lista de recursos (folha escondida Listas, tabela tblRecursos) da ficha Excel em branco da biblioteca Modelos.', refs: { ...ref('dv'), ...ref('sp'), ...ref('xl') }, def: def(modelosRecursos) }] : []),
+  ...(comExcel && BIB.valor ? [{ nome: 'EvReq_Modelos_Recursos', desc: 'DACEventReq · RF07. Quando um recurso muda, reescreve a lista de recursos (folha escondida Listas, tabela tblRecursos) da ficha Excel em branco da biblioteca Modelos.', refs: { ...ref('dv'), ...ref('sp'), ...ref('xl') }, def: defBib(modelosRecursos) }] : []),
 ];
 const ids = {};
 for (const f of FLUXOS) {

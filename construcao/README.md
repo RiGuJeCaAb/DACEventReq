@@ -346,7 +346,12 @@ No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito de
    equipamentos que não estão inativos. Usa o conector Excel Online (Business), que é standard
    ([referência](https://learn.microsoft.com/connectors/excelonlinebusiness/)). Se o 08 avisar que não há ligação ao Excel
    Online (Business), cria-a como a do SharePoint (Soluções › DACEventReq › Novo › Mais › Referência de ligação › Excel Online
-   (Business), Nova ligação com a tua conta) e corre o 08 outra vez. Depois de o 07 voltar a gravar as fichas, a lista volta aos
+   (Business), Nova ligação com a tua conta) e corre o 08 outra vez. Atenção: escolher «Nova ligação» dentro do painel só cria a
+   ligação. Abre o painel outra vez, escolhe a ligação criada e carrega em Create, senão a referência não fica gravada.
+   O fluxo precisa também da variável **Biblioteca Modelos (id)**, que o 08 cria vazia: o valor é o identificador `b!…` que o 07
+   mostra no fim (Valor atual › + Novo valor). O fluxo não o consegue ler sozinho porque a política de dados do tenant da
+   escola bloqueia a ação «Enviar um pedido HTTP ao SharePoint». Sem esse valor, o 08 deixa o fluxo de fora e diz porquê.
+   Depois de o 07 voltar a gravar as fichas, a lista volta aos
    recursos de exemplo: para a pôr igual ao Dataverse, abre um recurso na app e grava-o sem mudar nada. O conector pode deixar
    o ficheiro bloqueado até 6 minutos depois de mexer nele: se o 07 der erro 423 a gravar o xlsx, espera e corre-o de novo.
 
