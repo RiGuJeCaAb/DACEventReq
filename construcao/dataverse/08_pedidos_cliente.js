@@ -667,9 +667,10 @@ else for (const [n, id] of Object.entries(ids)) {
 }
 if (avisos.length) {
   log.push('');
-  log.push('POR FAZER (guia, passo C1): em make.powerapps.com › Soluções › DACEventReq › Variáveis de ambiente, abre cada uma e, em Valor atual, «+ Novo valor».');
+  log.push('POR FAZER (guia, passo C1):');
+  if (semValor.length || avisos.some((a) => a.includes('Valor predefinido') || a.includes('O valor de'))) log.push('Variáveis: em make.powerapps.com › Soluções › DACEventReq › Variáveis de ambiente, abre cada uma e, em Valor atual, «+ Novo valor».');
   log.push(...avisos);
-  log.push('Depois corre este script outra vez: o fluxo é desligado e ligado e passa a ler os valores novos.');
+  log.push('Depois corre este script outra vez.');
 }
 console.log(log.join('\n'));
 ({ log, ids, avisos });
