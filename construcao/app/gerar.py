@@ -1843,6 +1843,16 @@ def enviar_anexos(controlo, pedido):
 FALHAS = 'Concat(colNovFalhas, nome & ": " & mensagem, " ")'
 
 
+# Endereço do ficheiro no SharePoint, para abrir ou pré-visualizar (pedido do Ricardo, 18/12). O site chega no locModelos
+# (site + "/Modelos", pelo EvReq_Pedido_Modelos). O Caminho é o Path que o SharePoint devolveu ao gravar: relativo ao site
+# ("/Pedidos/..."), ou ao servidor ("/sites/..."), ou já completo. ?web=1 abre Word, Excel e PowerPoint no browser; PDF e
+# imagens abrem no visualizador do browser. Vazio se faltar o site ou o caminho (o ícone fica desligado).
+ABRIR_URL = ("With({c: Trim(ThisItem.'Caminho SharePoint'), s: If(EndsWith(locModelos, \"/Modelos\"), Left(locModelos, Len(locModelos) - 8), \"\")}, "
+             "If(IsBlank(c), \"\", StartsWith(c, \"http\"), c, IsBlank(s), \"\", "
+             "StartsWith(c, \"/sites/\") || StartsWith(c, \"/teams/\"), Left(s, Find(\"/\", s, 9) - 1) & c, s & If(StartsWith(c, \"/\"), \"\", \"/\") & c) "
+             "& If(IsBlank(c) || IsBlank(s) && !StartsWith(c, \"http\"), \"\", \"?web=1\"))")
+
+
 def ecra_novo_pedido():
     p = 'Nov'
     cliente = 'gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)'
@@ -1999,9 +2009,12 @@ def ecra_novo_pedido():
         'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
     }, [
         ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
-        etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=2'),
+        etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=2'),
         etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & Text(ThisItem.'Tamanho (bytes)' / 1000000, \"0.0\") & \" MB\"", esticar=False, cor='=evTextoSuave',
-                 FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=26'),
+                 FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=26'),
+        ctl('icoNovFAbrir', 'Classic/Icon@2.5.0', {'AccessibleLabel': "=\"Abrir \" & ThisItem.'Nome original'", 'Color': '=evVerde', 'DisplayMode': f"=If({ABRIR_URL} = \"\", DisplayMode.Disabled, DisplayMode.Edit)",
+            'Height': '=44', 'Icon': '=Icon.View', 'OnSelect': f'=Launch({ABRIR_URL})', 'PaddingBottom': '=10', 'PaddingLeft': '=10',
+            'PaddingRight': '=10', 'PaddingTop': '=10', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 44', 'Y': '=4'}),
         ctl('recNovFLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     pode_juntar = f"{ver} && locEnv.'Estado do pedido' = {P_EST}.Recebido && galNovFicheiros.AllItemsCount < 5"

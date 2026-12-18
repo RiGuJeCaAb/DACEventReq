@@ -1913,7 +1913,7 @@ Screens:
                                                 FocusedBorderThickness: =0
                                                 Height: =26
                                                 Text: =ThisItem.'Nome original'
-                                                Width: =Parent.TemplateWidth - 40
+                                                Width: =Parent.TemplateWidth - 40 - 48
                                                 Wrap: =false
                                                 X: =36
                                                 Y: =2
@@ -1925,10 +1925,29 @@ Screens:
                                                 Height: =22
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.Papel) & "  ·  " & Text(ThisItem.'Tamanho (bytes)' / 1000000, "0.0") & " MB"
-                                                Width: =Parent.TemplateWidth - 40
+                                                Width: =Parent.TemplateWidth - 40 - 48
                                                 Wrap: =false
                                                 X: =36
                                                 Y: =26
+                                          - icoNovFAbrir:
+                                              Control: Classic/Icon@2.5.0
+                                              Properties:
+                                                AccessibleLabel: ="Abrir " & ThisItem.'Nome original'
+                                                Color: =evVerde
+                                                DisplayMode: |-
+                                                  =If(With({c: Trim(ThisItem.'Caminho SharePoint'), s: If(EndsWith(locModelos, "/Modelos"), Left(locModelos, Len(locModelos) - 8), "")}, If(IsBlank(c), "", StartsWith(c, "http"), c, IsBlank(s), "", StartsWith(c, "/sites/") || StartsWith(c, "/teams/"), Left(s, Find("/", s, 9) - 1) & c, s & If(StartsWith(c, "/"), "", "/") & c) & If(IsBlank(c) || IsBlank(s) && !StartsWith(c, "http"), "", "?web=1")) = "", DisplayMode.Disabled, DisplayMode.Edit)
+                                                Height: =44
+                                                Icon: =Icon.View
+                                                OnSelect: |-
+                                                  =Launch(With({c: Trim(ThisItem.'Caminho SharePoint'), s: If(EndsWith(locModelos, "/Modelos"), Left(locModelos, Len(locModelos) - 8), "")}, If(IsBlank(c), "", StartsWith(c, "http"), c, IsBlank(s), "", StartsWith(c, "/sites/") || StartsWith(c, "/teams/"), Left(s, Find("/", s, 9) - 1) & c, s & If(StartsWith(c, "/"), "", "/") & c) & If(IsBlank(c) || IsBlank(s) && !StartsWith(c, "http"), "", "?web=1")))
+                                                PaddingBottom: =10
+                                                PaddingLeft: =10
+                                                PaddingRight: =10
+                                                PaddingTop: =10
+                                                TabIndex: =0
+                                                Width: =44
+                                                X: =Parent.TemplateWidth - 44
+                                                Y: =4
                                           - recNovFLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
