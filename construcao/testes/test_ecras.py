@@ -85,6 +85,8 @@ def test_chamadas_aos_fluxos_batem_com_as_entradas():
     entradas = {}
     for f in os.listdir(SAIDA_FLUXOS):
         d = json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8'))
+        if 'manual' not in d['properties']['definition']['triggers']:
+            continue  # fluxo automático (gatilho Dataverse), a app não o chama
         entradas[f[:-5]] = len(d['properties']['definition']['triggers']['manual']['inputs']['schema']['properties'])
     usados = set()
     for v in formulas():
@@ -404,7 +406,7 @@ def test_fluxos_so_usam_funcoes_que_existem():
         convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
         float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
         join json last lastIndexOf length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
-        string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables xml'''.split())
+        string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables workflow xml'''.split())
     erros = set()
     for f in os.listdir(SAIDA_FLUXOS):
         texto = open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8').read()
@@ -847,3 +849,24 @@ def test_entrar_abre_limpo():
     """Pedido de 18/12: depois de Sair, o Entrar não mostra o e-mail anterior."""
     e = yaml.safe_load(open(os.path.join(ECRAS, 'scrEntrar.pa.yaml'), encoding='utf-8'))['Screens']['scrEntrar']['Properties']['OnVisible']
     assert 'Reset(txtEntrarEmail)' in e and 'Reset(txtEntrarPassword)' in e and 'locVerEntrarPassword: false' in e
+
+
+def test_ficha_excel_lista_de_recursos_e_07_igual_ao_repositorio():
+    """A ficha Excel em branco tem a folha «Pedido» que o serviço lê e a folha escondida «Listas» com a tabela tblRecursos,
+    que o fluxo EvReq_Modelos_Recursos reescreve. O campo Recurso tem lista (aviso, não erro). O 07 grava este mesmo ficheiro."""
+    import base64
+    from openpyxl import load_workbook
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint')
+    xlsx = os.path.join(pasta, 'modelos', 'Ficha_pedido_GesEventos.xlsx')
+    wb = load_workbook(xlsx)
+    assert wb.sheetnames == ['Pedido', 'Listas'] and wb['Listas'].sheet_state == 'hidden'
+    assert [wb['Pedido'][f'A{r}'].value for r in range(6, 15)] == ['Tipo de pedido', 'Recurso', 'Data', 'Início', 'Fim', 'Pessoas',
+                                                                   'Equipamento extra', 'Observações', 'Contacto']
+    t = wb['Listas'].tables['tblRecursos']
+    assert [c.name for c in t.tableColumns] == ['Recurso', 'Lote'] and t.ref.startswith('A1:B')
+    assert wb.defined_names['ListaRecursos'].attr_text == 'tblRecursos[Recurso]'
+    dv = [d for d in wb['Pedido'].data_validations.dataValidation if str(d.sqref) == 'B7']
+    assert len(dv) == 1 and dv[0].type == 'list' and dv[0].formula1 == 'ListaRecursos' and dv[0].errorStyle == 'warning'
+    js = open(os.path.join(pasta, '07_site_pedidos.js'), encoding='utf-8').read()
+    b64 = re.search(r"\['Ficha_pedido_GesEventos\.xlsx', '([A-Za-z0-9+/=]+)'", js).group(1)
+    assert base64.b64decode(b64) == open(xlsx, 'rb').read()

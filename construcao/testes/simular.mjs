@@ -46,6 +46,8 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectors?')) return json({ value: [{ connectorid: guid(800) }] });
     // 08: a referência do SharePoint ainda não existe; a ligação reaproveita-se de outra referência (da prova de conceito)
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqsharepoint')) return json({ value: [] });
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqexcel')) return json({ value: [] });
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('shared_excelonlinebusiness')) return json({ value: estado.comExcel ? [{ connectionreferencelogicalname: 'gev_excel', connectionid: 'ligacao-xl' }] : [] });
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('connectorid eq')) return json({ value: estado.semSharePoint ? [] : [{ connectionreferencelogicalname: 'gev_prova_sp', connectionid: 'ligacao-sp' }] });
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
@@ -456,6 +458,18 @@ const antes8d = pedidos.length;
 await correr('08_pedidos_cliente.js');
 estado.leituraAntiga = undefined;
 const inseridas = pedidos.slice(antes8d).filter((p) => p.url === 'InsertOptionValue');
+// Sem ligação ao Excel o fluxo da lista de recursos fica de fora, com aviso; com ela, entra com a referência nova
+assert.ok(r8.avisos.some((a) => a.includes('Excel Online (Business)')), r8.avisos.join('\n'));
+estado.comExcel = true;
+const antes8e = pedidos.length;
+const r8e = await correr('08_pedidos_cliente.js');
+estado.comExcel = false;
+const p8e = pedidos.slice(antes8e);
+assert.ok(!r8e.avisos.some((a) => a.includes('Excel Online (Business)')), r8e.avisos.join('\n'));
+assert.deepEqual(p8e.filter((p) => p.metodo === 'POST' && p.url === 'connectionreferences').map((p) => [p.corpo.connectionreferencelogicalname, p.corpo.connectionid]).at(-1), ['gev_daceventreqexcel', 'ligacao-xl']);
+const fluxoXl = p8e.find((p) => p.url === 'workflows' && p.metodo === 'POST' && p.corpo.name === 'EvReq_Modelos_Recursos');
+assert.ok(fluxoXl, 'fluxo da lista de recursos criado');
+fluxos8.push(fluxoXl);
 assert.deepEqual(inseridas.map((p) => [p.corpo.AttributeLogicalName, p.corpo.Value, p.corpo.Label.LocalizedLabels[0].Label]), [['gev_estadoleitura', opcLeitura[0].Value + 5, 'Preenchido na app']]);
 estado.fase08 = false;
 
@@ -499,7 +513,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
     const sensivel = /resumopassword|salpassword|gev_testemunho'\]|codigorecuperacao'\]|GerarHash|VerificarPassword|triggerBody\(\)\?\['text_(1|2|3)'\]\b/.test(s) && /password|Password|resumo|testemunho|codigo/.test(s);
     if (sensivel && a.type !== 'If' && a.type !== 'Switch' && a.type !== 'Compose') assert.ok(a.runtimeConfiguration?.secureData, `${f.corpo.name}: ${nome} devia ter dados protegidos`);
   }
-  assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
+  if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
   const esquema = fluxos4.includes(f) || fluxos8.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
@@ -547,5 +561,28 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   // Os casos do Validar recusam com uma mensagem e terminam
   assert.deepEqual(Object.keys(todas.Validar.cases), ['papel', 'pedido', 'nome', 'nome_longo', 'tipo', 'vazio', 'grande']);
   assert.match(todas.Validar.expression, /greater\(sub\(div\(mul\(length\(.*20000000\)/);
+}
+// EvReq_Modelos_Recursos: gatilho Dataverse no recurso, uma execução de cada vez, nunca esvazia a tabela da ficha
+{
+  const cd = JSON.parse(fluxos8.find((f) => f.corpo.name === 'EvReq_Modelos_Recursos').corpo.clientdata);
+  const d = cd.properties.definition;
+  const todas = acoesDe(d.actions);
+  const g = d.triggers.Ao_mudar_recurso;
+  assert.equal(g.type, 'OpenApiConnectionWebhook');
+  assert.equal(g.inputs.host.operationId, 'SubscribeWebhookTrigger');
+  assert.equal(g.inputs.parameters['subscriptionRequest/entityname'], 'gev_recurso');
+  assert.equal(g.inputs.parameters['subscriptionRequest/message'], 7);
+  assert.equal(g.runtimeConfiguration.concurrency.runs, 1);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_excelonlinebusiness', 'shared_sharepointonline']);
+  const texto = JSON.stringify(d);
+  assert.ok(!/https:\/\/[a-z0-9-]+\.sharepoint\.com|b!/.test(texto), 'endereço ou biblioteca escritos no fluxo');
+  for (const n of ['Ler_linhas', 'Acrescentar_linha', 'Apagar_linha']) {
+    assert.equal(todas[n].inputs.host.connectionName, 'shared_excelonlinebusiness');
+    assert.equal(todas[n].inputs.parameters.table, 'tblRecursos');
+    assert.match(todas[n].inputs.parameters.source, /^@parameters\('Site SharePoint/);
+  }
+  assert.deepEqual(todas.Apagar_antigas.runAfter, { Acrescentar: ['Succeeded'] }, 'acrescenta antes de apagar');
+  assert.equal(todas.Apagar_linha.inputs.parameters.idColumn, 'Lote');
+  assert.ok(todas.Sem_recursos && todas.Lista_igual, 'não mexe na tabela sem recursos nem quando a lista é igual');
 }
 process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length} fluxos (definições em construcao/testes/saida)\n`);

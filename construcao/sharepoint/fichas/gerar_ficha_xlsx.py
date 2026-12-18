@@ -4,6 +4,8 @@ import sys, datetime
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.table import Table, TableStyleInfo
+from openpyxl.workbook.defined_name import DefinedName
 V, VE, VF, T, TS, TERRA, TF, FUNDO, BR = '2F6B4F','1F4A36','E2EEE7','1C2B33','5A6770','E9C27A','F6EBD6','F6F4EF','FFFFFF'
 wb = Workbook(); ws = wb.active; ws.title = 'Pedido'
 ws.sheet_view.showGridLines = False
@@ -25,7 +27,7 @@ for col, txt in (('A', 'Campo'), ('B', 'Valor')):
 ws.row_dimensions[5].height = 22
 campos = [  # (rótulo igual ao da ficha antiga, obrigatório, dica, altura)
     ('Tipo de pedido', True, 'Escolhe na lista: Reserva de sala, Requisição de equipamento ou Sala e equipamento.', 26),
-    ('Recurso', True, 'Nome da sala ou do equipamento, como aparece na Disponibilidade da app.', 26),
+    ('Recurso', True, 'Escolhe na lista a sala ou o equipamento, como aparecem na Disponibilidade da app.', 26),
     ('Data', True, 'Dia do pedido, por exemplo 22/12/2026. Só de hoje em diante.', 26),
     ('Início', True, 'Escolhe a hora na lista, de meia em meia hora.', 26),
     ('Fim', True, 'Escolhe a hora na lista. Tem de ser depois do início.', 26),
@@ -62,6 +64,26 @@ ws.data_validations.dataValidation = [d for d in ws.data_validations.dataValidat
                                       (celula['Tipo de pedido'], celula['Início'], celula['Fim'], celula['Pessoas'], celula['Data'])]
 for dv, cel in ((tipos, 'Tipo de pedido'), (hora_dv('Início', campos[3][2]), 'Início'), (hora_dv('Fim', campos[4][2]), 'Fim'), (pessoas, 'Pessoas'), (data, 'Data')):
     ws.add_data_validation(dv); dv.add(celula[cel])
+# Recurso: lista da folha escondida «Listas» (tabela tblRecursos). O fluxo EvReq_Modelos_Recursos (08) reescreve-a a partir do
+# Dataverse sempre que um recurso muda. Aqui vão os recursos de exemplo do 05 (salas e equipamentos), para a ficha nunca sair vazia.
+# Aviso em vez de erro: se a lista estiver atrasada, o Cliente pode escrever outro nome.
+RECURSOS_EXEMPLO = ['Auditório Principal', 'Sala Atlântico', 'Sala Douro', 'Sala Tejo', 'Sala Mondego', 'Sala Minho', 'Sala Sado',
+                    'Sala Guadiana', 'Sala de Formação 1', 'Estúdio de Gravação', 'Projetor laser 6000 lm', 'Ecrã de projeção 3 m',
+                    'Sistema de som 2 kW', 'Kit de 4 microfones sem fios', 'Câmara de vídeo 4K', 'Portátil de apresentação', 'Videowall 2x2',
+                    'Kit de tradução simultânea', 'Kit de iluminação de palco', 'Kit de videoconferência']
+ls = wb.create_sheet('Listas'); ls.sheet_state = 'hidden'
+ls['A1'], ls['B1'] = 'Recurso', 'Lote'
+for i, n in enumerate(RECURSOS_EXEMPLO, start=2):
+    ls[f'A{i}'], ls[f'B{i}'] = n, 'inicial'
+ls.column_dimensions['A'].width = 40
+tabela = Table(displayName='tblRecursos', ref=f'A1:B{len(RECURSOS_EXEMPLO) + 1}')
+tabela.tableStyleInfo = TableStyleInfo(name='TableStyleLight1', showRowStripes=True); ls.add_table(tabela)
+wb.defined_names['ListaRecursos'] = DefinedName('ListaRecursos', attr_text='tblRecursos[Recurso]')
+recurso = DataValidation(type='list', formula1='ListaRecursos', allow_blank=True, showErrorMessage=True, errorStyle='warning',
+                         errorTitle='Recurso', error='Esse nome não está na lista de recursos da GesEventos. Queres mesmo usá-lo?',
+                         showInputMessage=True, promptTitle='Recurso', prompt=campos[1][2])
+ws.data_validations.dataValidation = [d for d in ws.data_validations.dataValidation if str(d.sqref) != celula['Recurso']]
+ws.add_data_validation(recurso); recurso.add(celula['Recurso'])
 for cel in ('Início', 'Fim'):
     ws[celula[cel]].number_format = '@'
 ws[celula['Data']].number_format = 'DD/MM/YYYY'

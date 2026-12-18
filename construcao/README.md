@@ -340,6 +340,16 @@ No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito de
 4. Antes de exportar a solução (entrega final), em cada uma das três variáveis: **Valor atual › … › Remover desta solução**.
    O valor fica no teu ambiente mas não vai no ficheiro exportado, e a chave nunca sai daqui.
 
+5. **Lista de recursos da ficha Excel** (fluxo `EvReq_Modelos_Recursos`). A ficha Excel em branco tem uma folha escondida
+   «Listas» com a tabela `tblRecursos`, e o campo Recurso mostra essa lista (se o nome escrito não estiver lá, o Excel só avisa).
+   O fluxo, com gatilho do Dataverse, reescreve a tabela sempre que um recurso é criado, alterado ou apagado: salas e
+   equipamentos que não estão inativos. Usa o conector Excel Online (Business), que é standard
+   ([referência](https://learn.microsoft.com/connectors/excelonlinebusiness/)). Se o 08 avisar que não há ligação ao Excel
+   Online (Business), cria-a como a do SharePoint (Soluções › DACEventReq › Novo › Mais › Referência de ligação › Excel Online
+   (Business), Nova ligação com a tua conta) e corre o 08 outra vez. Depois de o 07 voltar a gravar as fichas, a lista volta aos
+   recursos de exemplo: para a pôr igual ao Dataverse, abre um recurso na app e grava-o sem mudar nada. O conector pode deixar
+   o ficheiro bloqueado até 6 minutos depois de mexer nele: se o 07 der erro 423 a gravar o xlsx, espera e corre-o de novo.
+
 A chave fica numa variável de texto (o tipo Segredo exige o Azure Key Vault, fora deste trabalho). A ação HTTP que a usa tem as
 entradas protegidas, por isso não aparece no histórico das execuções.
 
@@ -383,6 +393,7 @@ cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o f
 | C1-T11 | Em Carregar a ficha, carregar em XLSX, Word, ODT e PDF | Cada botão descarrega a ficha em branco nesse formato |
 | C1-T12 | Em Preencher aqui, enviar sem sala, com o fim antes do início e com 12a pessoas | Três mensagens de erro, nenhum pedido criado |
 | C1-T13 | Em Preencher aqui, enviar um pedido completo com 1 anexo | «Pedido P-… enviado», o pedido aparece Recebido com leitura Preenchido na app, os campos escritos e o anexo |
+| C1-T14 | Como Gestor, criar um recurso «Sala Teste» e, uns minutos depois, descarregar a ficha XLSX e abrir a lista do campo Recurso | «Sala Teste» aparece na lista. Pôr o recurso Inativo e repetir: desaparece. Em Power Automate, as execuções do `EvReq_Modelos_Recursos` estão a verde |
 
 Repõe o valor verdadeiro da URL do serviço depois do C1-T09 e corre o 08 outra vez.
 

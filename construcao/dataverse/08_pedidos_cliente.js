@@ -16,6 +16,9 @@
 //                        /Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>, regista no Dataverse, responde e só depois lê a ficha no
 //                        /api/ler-ficha (a leitura não conta para os 120 s da app).
 // O perfil e o cliente de quem envia vêm sempre da sessão no Dataverse, nunca da app.
+//   EvReq_Modelos_Recursos  (gatilho Dataverse, recurso criado, alterado ou apagado) reescreve a lista de recursos da ficha
+//                        Excel em branco da biblioteca Modelos. Precisa de uma ligação ao Excel Online (Business): sem ela o
+//                        script corre na mesma e diz como a criar.
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
 const SOLUCAO = 'DACEventReq';
@@ -71,7 +74,7 @@ const nome = (n) => `${PFX}_${n}`; // nome de esquema
 
 // 1 · Referências de ligação: Dataverse (do 03) e SharePoint ---------------------------------------------------------------
 const refDe = async (logico) => (await get(`connectionreferences?$select=connectionreferenceid,connectionid&$filter=connectionreferencelogicalname eq '${logico}'`)).value[0];
-const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' } };
+const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' }, xl: { nome: c('DACEventReqExcel'), api: 'shared_excelonlinebusiness' } };
 if (!(await refDe(REFS.dv.nome))) throw new Error(`Falta a referência de ligação ${REFS.dv.nome}: corre primeiro o 03_fluxos.js.`);
 if (!(await refDe(REFS.sp.nome))) {
   // Reaproveita a ligação ao SharePoint de outra referência (por exemplo a que o designer criou na prova de conceito)
@@ -83,6 +86,20 @@ if (!(await refDe(REFS.sp.nome))) {
   await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.sp.nome, connectionreferencedisplayname: 'DACEventReq · SharePoint', connectorid: '/providers/Microsoft.PowerApps/apis/shared_sharepointonline', connectionid: outra.connectionid });
   log.push(`referência criada ${REFS.sp.nome} (a mesma ligação de ${outra.connectionreferencelogicalname})`);
 } else log.push('referência existe ' + REFS.sp.nome);
+// Excel Online (Business), só para o fluxo da lista de recursos da ficha. Se ainda não houver ligação, o resto corre na mesma e
+// esse fluxo fica para a próxima vez (aviso no fim).
+let comExcel = !!(await refDe(REFS.xl.nome));
+if (!comExcel) {
+  const outra = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid&$filter=connectorid eq '/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness'`)).value.find((r) => r.connectionid);
+  if (outra) {
+    await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.xl.nome, connectionreferencedisplayname: 'DACEventReq · Excel Online (Business)', connectorid: '/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness', connectionid: outra.connectionid });
+    log.push(`referência criada ${REFS.xl.nome} (a mesma ligação de ${outra.connectionreferencelogicalname})`);
+    comExcel = true;
+  } else {
+    avisos.push('Não há ligação ao Excel Online (Business), por isso o fluxo EvReq_Modelos_Recursos (lista de recursos da ficha Excel) ficou de fora. '
+      + 'Em make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação, escolhe o conector Excel Online (Business), cria a ligação com a tua conta (Nova ligação) e grava.');
+  }
+} else log.push('referência existe ' + REFS.xl.nome);
 const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { connectionReferenceLogicalName: REFS[k].nome }, api: { name: REFS[k].api } } });
 
 // 2 · Variáveis de ambiente --------------------------------------------------------------------------------------------------
@@ -568,11 +585,55 @@ const pedidoModelos = {
   },
 };
 
+// 5d · EvReq_Modelos_Recursos: a lista de recursos da ficha Excel em branco acompanha o Dataverse ------------------------------
+// A ficha (biblioteca Modelos) tem uma folha escondida «Listas» com a tabela tblRecursos (Recurso, Lote). Quando um recurso é
+// criado, alterado ou apagado, o fluxo lê as salas e equipamentos que não estão inativos e, se a lista mudou, acrescenta as
+// linhas novas (Lote = esta execução) e só depois apaga as antigas pelo Lote: a tabela nunca fica vazia. A biblioteca e o
+// ficheiro procuram-se em cada execução pela API do SharePoint (_api/v2.0/drives), porque o 07 pode voltar a gravar a ficha.
+// Uma execução de cada vez; as que ficam à espera e já encontram a lista certa acabam logo (uma leitura só).
+const REC = await conjunto('Recurso');
+const FICHA_XLSX = 'Ficha_pedido_GesEventos.xlsx';
+const TIPO_RECURSO = { sala: OPC, equipamento: OPC + 1, consumivel: OPC + 2 };
+const ESTADO_RECURSO = { inativo: OPC + 2 };
+const spHttp = (uri, runAfter) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('sp', 'HttpRequest'), parameters: { dataset: `@${P_SITE}`, 'parameters/method': 'GET', 'parameters/uri': uri, 'parameters/headers': { Accept: 'application/json' } }, authentication: AUTH } });
+const DRIVE = "first(body('Biblioteca_modelos'))?['id']";
+const ONDE = () => ({ source: `@${P_SITE}`, drive: `@{${DRIVE}}`, file: `@{body('Ler_ficheiro')?['id']}`, table: 'tblRecursos' });
+const xl = (op, parameters, runAfter) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('xl', op), parameters: { ...ONDE(), ...parameters }, authentication: AUTH } });
+const modelosRecursos = {
+  gatilho: {
+    Ao_mudar_recurso: {
+      type: 'OpenApiConnectionWebhook', runtimeConfiguration: { concurrency: { runs: 1 } },
+      inputs: { host: host('dv', 'SubscribeWebhookTrigger'), parameters: { 'subscriptionRequest/message': 7, 'subscriptionRequest/entityname': c('recurso'), 'subscriptionRequest/scope': 4, 'subscriptionRequest/filteringattributes': [c('nome'), c('tipo'), c('estado')].join(',') }, authentication: AUTH },
+    },
+  },
+  acoes: {
+    Ler_recursos: dv('ListRecords', { entityName: REC, $select: `${c('nome')},${c('tipo')}`, $top: 500, $orderby: `${c('tipo')} asc,${c('nome')} asc`,
+      $filter: `${c('tipo')} ne ${TIPO_RECURSO.consumivel} and ${c('estado')} ne ${ESTADO_RECURSO.inativo}` }),
+    Nomes_novos: { runAfter: { Ler_recursos: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_recursos')?['body/value']", select: `@trim(coalesce(item()?['${c('nome')}'],''))` } },
+    Sem_recursos: se({ equals: ["@length(body('Nomes_novos'))", 0] }, { Nomes_novos: ['Succeeded'] }, { actions: { Terminar_sem_recursos: terminar({}) } }),
+    Ler_bibliotecas: spHttp('_api/v2.0/drives?$select=id,name', { Sem_recursos: ['Succeeded'] }),
+    Biblioteca_modelos: { runAfter: { Ler_bibliotecas: ['Succeeded'] }, type: 'Query', inputs: { from: "@body('Ler_bibliotecas')?['value']", where: "@equals(item()?['name'],'Modelos')" } },
+    Ler_ficheiro: spHttp(`_api/v2.0/drives/@{${DRIVE}}/root:/${FICHA_XLSX}?$select=id,name`, { Biblioteca_modelos: ['Succeeded'] }),
+    Ler_linhas: xl('GetItems', {}, { Ler_ficheiro: ['Succeeded'] }),
+    Nomes_atuais: { runAfter: { Ler_linhas: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_linhas')?['body/value']", select: "@trim(coalesce(item()?['Recurso'],''))" } },
+    Lista_igual: se({ equals: ["@join(body('Nomes_novos'),'|')", "@join(body('Nomes_atuais'),'|')"] }, { Nomes_atuais: ['Succeeded'] }, { actions: { Terminar_igual: terminar({}) } }),
+    Acrescentar: {
+      runAfter: { Lista_igual: ['Succeeded'] }, type: 'Foreach', foreach: "@body('Nomes_novos')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+      actions: { Acrescentar_linha: xl('AddRowV2', { item: { Recurso: "@{items('Acrescentar')}", Lote: "@{workflow()?['run']?['name']}" } }, {}) },
+    },
+    Apagar_antigas: {
+      runAfter: { Acrescentar: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_linhas')?['body/value']", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+      actions: { Apagar_linha: xl('DeleteItem', { idColumn: 'Lote', id: "@{items('Apagar_antigas')?['Lote']}" }, {}) },
+    },
+  },
+};
+
 // 6 · Criar ou atualizar o fluxo e ligá-lo ------------------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Pedido_Enviar', desc: 'DACEventReq · RF07 a RF10. O Cliente envia a ficha de pedido (cria o pedido) ou um anexo. Grava no SharePoint, regista no Dataverse e lê a ficha no /api/ler-ficha depois de responder.', refs: { ...ref('dv'), ...ref('sp') }, def: def(pedidoEnviar) },
   { nome: 'EvReq_Pedido_Preencher', desc: 'DACEventReq · RF07. O Cliente preenche na app os campos da ficha de pedido (cria o pedido, estado da leitura «Preenchido na app»).', refs: { ...ref('dv') }, def: def(pedidoPreencher) },
   { nome: 'EvReq_Pedido_Modelos', desc: 'DACEventReq · RF07. Devolve à app o endereço da biblioteca Modelos (ficha de pedido em branco), lido da variável de ambiente do site.', refs: { ...ref('dv') }, def: def(pedidoModelos) },
+  ...(comExcel ? [{ nome: 'EvReq_Modelos_Recursos', desc: 'DACEventReq · RF07. Quando um recurso muda, reescreve a lista de recursos (folha escondida Listas, tabela tblRecursos) da ficha Excel em branco da biblioteca Modelos.', refs: { ...ref('dv'), ...ref('sp'), ...ref('xl') }, def: def(modelosRecursos) }] : []),
 ];
 const ids = {};
 for (const f of FLUXOS) {
