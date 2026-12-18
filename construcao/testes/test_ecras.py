@@ -898,3 +898,43 @@ def test_fichas_word_odt_pdf_com_o_que_o_servico_le_e_07_igual_ao_repositorio():
     for e in ('docx', 'odt', 'pdf'):
         b64 = re.search(r"\['Ficha_pedido_GesEventos\.%s', '([A-Za-z0-9+/=]+)'" % e, js).group(1)
         assert base64.b64decode(b64) == open(mod(e), 'rb').read(), e
+
+
+def test_pedidos_dos_clientes_so_equipa_e_reserva_ligada_ao_pedido():
+    """C2: o ecrã da equipa só lê os pedidos com sessão de Funcionário ou Gestor, trata-os pelo EvReq_Pedido_Decidir (começar a
+    tratar e recusar, com motivo e dois toques), e «Criar reserva» passa o pedido ao ecrã Reservas, que depois de registar liga
+    o pedido à reserva (converter) e sai do modo «a partir do pedido» ao limpar o registo."""
+    t = _ecra('scrPedidosClientes')
+    assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
+    assert "=If(gblSessao.perfil in [\"Funcionário\", \"Gestor\"], Switch(" in t
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, Text(locPcl.\'Pedido do cliente\'), "analisar"' in t
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, Text(locPcl.\'Pedido do cliente\'), "recusar"' in t
+    assert 'locConfirmar <> "recusar"' in t and 'Len(Trim(txtPclMotivo.Text)) < 3' in t
+    assert 'Set(gblDoPedido, {pedido: Text(locPcl.\'Pedido do cliente\')' in t and 'Navigate(scrReservas' in t
+    assert 'galPclFicheiros' in t and 'galNovFicheiros' not in t and 'locEnv' not in t
+    r = _ecra('scrReservas')
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, gblDoPedido.pedido, "converter", r.id, "")' in r
+    assert 'If(drpResOrigem.Selected.Value = "Área do cliente", "app"' in r
+    assert r.count('Set(gblDoPedido, Blank())') >= 3  # limpar o registo (Nova e Cancelar), escolher uma reserva e depois de ligar
+    for padrao in ('Coalesce(gblDoPedido.cliente, "")', 'Coalesce(gblDoPedido.dia, Today())', 'Coalesce(gblDoPedido.inicio, "09:00")', 'Coalesce(gblDoPedido.fim, "18:00")'):
+        assert padrao in r, padrao
+
+
+def test_horas_do_pedido_caem_na_lista_das_reservas():
+    """A hora lida arredonda para a meia hora da lista (07:00 a 23:00): início para baixo, fim para cima."""
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    def simula(h, para_cima):
+        if not re.fullmatch(r'\d{2}:\d{2}', h):
+            return '18:00' if para_cima else '09:00'
+        m = int(h[:2]) * 60 + int(h[3:])
+        meia = (math.ceil(m / 30) if para_cima else math.floor(m / 30)) * 30
+        m = max(450 if para_cima else 420, min(1380 if para_cima else 1350, meia))
+        return f'{m // 60:02d}:{m % 60:02d}'
+    import math
+    assert [simula(h, False) for h in ('09:15', '06:00', '23:30', 'x')] == ['09:00', '07:00', '22:30', '09:00']
+    assert [simula(h, True) for h in ('17:10', '23:45', '07:00')] == ['17:30', '23:00', '07:30']
+    f = gerar.hora_para_lista('h', False, '09:00')
+    assert 'RoundDown' in f and 'Max(420, Min(1350' in f and '"09:00"' in f
+    f = gerar.hora_para_lista('h', True, '18:00')
+    assert 'RoundUp' in f and 'Max(450, Min(1380' in f and '"18:00"' in f

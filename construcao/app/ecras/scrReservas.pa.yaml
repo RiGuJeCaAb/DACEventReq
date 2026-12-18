@@ -120,6 +120,7 @@ Screens:
                                   {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
                                   {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
                                   {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
+                                  {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
                                   {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
                                   {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: false},
                                   {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: false},
@@ -127,7 +128,7 @@ Screens:
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
-                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None)))
+                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None)))
                         ShowScrollbar: =false
                         TabIndex: =0
                         TemplatePadding: =0
@@ -526,7 +527,7 @@ Screens:
                                                 HoverColor: =Color.White
                                                 HoverFill: =evVerdeEscuro
                                                 OnSelect: |-
-                                                  =UpdateContext({locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
+                                                  =UpdateContext({locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}); Set(gblDoPedido, Blank()); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerdeEscuro
                                                 RadiusBottomLeft: =10
@@ -662,7 +663,7 @@ Screens:
                                             ))
                                           LayoutMinHeight: =120
                                           OnSelect: |-
-                                            =UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Reset(txtResMotivo)
+                                            =UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Set(gblDoPedido, Blank()); Reset(txtResMotivo)
                                           TabIndex: =0
                                           TemplateFill: =If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, evVerdeFundo, Color.White)
                                           TemplatePadding: =0
@@ -1371,6 +1372,20 @@ Screens:
                                           Text: =If(!locNovo && !IsBlank(locRes) && gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar', "Validar confirma a reserva e avisa o cliente por e-mail. Rejeitar e cancelar também avisam, com o motivo. Os conflitos voltam a verificar-se ao validar.", "Só o Gestor valida e rejeita. O Funcionário cancela as reservas Por validar que registou. Cancelar avisa o cliente por e-mail, com o motivo.")
                                           VerticalAlign: =VerticalAlign.Top
                                           Visible: =!locNovo && !IsBlank(locRes)
+                                    - lblResDoPedido:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evAgua
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =40
+                                          Size: =evTamMeta
+                                          Text: |-
+                                            ="A partir do pedido " & gblDoPedido.numero & " de " & gblDoPedido.cliente & ". Confirma o dia, as horas e os recursos: o que a ficha não trazia ficou com os valores de sempre."
+                                          VerticalAlign: =VerticalAlign.Top
+                                          Visible: =locNovo && !IsBlank(gblDoPedido)
                                     - conResCampoCliente:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -1402,7 +1417,7 @@ Screens:
                                                 ChevronBackground: =evVerde
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
-                                                Default: =""
+                                                Default: =Coalesce(gblDoPedido.cliente, "")
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
@@ -1445,11 +1460,11 @@ Screens:
                                                 ChevronBackground: =evVerde
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
-                                                Default: ="Telefone"
+                                                Default: =If(IsBlank(gblDoPedido), "Telefone", "Área do cliente")
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
-                                                Items: =["Telefone", "E-mail", "Presencial"]
+                                                Items: =If(IsBlank(gblDoPedido), ["Telefone", "E-mail", "Presencial"], ["Área do cliente"])
                                                 LayoutMinWidth: =0
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerde
@@ -1485,7 +1500,7 @@ Screens:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
-                                                DefaultDate: =Today()
+                                                DefaultDate: =Coalesce(gblDoPedido.dia, Today())
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Format: =DateTimeFormat.ShortDate
                                                 Height: =48
@@ -1537,7 +1552,7 @@ Screens:
                                                       ChevronBackground: =evVerde
                                                       ChevronFill: =Color.White
                                                       Color: =evTexto
-                                                      Default: ="09:00"
+                                                      Default: =Coalesce(gblDoPedido.inicio, "09:00")
                                                       DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                       Height: =48
                                                       HoverFill: =evVerdeFundo
@@ -1579,7 +1594,7 @@ Screens:
                                                       ChevronBackground: =evVerde
                                                       ChevronFill: =Color.White
                                                       Color: =evTexto
-                                                      Default: ="18:00"
+                                                      Default: =Coalesce(gblDoPedido.fim, "18:00")
                                                       DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                       Height: =48
                                                       HoverFill: =evVerdeFundo
@@ -1849,7 +1864,7 @@ Screens:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
-                                                Default: =""
+                                                Default: =Coalesce(gblDoPedido.obs, "")
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =2
@@ -1906,14 +1921,19 @@ Screens:
                                                       IsEmpty(colResLinhas), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Junta pelo menos um recurso."}),
                                                       UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
-                                                          {r: IfError(EvReq_Reserva_Criar.Run(gblSessao.token, Text(drpResCliente.Selected.Cliente), Substitute(Lower(drpResOrigem.Selected.Value), "-", ""), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), JSON(ForAll(colResLinhas, {recurso: Text(recurso), quantidade: quantidade}), JSONFormat.Compact), Trim(txtResObs.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                          {r: IfError(EvReq_Reserva_Criar.Run(gblSessao.token, Text(drpResCliente.Selected.Cliente), If(drpResOrigem.Selected.Value = "Área do cliente", "app", Substitute(Lower(drpResOrigem.Selected.Value), "-", "")), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), JSON(ForAll(colResLinhas, {recurso: Text(recurso), quantidade: quantidade}), JSONFormat.Compact), Trim(txtResObs.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                           UpdateContext({locAOcupado: false});
                                                           If(
                                                               r.resultado = "ok",
                                                               IfError(Refresh(Reservas), false);
                                                               Clear(colResLinhas);
                                                               UpdateContext({locNovo: false, locFiltro: "Por validar", locRes: With({g: GUID(r.id)}, LookUp(Reservas, Reserva = g))});
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                              If(
+                                                                  IsBlank(gblDoPedido), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                  With({d: IfError(EvReq_Pedido_Decidir.Run(gblSessao.token, gblDoPedido.pedido, "converter", r.id, ""), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                                      Set(gblDoPedido, Blank());
+                                                                      If(d.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem & })" " & d.mensagem, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Mas o pedido não ficou ligado à reserva: " & d.mensagem})))
+                                                              ),
                                                               UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                           )
                                                       )
@@ -1946,7 +1966,7 @@ Screens:
                                                 HoverFill: =evSuperficie
                                                 LayoutMinWidth: =0
                                                 OnSelect: |-
-                                                  =UpdateContext({locNovo: false, locMsg: ""}); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
+                                                  =UpdateContext({locNovo: false, locMsg: ""}); Set(gblDoPedido, Blank()); Clear(colResLinhas); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo)
                                                 PressedColor: =evTexto
                                                 PressedFill: =evSuperficie
                                                 RadiusBottomLeft: =10
@@ -1970,7 +1990,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), Clear(colResLinhas))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), Clear(colResLinhas); If(!IsBlank(gblDoPedido), UpdateContext({locNovo: true, locRes: Blank(), locConfirmar: ""}); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo); With({x: LookUp(Recursos, Nome = gblDoPedido.recurso && 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível')}, If(!IsBlank(x), Collect(colResLinhas, {recurso: x.Recurso, nome: x.Nome, codigo: x.'Código', consumivel: x.Tipo = 'Tipo (Recursos)'.'Consumível', quantidade: 1, preco: If(x.Tipo = 'Tipo (Recursos)'.'Consumível', 0, Coalesce(x.'Preço por hora (€)', 0))})))))
             Start: =locGuarda
             Visible: =false
       - conReservasMensagem:
