@@ -830,4 +830,5 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
             for v in n:
                 andar(v, nome)
     for nome in os.listdir(ECRAS):
-        andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding='utf-8')), nome)
+        if nome.endswith(".pa.yaml"):
+            andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding="utf-8")), nome)
