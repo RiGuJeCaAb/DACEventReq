@@ -586,10 +586,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =44
+                                          Height: =48
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          PaddingBottom: =2
+                                          PaddingLeft: =2
                                           PaddingRight: =2
+                                          PaddingTop: =2
                                           Visible: =locModo = "ficha"
                                         Children:
                                           - btnNovModeloXlsx:
@@ -619,7 +622,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Excel"
-                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                                Width: =RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)
                                           - btnNovModeloDocx:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -647,7 +650,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Word"
-                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                                Width: =RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)
                                           - btnNovModeloOdt:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -675,7 +678,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="ODT"
-                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                                Width: =RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)
                                           - btnNovModeloPdf:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -703,7 +706,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="PDF"
-                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                                Width: =RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)
                                     - lblNovModelosNota:
                                         Control: Label@2.5.1
                                         Properties:

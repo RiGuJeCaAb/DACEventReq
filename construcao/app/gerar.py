@@ -1943,10 +1943,12 @@ def ecra_novo_pedido():
         etiqueta('lblNovSub', '="Descarrega a ficha em branco, preenche-a e junta-a em baixo. A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados na app."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ficha),
         rotulo('lblNovModelosRot', 'Ficha em branco', Visible='=' + ficha),
-        caixa('conNovModelos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + ficha}, [
+        # 2 px à volta: com a fila da altura do botão (44) o contorno arredondado ficava cortado nos cantos (visto a 18/12)
+        caixa('conNovModelos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=48', 'LayoutGap': '=8', 'PaddingBottom': '=2',
+                                'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2', 'Visible': '=' + ficha}, [
             botao(f'btnNovModelo{n}', f'="{t}"', descarregar(ext), 'secundario',
                   DisplayMode='=If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0',
-                  Width='=RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)')
+                  Width='=RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)')
             for n, t, ext in MODELOS
         ], 'Horizontal'),
         etiqueta('lblNovModelosNota', '=If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")',
