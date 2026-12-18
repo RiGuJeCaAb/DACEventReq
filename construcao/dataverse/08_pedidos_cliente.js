@@ -16,6 +16,8 @@
 //                        /Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>, regista no Dataverse, responde e só depois lê a ficha no
 //                        /api/ler-ficha (a leitura não conta para os 120 s da app).
 // O perfil e o cliente de quem envia vêm sempre da sessão no Dataverse, nunca da app.
+//   EvReq_Pedido_Decidir  (Funcionário e Gestor, C2) começa a tratar, converte em reserva ou recusa um pedido. Muda os ficheiros
+//                        para 02-EmValidacao, 03-Confirmados ou 09-Rejeitados e avisa o cliente por e-mail (Outlook, do 03).
 //   EvReq_Modelos_Recursos  (gatilho Dataverse, recurso criado, alterado ou apagado) reescreve a lista de recursos da ficha
 //                        Excel em branco da biblioteca Modelos. Precisa de uma ligação ao Excel Online (Business): sem ela o
 //                        script corre na mesma e diz como a criar.
