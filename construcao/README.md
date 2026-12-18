@@ -316,7 +316,8 @@ da variável **Site SharePoint** da prova de conceito, ou abre o SharePoint pelo
 AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» em tudo e não muda nada. Senão cria o site de comunicação
 «GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
 Cria também a biblioteca **Modelos** e grava nela as quatro fichas em branco (vão dentro do script, iguais às de
-`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório.
+`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. São feitas pelos geradores de
+`sharepoint/fichas/` (`gerar_ficha_xlsx.py` e `gerar_fichas_texto.py` para Word, ODT e PDF): se mudares uma ficha, volta a meter o Base64 no 07.
 No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
 `SITE_CAMINHO` no topo do script antes de o correr.
 

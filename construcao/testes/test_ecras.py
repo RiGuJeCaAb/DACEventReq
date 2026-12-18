@@ -870,3 +870,31 @@ def test_ficha_excel_lista_de_recursos_e_07_igual_ao_repositorio():
     js = open(os.path.join(pasta, '07_site_pedidos.js'), encoding='utf-8').read()
     b64 = re.search(r"\['Ficha_pedido_GesEventos\.xlsx', '([A-Za-z0-9+/=]+)'", js).group(1)
     assert base64.b64decode(b64) == open(xlsx, 'rb').read()
+
+
+def test_fichas_word_odt_pdf_com_o_que_o_servico_le_e_07_igual_ao_repositorio():
+    """Desenho novo (18/12) sem mexer no que o /api/ler-ficha lê: no Word e no ODT uma só tabela «Campo | Valor» com os
+    9 rótulos sozinhos na célula (no ODT a tabela chama-se «Pedido»), no PDF os mesmos campos de texto. O 07 grava estes ficheiros."""
+    import base64, zipfile
+    from pypdf import PdfReader
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint')
+    mod = lambda e: os.path.join(pasta, 'modelos', f'Ficha_pedido_GesEventos.{e}')
+    rotulos = ['Campo', 'Tipo de pedido', 'Recurso', 'Data', 'Início', 'Fim', 'Pessoas', 'Equipamento extra', 'Observações', 'Contacto']
+    limpa = lambda x: re.sub(r'<[^>]+>', '', x)
+    doc = zipfile.ZipFile(mod('docx')).read('word/document.xml').decode('utf-8')
+    assert len(re.findall(r'<w:tbl>', doc)) == 1
+    linhas = [[limpa(c) for c in re.findall(r'<w:tc>.*?</w:tc>', tr)] for tr in re.findall(r'<w:tr[ >].*?</w:tr>', doc)]
+    assert [l[0] for l in linhas] == rotulos and all(len(l) == 2 for l in linhas) and linhas[0][1] == 'Valor'
+    assert all(l[1] == '' for l in linhas[1:])
+    odt = zipfile.ZipFile(mod('odt')).read('content.xml').decode('utf-8')
+    assert len(re.findall(r'<table:table ', odt)) == 1 and 'table:name="Pedido"' in odt
+    linhas = [[limpa(c) for c in re.findall(r'<table:table-cell .*?</table:table-cell>', tr)] for tr in re.findall(r'<table:table-row[ >].*?</table:table-row>', odt)]
+    assert [l[0] for l in linhas] == rotulos and all(len(l) == 2 for l in linhas) and all(l[1] == '' for l in linhas[1:])
+    assert zipfile.ZipFile(mod('odt')).namelist()[0] == 'mimetype'
+    campos = PdfReader(mod('pdf')).get_fields()
+    assert list(campos) == ['tipo_pedido', 'recurso', 'data', 'hora_inicio', 'hora_fim', 'pessoas', 'equipamento_extra', 'observacoes', 'contacto']
+    assert all(c.get('/FT') == '/Tx' for c in campos.values())
+    js = open(os.path.join(pasta, '07_site_pedidos.js'), encoding='utf-8').read()
+    for e in ('docx', 'odt', 'pdf'):
+        b64 = re.search(r"\['Ficha_pedido_GesEventos\.%s', '([A-Za-z0-9+/=]+)'" % e, js).group(1)
+        assert base64.b64decode(b64) == open(mod(e), 'rb').read(), e
