@@ -16,6 +16,8 @@
 //                        /Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>, regista no Dataverse, responde e só depois lê a ficha no
 //                        /api/ler-ficha (a leitura não conta para os 120 s da app).
 // O perfil e o cliente de quem envia vêm sempre da sessão no Dataverse, nunca da app.
+//   EvReq_Pedido_Decidir  (Funcionário e Gestor, C2) começa a tratar, converte em reserva ou recusa um pedido. Muda os ficheiros
+//                        para 02-EmValidacao, 03-Confirmados ou 09-Rejeitados e avisa o cliente por e-mail (Outlook, do 03).
 //   EvReq_Modelos_Recursos  (gatilho Dataverse, recurso criado, alterado ou apagado) reescreve a lista de recursos da ficha
 //                        Excel em branco da biblioteca Modelos. Precisa de uma ligação ao Excel Online (Business): sem ela o
 //                        script corre na mesma e diz como a criar.
@@ -74,8 +76,12 @@ const nome = (n) => `${PFX}_${n}`; // nome de esquema
 
 // 1 · Referências de ligação: Dataverse (do 03) e SharePoint ---------------------------------------------------------------
 const refDe = async (logico) => (await get(`connectionreferences?$select=connectionreferenceid,connectionid,connectionreferencelogicalname&$filter=connectionreferencelogicalname eq '${logico}'`)).value[0];
-const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' }, xl: { nome: c('DACEventReqExcel'), api: 'shared_excelonlinebusiness' } };
+const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' }, xl: { nome: c('DACEventReqExcel'), api: 'shared_excelonlinebusiness' }, ol: { nome: c('DACEventReqOutlook'), api: 'shared_office365' } };
 if (!(await refDe(REFS.dv.nome))) throw new Error(`Falta a referência de ligação ${REFS.dv.nome}: corre primeiro o 03_fluxos.js.`);
+// Outlook (do 03), para o e-mail ao cliente quando a equipa converte ou recusa um pedido (C2). O nome exato vai para o fluxo.
+const refOl = await refDe(REFS.ol.nome);
+if (!refOl) throw new Error(`Falta a referência de ligação ${REFS.ol.nome}: corre primeiro o 03_fluxos.js.`);
+REFS.ol.nome = refOl.connectionreferencelogicalname || REFS.ol.nome;
 if (!(await refDe(REFS.sp.nome))) {
   // Reaproveita a ligação ao SharePoint de outra referência (por exemplo a que o designer criou na prova de conceito)
   const outra = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid&$filter=connectorid eq '/providers/Microsoft.PowerApps/apis/shared_sharepointonline'`)).value.find((r) => r.connectionid);
@@ -652,11 +658,153 @@ const modelosRecursos = {
 if (comExcel && !BIB.valor) avisos.push(`Falta o valor de «${BIB.mostraAtual}» (${BIB.schema}), por isso o fluxo EvReq_Modelos_Recursos ficou de fora. `
   + 'Copia o identificador b!… que o 07 mostra no fim para Soluções › DACEventReq › Variáveis de ambiente › Biblioteca Modelos (id) › Valor atual › + Novo valor, e corre o 08 outra vez.');
 
+// 5e · EvReq_Pedido_Decidir (Funcionário e Gestor): a equipa trata um pedido do cliente (C2) ----------------------------------
+// Entradas (texto): 0 Token, 1 PedidoId, 2 Acao (analisar, converter ou recusar), 3 ReservaId (só em converter: a reserva que o
+// EvReq_Reserva_Criar acabou de criar), 4 Motivo (só em recusar, vai no e-mail ao cliente).
+//   analisar  Recebido → Em análise. Os ficheiros passam para 02-EmValidacao.
+//   converter Recebido ou Em análise → Convertido em reserva, com a reserva ligada (do mesmo cliente). Ficheiros em 03-Confirmados.
+//   recusar   Recebido ou Em análise → Recusado, com o motivo. Ficheiros em 09-Rejeitados.
+// Converter e recusar avisam o cliente por e-mail. Os ficheiros mudam de pasta depois da resposta (não contam para os 120 s da
+// app): lê-se o conteúdo, grava-se na pasta nova (o conector cria as subpastas do cliente, do ano e do mês), atualiza-se o
+// registo e só depois se apaga o original. Se uma cópia falhar, o original fica onde estava e o registo não muda.
+const RES = await conjunto('Reserva');
+const D_ACAO = `toLower(${LIMPA(2)})`;
+const D_PID = LIMPA(1);
+const D_RID = LIMPA(3);
+const D_MOTIVO = corta(LIMPA(4), 2000);
+const PD = "first(outputs('Ler_pedido_d')?['body/value'])";
+const PD_NUM = `${PD}?['${c('numero')}']`;
+const PD_EST = `${PD}?['${c('estadopedido')}']`;
+const RV_D = "first(outputs('Ler_reserva_d')?['body/value'])";
+const CLI_D = "outputs('Ler_cliente_d')?['body']";
+const EMAIL_C = `trim(coalesce(${CLI_D}?['${c('email')}'],''))`;
+const DESTINO = "variables('destino')";
+const html = (e) => `replace(replace(replace(string(${e}),'&','&amp;'),'<','&lt;'),'>','&gt;')`;
+// Pasta nova do ficheiro: a mesma subpasta do cliente, do ano e do mês, debaixo da pasta de estado nova. O início fica sempre
+// dentro do texto (as duas partes de um if podem ser avaliadas), e sem subpasta reconhecida fica só a pasta de estado.
+const FI = (k) => `items('Mover')?['${c(k)}']`;
+const DIR_I = `substring(${FI('caminho')},0,max(0,lastIndexOf(${FI('caminho')},'/')))`;
+const MARCA_I = `concat('/',${FI('pasta')},'/')`;
+const INICIO_I = `min(length(${DIR_I}),max(0,add(indexOf(${DIR_I},${MARCA_I}),add(length(${FI('pasta')}),1))))`;
+const RESTO_I = `if(less(indexOf(${DIR_I},${MARCA_I}),0),'',substring(${DIR_I},${INICIO_I},sub(length(${DIR_I}),${INICIO_I})))`;
+const PASTA_NOVA = `concat('/Pedidos/',${DESTINO},${RESTO_I})`;
+const COPIA = "outputs('Gravar_copia')?['body']";
+const sp = (op, parameters, runAfter, extra = {}) => ({ runAfter, type: 'OpenApiConnection', inputs: { host: host('sp', op), parameters: { dataset: `@${P_SITE}`, ...parameters }, authentication: AUTH }, ...extra });
+const pedidoDecidir = {
+  gatilho: gatilhoTexto([['Token', 'Testemunho de sessão'], ['PedidoId', 'GUID do pedido do cliente'], ['Acao', 'analisar, converter ou recusar'],
+    ['ReservaId', 'GUID da reserva criada (só em converter; vazio nos outros)'], ['Motivo', 'Motivo da recusa (só em recusar; vazio nos outros)']]),
+  acoes: {
+    ...comVariaveis({
+      Iniciar_destino: variavel('destino', 'string', `@{if(equals(${D_ACAO},'analisar'),'02-EmValidacao',if(equals(${D_ACAO},'converter'),'03-Confirmados','09-Rejeitados'))}`),
+      Iniciar_reserva_num: variavel('reservanum', 'string', ''),
+    }, {
+      ...validarSessao(0),
+      So_equipa: se({ not: { contains: [`@${lista([PERFIL.funcionario, PERFIL.gestor].map(String))}`, `@{${QUEM}?['${c('perfil')}']}`] } }, { Quem_inativo: ['Succeeded'] },
+        recusar('Só o Funcionário e o Gestor tratam os pedidos dos clientes.', 'so_equipa')),
+      Validar: {
+        runAfter: { So_equipa: ['Succeeded'] }, type: 'Switch',
+        expression: `@if(not(contains(createArray('analisar','converter','recusar'),${D_ACAO})),'acao',if(empty(${D_PID}),'pedido',`
+          + `if(and(equals(${D_ACAO},'recusar'),less(length(${LIMPA(4)}),3)),'motivo',if(and(equals(${D_ACAO},'converter'),empty(${D_RID})),'reserva','ok'))))`,
+        cases: {
+          acao: { case: 'acao', ...recusar('Ação inválida: começar a tratar, converter em reserva ou recusar.', 'acao') },
+          pedido: { case: 'pedido', ...recusar('Escolhe o pedido a tratar.', 'pedido') },
+          motivo: { case: 'motivo', ...recusar('Escreve o motivo da recusa (vai no e-mail ao cliente).', 'motivo') },
+          reserva: { case: 'reserva', ...recusar('Falta a reserva criada a partir do pedido.', 'reserva') },
+        },
+        default: { actions: {} },
+      },
+      Ler_pedido_d: dv('ListRecords', { entityName: PED, $top: 1, $select: `${c('pedidoclienteid')},${c('numero')},${c('estadopedido')},_${c('cliente')}_value`,
+        $filter: `${c('pedidoclienteid')} eq @{${D_PID}}` }, { Validar: ['Succeeded'] }),
+      Sem_pedido: se({ equals: ["@length(outputs('Ler_pedido_d')?['body/value'])", 0] }, { Ler_pedido_d: ['Succeeded'] }, recusar('Este pedido já não existe.', 'sem_pedido')),
+      // Começar a tratar só a partir de Recebido; converter e recusar a partir de Recebido ou Em análise. Se outra pessoa já o
+      // tratou entretanto, recusa (a app relê a lista).
+      Estado_errado: se({ not: { equals: [`@or(and(equals(${D_ACAO},'analisar'),equals(${PD_EST},${ESTADO_PEDIDO.recebido})),and(not(equals(${D_ACAO},'analisar')),or(equals(${PD_EST},${ESTADO_PEDIDO.recebido}),equals(${PD_EST},${ESTADO_PEDIDO.emanalise}))))`, true] } },
+        { Sem_pedido: ['Succeeded'] }, recusar('Este pedido já foi tratado (talvez por outra pessoa). Carrega em Atualizar para veres o estado atual.', 'estado')),
+      // A reserva tem de existir e ser do mesmo cliente do pedido
+      E_converter: se({ equals: [`@${D_ACAO}`, 'converter'] }, { Estado_errado: ['Succeeded'] }, {
+        actions: {
+          Ler_reserva_d: dv('ListRecords', { entityName: RES, $top: 1, $select: `${c('reservaid')},${c('numero')},_${c('cliente')}_value`, $filter: `${c('reservaid')} eq @{${D_RID}}` }),
+          Reserva_alheia: se({ or: [
+            { equals: ["@length(outputs('Ler_reserva_d')?['body/value'])", 0] },
+            { not: { equals: [`@toLower(string(coalesce(${RV_D}?['_${c('cliente')}_value'],'')))`, `@toLower(string(${PD}?['_${c('cliente')}_value']))`] } },
+          ] }, { Ler_reserva_d: ['Succeeded'] }, recusar('A reserva não existe ou é de outro cliente.', 'reserva_alheia')),
+          Numero_reserva: definir('reservanum', `@{${RV_D}?['${c('numero')}']}`, { Reserva_alheia: ['Succeeded'] }),
+        },
+      }),
+      Ler_cliente_d: dv('GetItem', { entityName: CLI, recordId: `@${PD}?['_${c('cliente')}_value']`, $select: `${c('clienteid')},${c('nome')},${c('email')}` }, { E_converter: ['Succeeded'] }),
+      Aplicar: {
+        runAfter: { Ler_cliente_d: ['Succeeded'] }, type: 'Switch', expression: `@${D_ACAO}`,
+        cases: {
+          Analisar_pedido: { case: 'analisar', actions: { Gravar_analisar: atualizar(PED, `@${PD}?['${c('pedidoclienteid')}']`, { [c('estadopedido')]: ESTADO_PEDIDO.emanalise }) } },
+          Converter_pedido: { case: 'converter', actions: { Gravar_converter: atualizar(PED, `@${PD}?['${c('pedidoclienteid')}']`, { [c('estadopedido')]: ESTADO_PEDIDO.convertido, [`${PFX}_Reserva@odata.bind`]: `/${RES}(@{${D_RID}})` }) } },
+          Recusar_pedido: { case: 'recusar', actions: { Gravar_recusar: atualizar(PED, `@${PD}?['${c('pedidoclienteid')}']`, { [c('estadopedido')]: ESTADO_PEDIDO.recusado, [c('motivorecusa')]: `@{${D_MOTIVO}}` }) } },
+        },
+        default: { actions: {} },
+      },
+      Responder_ok_d: responder({
+        resultado: 'ok', id: `@{${PD}?['${c('pedidoclienteid')}']}`,
+        mensagem: `Pedido @{${PD_NUM}} @{if(equals(${D_ACAO},'analisar'),'em análise.',if(equals(${D_ACAO},'converter'),concat('ligado à reserva ',variables('reservanum'),'.'),'recusado.'))}`
+          + `@{if(equals(${D_ACAO},'analisar'),'',if(empty(${EMAIL_C}),' O cliente não tem e-mail: avisa-o por telefone.',' Segue um e-mail para o cliente.'))}`,
+      }, { Aplicar: ['Succeeded'] }),
+      ...depoisDaResposta('decidido', { Responder_ok_d: ['Succeeded'] }, {
+        Atividade_decidido: atividade(`Pedido: @{${D_ACAO}}`, 'Pedido do cliente', `@{${PD_NUM}}`,
+          `Cliente @{${CLI_D}?['${c('nome')}']}.@{if(empty(variables('reservanum')),'',concat(' Reserva ',variables('reservanum'),'.'))}@{if(empty(${D_MOTIVO}),'',concat(' Motivo: ',${D_MOTIVO}))}`, QUEM_ID, {}),
+        Listar_ficheiros_d: dv('ListRecords', { entityName: FIC, $select: `${c('ficheiropedidoid')},${c('nome')},${c('caminho')},${c('idsharepoint')},${c('pasta')}`,
+          $filter: `_${c('pedido')}_value eq @{${PD}?['${c('pedidoclienteid')}']}` }, { Atividade_decidido: ['Succeeded', 'Failed'] }),
+        Mover: {
+          runAfter: { Listar_ficheiros_d: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Listar_ficheiros_d')?['body/value']", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+          actions: {
+            Mudar_pasta: se({ and: [
+              { not: { equals: [`@${FI('pasta')}`, `@${DESTINO}`] } },
+              { equals: [`@empty(coalesce(${FI('idsharepoint')},''))`, false] },
+              { equals: [`@empty(coalesce(${FI('caminho')},''))`, false] },
+            ] }, {}, {
+              actions: {
+                Ler_conteudo: sp('GetFileContent', { id: `@${FI('idsharepoint')}`, inferContentType: false }, {}, { runtimeConfiguration: SEGURO }),
+                Gravar_copia: sp('CreateFile', { folderPath: `@{${PASTA_NOVA}}`, name: `@{${FI('nome')}}`, body: "@body('Ler_conteudo')" }, { Ler_conteudo: ['Succeeded'] },
+                  { runtimeConfiguration: { contentTransfer: { transferMode: 'Chunked' }, ...SEGURO_ENTRADAS } }),
+                Gravar_pasta: atualizar(FIC, `@${FI('ficheiropedidoid')}`, {
+                  [c('pasta')]: `@{${DESTINO}}`, [c('caminho')]: `@{${corta(`string(coalesce(${COPIA}?['Path'],''))`, 1000)}}`,
+                  [c('idsharepoint')]: `@{${corta(`string(coalesce(${COPIA}?['Id'],''))`, 1000)}}`, [c('itemid')]: `@${COPIA}?['ItemId']`,
+                }, { Gravar_copia: ['Succeeded'] }),
+                // Se o registo não mudar, apaga-se a cópia e o original fica (o registo continua a apontar para ele)
+                Apagar_original: sp('DeleteFile', { id: `@${FI('idsharepoint')}` }, { Gravar_pasta: ['Succeeded'] }),
+                Apagar_copia: sp('DeleteFile', { id: `@${COPIA}?['Id']` }, { Gravar_pasta: ['Failed', 'TimedOut'] }),
+              },
+            }),
+          },
+        },
+        Atividade_mover_falhou: atividade('Pedido: ficheiros por mover', 'Pedido do cliente', `@{${PD_NUM}}`,
+          `Não foi possível pôr todos os ficheiros em @{${DESTINO}}. Vê a execução do fluxo EvReq_Pedido_Decidir.`, QUEM_ID, { Mover: ['Failed', 'TimedOut'] }),
+        // RF11: e-mail ao cliente quando o pedido dá uma reserva ou é recusado, se o cliente tiver e-mail
+        Avisar_cliente_d: se({ and: [{ not: { equals: [`@${D_ACAO}`, 'analisar'] } }, { equals: [`@empty(${EMAIL_C})`, false] }] },
+          { Mover: ['Succeeded', 'Failed', 'TimedOut', 'Skipped'], Atividade_mover_falhou: ['Succeeded', 'Failed', 'Skipped'] }, {
+            actions: {
+              Email_cliente_d: {
+                runAfter: {}, type: 'OpenApiConnection',
+                inputs: { host: host('ol', 'SendEmailV2'), authentication: AUTH, parameters: {
+                  'emailMessage/To': `@{${EMAIL_C}}`, 'emailMessage/Importance': 'Normal',
+                  'emailMessage/Subject': `DACEventReq: pedido @{${PD_NUM}} @{if(equals(${D_ACAO},'converter'),'com reserva','recusado')}`,
+                  'emailMessage/Body': `<p>Olá, @{${html(`${CLI_D}?['${c('nome')}']`)}}.</p>`
+                    + `@{if(equals(${D_ACAO},'converter'),concat('<p>O teu pedido <b>',${PD_NUM},'</b> deu origem à reserva <b>',variables('reservanum'),'</b>. A GesEventos vai confirmá-la e recebes outro e-mail quando estiver confirmada.</p>'),`
+                    + `concat('<p>O teu pedido <b>',${PD_NUM},'</b> foi <b>recusado</b> pela GesEventos.</p><p>Motivo: ',${html(D_MOTIVO)},'</p>'))}`
+                    + '<p>Podes acompanhar os teus pedidos na app DACEventReq. Para qualquer dúvida, responde a este e-mail ou contacta a GesEventos.</p>',
+                } },
+              },
+            },
+          }),
+      }),
+    }),
+    ...erroTecnico('Não foi possível tratar o pedido. Carrega em Atualizar e tenta de novo.'),
+  },
+};
+
 // 6 · Criar ou atualizar o fluxo e ligá-lo ------------------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Pedido_Enviar', desc: 'DACEventReq · RF07 a RF10. O Cliente envia a ficha de pedido (cria o pedido) ou um anexo. Grava no SharePoint, regista no Dataverse e lê a ficha no /api/ler-ficha depois de responder.', refs: { ...ref('dv'), ...ref('sp') }, def: def(pedidoEnviar) },
   { nome: 'EvReq_Pedido_Preencher', desc: 'DACEventReq · RF07. O Cliente preenche na app os campos da ficha de pedido (cria o pedido, estado da leitura «Preenchido na app»).', refs: { ...ref('dv') }, def: def(pedidoPreencher) },
   { nome: 'EvReq_Pedido_Modelos', desc: 'DACEventReq · RF07. Devolve à app o endereço da biblioteca Modelos (ficha de pedido em branco), lido da variável de ambiente do site.', refs: { ...ref('dv') }, def: def(pedidoModelos) },
+  { nome: 'EvReq_Pedido_Decidir', desc: 'DACEventReq · RF09 a RF11. A equipa trata um pedido do cliente: começa a tratar, liga-o à reserva criada ou recusa-o. Muda os ficheiros de pasta no SharePoint e avisa o cliente por e-mail.', refs: { ...ref('dv'), ...ref('sp'), ...ref('ol') }, def: def(pedidoDecidir) },
   ...(comExcel && BIB.valor ? [{ nome: 'EvReq_Modelos_Recursos', desc: 'DACEventReq · RF07. Quando um recurso muda, reescreve a lista de recursos (folha escondida Listas, tabela tblRecursos) da ficha Excel em branco da biblioteca Modelos.', refs: { ...ref('dv'), ...ref('sp'), ...ref('xl') }, def: defBib(modelosRecursos) }] : []),
 ];
 const ids = {};

@@ -21,7 +21,7 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
 
-## Estado (16/12/2026)
+## Estado (18/12/2026)
 
 | Parte | Estado |
 |---|---|
@@ -30,7 +30,8 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega B: reservas, validação e rejeição com e-mail ao cliente, cancelamento com motivo e e-mail, os meus pedidos | Feito e testado (B-T01 a B-T10) |
 | Interface responsiva (computador, tablet, telemóvel de pé e deitado) | Feito, validado no Studio e num telemóvel |
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
-| Novo pedido do Cliente com ficheiros (SharePoint, leitura da ficha) | Em construção |
+| Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
+| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito, por testar (C2-T01 a C2-T11) |
 | Saídas e devoluções, alertas, estatísticas | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
