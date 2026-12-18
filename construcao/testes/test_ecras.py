@@ -841,3 +841,9 @@ def test_horas_nao_se_comparam_como_texto():
         if nome.endswith('.pa.yaml'):
             t = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
             assert not re.search(r'(Inicio|Fim)\.Selected\.Value\s*[<>]', t), nome
+
+
+def test_entrar_abre_limpo():
+    """Pedido de 18/12: depois de Sair, o Entrar não mostra o e-mail anterior."""
+    e = yaml.safe_load(open(os.path.join(ECRAS, 'scrEntrar.pa.yaml'), encoding='utf-8'))['Screens']['scrEntrar']['Properties']['OnVisible']
+    assert 'Reset(txtEntrarEmail)' in e and 'Reset(txtEntrarPassword)' in e and 'locVerEntrarPassword: false' in e

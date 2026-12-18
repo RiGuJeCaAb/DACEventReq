@@ -427,7 +427,10 @@ def ecra_entrar():
     # O aviso de bloqueio e a linha das tentativas só existem às vezes: somam-se aqui quando estão visíveis (o ecra_publico
     # junta depois o que a linha das tentativas crescer além dos 22 de referência)
     ecra = ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)'
-                        ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)')
+                        ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)',
+                        # Pedido do Ricardo (18/12): ao sair da app, ou ao voltar de outro ecrã, o Entrar aparece limpo. As falhas e o
+                        # bloqueio continuam guardados por e-mail (locFalhasEmail): ao escrever o mesmo e-mail o aviso volta.
+                        ao_abrir=AO_ABRIR_PUBLICO + '; Reset(txtEntrarEmail); Reset(txtEntrarPassword); UpdateContext({locVerEntrarPassword: false})')
     # Temporizador do relógio: corre de segundo a segundo enquanto há bloqueio e para sozinho quando ele acaba
     ecra['Screens']['scrEntrar']['Children'].append(ctl('tmrEntrarBloqueio', 'Timer@2.1.1', {
         'AutoStart': '=false', 'Duration': '=1000', 'OnTimerEnd': '=UpdateContext({locAgora: Now()})', 'Repeat': '=true',
