@@ -1042,7 +1042,8 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =40
                                           Size: =evTamMeta
-                                          Text: ="Para um pedido novo, carrega em Enviar pedido e junta a ficha preenchida. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."
+                                          Text: |-
+                                            ="Para um pedido novo, carrega em Enviar pedido: junta a ficha preenchida ou preenche os campos na app. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."
                                           VerticalAlign: =VerticalAlign.Top
       - tmrPedidosSessao:
           Control: Timer@2.1.1

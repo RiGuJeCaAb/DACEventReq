@@ -133,7 +133,8 @@ const escolha = (n, mostra, opcoes, def, o = {}) => ({
   OptionSet: { '@odata.type': 'Microsoft.Dynamics.CRM.OptionSetMetadata', IsGlobal: false, OptionSetType: 'Picklist', Options: opcoes.map((t, i) => ({ Value: OPC + i, Label: lbl(t) })) },
 });
 const ESTADOS_PEDIDO = ['Recebido', 'Em análise', 'Convertido em reserva', 'Recusado'];
-const ESTADOS_LEITURA = ['Por ler', 'Lida', 'Incompleta', 'Sem leitura', 'Erro de leitura'];
+// «Preenchido na app»: o Cliente escreveu os dados no formulário da app em vez de carregar a ficha (pedido de 18/12)
+const ESTADOS_LEITURA = ['Por ler', 'Lida', 'Incompleta', 'Sem leitura', 'Erro de leitura', 'Preenchido na app'];
 const PAPEIS = ['Ficha de pedido', 'Anexo'];
 const TABELAS = [
   {
@@ -142,7 +143,7 @@ const TABELAS = [
     primaria: textoCol('Numero', 'Número', 20, { autonumero: 'P-{SEQNUM:4}', desc: 'Número sequencial atribuído pelo Dataverse (P-0001)' }),
     colunas: [
       escolha('EstadoPedido', 'Estado do pedido', ESTADOS_PEDIDO, 0, { obrig: true, desc: 'Recebido: à espera da equipa. Em análise: a equipa está a tratar. Convertido em reserva: há reserva. Recusado: vê o motivo.' }),
-      escolha('EstadoLeitura', 'Estado da leitura', ESTADOS_LEITURA, 0, { obrig: true, desc: 'Leitura automática da ficha pelo serviço /api/ler-ficha. Sem leitura: tipo de ficheiro que só a equipa lê (fotos, DOC, RTF…).' }),
+      escolha('EstadoLeitura', 'Estado da leitura', ESTADOS_LEITURA, 0, { obrig: true, desc: 'Leitura automática da ficha pelo serviço /api/ler-ficha. Sem leitura: tipo de ficheiro que só a equipa lê (fotos, DOC, RTF…). Preenchido na app: o cliente escreveu os dados no formulário da app.' }),
       textoCol('TipoPedidoLido', 'Tipo de pedido (lido)', 100),
       textoCol('RecursoLido', 'Recurso (lido)', 200),
       textoCol('DataLida', 'Dia (lido)', 20, { desc: 'Como veio da ficha, em AAAA-MM-DD' }),
@@ -186,7 +187,18 @@ for (const t of TABELAS) {
     log.push((r.jaExiste ? 'tabela já existia (por publicar) ' : 'tabela criada ') + c(t.n));
   } else log.push('tabela existe ' + c(t.n));
   for (const col of t.colunas) {
-    if (await existe(`${defTabela(t)}/Attributes(LogicalName='${col.SchemaName.toLowerCase()}')`)) continue;
+    if (await existe(`${defTabela(t)}/Attributes(LogicalName='${col.SchemaName.toLowerCase()}')`)) {
+      // Escolha que já existia de uma execução anterior: acrescenta as opções novas (os valores das antigas não mudam)
+      if (col.OptionSet) {
+        const at = await ler(`${defTabela(t)}/Attributes(LogicalName='${col.SchemaName.toLowerCase()}')/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet($select=Options)`);
+        const tem = new Set((at?.OptionSet?.Options || []).map((o) => o.Value));
+        for (const o of col.OptionSet.Options.filter((x) => !tem.has(x.Value))) {
+          await chamar('POST', 'InsertOptionValue', { EntityLogicalName: c(t.n), AttributeLogicalName: col.SchemaName.toLowerCase(), Value: o.Value, Label: o.Label, SolutionUniqueName: SOLUCAO });
+          log.push(`  opção nova em ${col.SchemaName.toLowerCase()}: ${o.Label.LocalizedLabels[0].Label}`);
+        }
+      }
+      continue;
+    }
     const r = await chamar('POST', `${defTabela(t)}/Attributes`, col);
     log.push((r.jaExiste ? '  coluna já existia (por publicar) ' : '  coluna ') + col.SchemaName.toLowerCase());
   }
@@ -233,7 +245,7 @@ const FIC = await conjunto('FicheiroPedido');
 const PERFIL = { cliente: OPC, funcionario: OPC + 1, gestor: OPC + 2 };
 const CONTA = { ativa: OPC + 1 };
 const ESTADO_PEDIDO = { recebido: OPC, emanalise: OPC + 1, convertido: OPC + 2, recusado: OPC + 3 };
-const LEITURA = { porler: OPC, lida: OPC + 1, incompleta: OPC + 2, semleitura: OPC + 3, erro: OPC + 4 };
+const LEITURA = { porler: OPC, lida: OPC + 1, incompleta: OPC + 2, semleitura: OPC + 3, erro: OPC + 4, app: OPC + 5 };
 const PAPEL = { ficha: OPC, anexo: OPC + 1 };
 
 // 4 · Peças das definições (as mesmas do 04) ----------------------------------------------------------------------------------
@@ -258,6 +270,12 @@ const gatilhoComFicheiro = (titulo, desc, campos) => ({
       file: { title: titulo, type: 'object', description: desc, 'x-ms-dynamically-added': true, 'x-ms-content-hint': 'FILE', properties: { name: { type: 'string' }, contentBytes: { type: 'string', format: 'byte' } } },
       ...Object.fromEntries(campos.map(([t, d], i) => [i ? 'text_' + i : 'text', texto(t, d)])),
     }, required: ['file', ...campos.map((_, i) => (i ? 'text_' + i : 'text'))] } },
+  },
+});
+const gatilhoTexto = (campos) => ({
+  manual: {
+    type: 'Request', kind: 'PowerAppV2', runtimeConfiguration: { secureData: { properties: ['outputs'] } },
+    inputs: { schema: { type: 'object', properties: Object.fromEntries(campos.map(([t, d], i) => [i ? 'text_' + i : 'text', texto(t, d)])), required: campos.map((_, i) => (i ? 'text_' + i : 'text')) } },
   },
 });
 const ENTRADA = (i) => `triggerBody()?['${i ? 'text_' + i : 'text'}']`;
@@ -473,9 +491,88 @@ const pedidoEnviar = {
   },
 };
 
+// 5b · EvReq_Pedido_Preencher (só Cliente): o mesmo pedido, com os campos da ficha escritos no formulário da app ----------------
+// Entradas (texto): 0 Token, 1 TipoPedido, 2 Recurso, 3 Data (AAAA-MM-DD), 4 HoraInicio (hh:mm), 5 HoraFim, 6 Pessoas, 7 Equipamento,
+// 8 Observacoes, 9 Contacto. Os obrigatórios são os mesmos da ficha. Os dados vão para as mesmas colunas (…Lido) e o estado da
+// leitura fica «Preenchido na app», para a equipa e as estatísticas tratarem os dois caminhos da mesma maneira. Os anexos
+// juntam-se depois com o EvReq_Pedido_Enviar (papel anexo), como num pedido com ficha.
+const CAMPOS_FORM = [['tipo_pedido', 1, 100], ['recurso', 2, 200], ['data', 3, 20], ['hora_inicio', 4, 10], ['hora_fim', 5, 10], ['pessoas', 6, 10],
+  ['equipamento_extra', 7, 2000], ['observacoes', 8, 4000], ['contacto', 9, 200]];
+const F = (k) => corta(LIMPA(CAMPOS_FORM.find((x) => x[0] === k)[1]), CAMPOS_FORM.find((x) => x[0] === k)[2]);
+const HORA = (i) => `and(equals(length(${LIMPA(i)}),5),equals(substring(concat(${LIMPA(i)},'xxxxx'),2,1),':'),isInt(substring(concat(${LIMPA(i)},'xxxxx'),0,2)),isInt(substring(concat(${LIMPA(i)},'xxxxx'),3,2)))`;
+const DATA_OK = `and(equals(length(${LIMPA(3)}),10),isInt(replace(${LIMPA(3)},'-','')),equals(substring(concat(${LIMPA(3)},'xxxxxxxxxx'),4,1),'-'),equals(substring(concat(${LIMPA(3)},'xxxxxxxxxx'),7,1),'-'))`;
+const pedidoPreencher = {
+  gatilho: gatilhoTexto([['Token', 'Testemunho de sessão'], ['TipoPedido', 'Tipo de pedido'], ['Recurso', 'Nome do recurso'], ['Data', 'Dia, AAAA-MM-DD'],
+    ['HoraInicio', 'Hora de início, hh:mm'], ['HoraFim', 'Hora de fim, hh:mm'], ['Pessoas', 'Número de pessoas (pode ir vazio)'], ['Equipamento', 'Equipamento extra (pode ir vazio)'],
+    ['Observacoes', 'Observações (pode ir vazio)'], ['Contacto', 'Contacto (pode ir vazio)']]),
+  acoes: {
+    ...comVariaveis({ Iniciar_agora_p: variavel('agora', 'string', '@{utcNow()}') }, {
+      ...validarSessao(0),
+      So_cliente: se({ or: [
+        { not: { equals: [`@${QUEM}?['${c('perfil')}']`, PERFIL.cliente] } },
+        { equals: [`@empty(coalesce(${CLIENTE_ID},''))`, true] },
+      ] }, { Quem_inativo: ['Succeeded'] }, recusar('Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.', 'so_cliente')),
+      // A app já valida tudo isto: aqui repete-se porque o fluxo pode ser chamado sem a app
+      Validar: {
+        runAfter: { So_cliente: ['Succeeded'] }, type: 'Switch',
+        expression: `@if(or(empty(${LIMPA(1)}),empty(${LIMPA(2)}),empty(${LIMPA(3)}),empty(${LIMPA(4)}),empty(${LIMPA(5)})),'falta',if(not(${DATA_OK}),'data',`
+          + `if(less(${LIMPA(3)},convertFromUtc(${AGORA},'GMT Standard Time','yyyy-MM-dd')),'passado',if(or(not(${HORA(4)}),not(${HORA(5)})),'hora',`
+          + `if(lessOrEquals(${LIMPA(5)},${LIMPA(4)}),'ordem',if(and(not(empty(${LIMPA(6)})),not(isInt(if(empty(${LIMPA(6)}),'0',${LIMPA(6)})))),'pessoas','ok'))))))`,
+        cases: {
+          falta: { case: 'falta', ...recusar('Preenche o tipo de pedido, o recurso, o dia e as horas de início e de fim.', 'falta') },
+          data: { case: 'data', ...recusar('O dia não é válido.', 'data') },
+          passado: { case: 'passado', ...recusar('O dia do pedido já passou.', 'passado') },
+          hora: { case: 'hora', ...recusar('As horas têm de estar no formato hh:mm.', 'hora') },
+          ordem: { case: 'ordem', ...recusar('A hora de fim tem de ser depois da hora de início.', 'ordem') },
+          pessoas: { case: 'pessoas', ...recusar('O número de pessoas tem de ser um número inteiro.', 'pessoas') },
+        },
+        default: { actions: {} },
+      },
+      Ler_cliente: dv('GetItem', { entityName: CLI, recordId: `@${CLIENTE_ID}`, $select: `${c('clienteid')},${c('nome')}` }, { Validar: ['Succeeded'] }),
+      // O mesmo formato que a resposta do /api/ler-ficha (campos), com a origem, para a auditoria e as estatísticas
+      Leitura_app: { runAfter: { Ler_cliente: ['Succeeded'] }, type: 'Compose', inputs: { origem: 'app', lido: true, campos: Object.fromEntries(CAMPOS_FORM.map(([k]) => [k, `@{${F(k)}}`])) } },
+      Criar_pedido_app: criar(PED, {
+        [`${PFX}_Cliente@odata.bind`]: `/${CLI}(@{${CLIENTE_ID}})`,
+        [`${PFX}_EnviadoPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})`,
+        [c('estadopedido')]: ESTADO_PEDIDO.recebido, [c('estadoleitura')]: LEITURA.app,
+        [c('tipopedidolido')]: `@{${F('tipo_pedido')}}`, [c('recursolido')]: `@{${F('recurso')}}`, [c('datalida')]: `@{${F('data')}}`,
+        [c('horainiciolida')]: `@{${F('hora_inicio')}}`, [c('horafimlida')]: `@{${F('hora_fim')}}`,
+        [c('pessoaslidas')]: `@if(empty(${LIMPA(6)}),null,int(if(isInt(${LIMPA(6)}),${LIMPA(6)},'0')))`,
+        [c('equipamentolido')]: `@{${F('equipamento_extra')}}`, [c('observacoeslidas')]: `@{${F('observacoes')}}`, [c('contactolido')]: `@{${F('contacto')}}`,
+        [c('leiturajson')]: `@{${corta("string(outputs('Leitura_app'))", 20000)}}`,
+      }, { Leitura_app: ['Succeeded'] }),
+      Responder_ok_app: responder({
+        resultado: 'ok', id: `@{outputs('Criar_pedido_app')?['body/${c('pedidoclienteid')}']}`,
+        mensagem: `Pedido @{outputs('Criar_pedido_app')?['body/${c('numero')}']} enviado. A GesEventos vai confirmar o pedido.`,
+      }, { Criar_pedido_app: ['Succeeded'] }),
+      ...depoisDaResposta('preenchido', { Responder_ok_app: ['Succeeded'] }, {
+        Atividade_preenchido: atividade('Pedido preenchido na app', 'Pedido do cliente', `@{outputs('Criar_pedido_app')?['body/${c('numero')}']}`,
+          `Cliente @{${CLIENTE_R}?['${c('nome')}']}. @{${F('recurso')}}, @{${F('data')}} @{${F('hora_inicio')}}-@{${F('hora_fim')}}.`, QUEM_ID, {}),
+      }),
+    }),
+    ...erroTecnico('Não foi possível enviar o pedido. Tenta de novo dentro de momentos. Se o erro continuar, avisa a GesEventos.'),
+  },
+};
+
+// 5c · EvReq_Pedido_Modelos: endereço da biblioteca Modelos (ficha em branco), lido da variável de ambiente do site ------------
+// Assim o endereço do SharePoint nunca fica escrito na app (nem no repositório público).
+const pedidoModelos = {
+  gatilho: gatilhoTexto([['Token', 'Testemunho de sessão']]),
+  acoes: {
+    ...comVariaveis({ Iniciar_agora_m: variavel('agora', 'string', '@{utcNow()}') }, {
+      ...validarSessao(0),
+      Configurado_m: se({ equals: [`@empty(trim(coalesce(${P_SITE},'')))`, true] }, { Quem_inativo: ['Succeeded'] }, recusar('As fichas em branco ainda não estão configuradas. Avisa a GesEventos.', 'configuracao_m')),
+      Responder_modelos: responder({ resultado: 'ok', mensagem: '', id: `@{concat(trim(${P_SITE}),'/${'Modelos'}')}` }, { Configurado_m: ['Succeeded'] }),
+    }),
+    ...erroTecnico('Não foi possível obter as fichas em branco. Tenta de novo dentro de momentos.'),
+  },
+};
+
 // 6 · Criar ou atualizar o fluxo e ligá-lo ------------------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Pedido_Enviar', desc: 'DACEventReq · RF07 a RF10. O Cliente envia a ficha de pedido (cria o pedido) ou um anexo. Grava no SharePoint, regista no Dataverse e lê a ficha no /api/ler-ficha depois de responder.', refs: { ...ref('dv'), ...ref('sp') }, def: def(pedidoEnviar) },
+  { nome: 'EvReq_Pedido_Preencher', desc: 'DACEventReq · RF07. O Cliente preenche na app os campos da ficha de pedido (cria o pedido, estado da leitura «Preenchido na app»).', refs: { ...ref('dv') }, def: def(pedidoPreencher) },
+  { nome: 'EvReq_Pedido_Modelos', desc: 'DACEventReq · RF07. Devolve à app o endereço da biblioteca Modelos (ficha de pedido em branco), lido da variável de ambiente do site.', refs: { ...ref('dv') }, def: def(pedidoModelos) },
 ];
 const ids = {};
 for (const f of FLUXOS) {

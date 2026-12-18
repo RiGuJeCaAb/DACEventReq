@@ -254,6 +254,8 @@ ERRO = 'UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: %s})'
 OK = 'UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: %s})'
 FALHA_FLUXO = '{resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""}'
 # Os fluxos dos recursos, clientes e reservas respondem só resultado, mensagem e id
+# O EvReq_Sessao_Entrar responde também falha (credenciais, bloqueado ou vazio) e bloqueadoate (fim do bloqueio, UTC)
+FALHA_ENTRAR = FALHA_FLUXO[:-1] + ', falha: "", bloqueadoate: ""}'
 FALHA_ID = '{resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""}'
 AO_ABRIR_PUBLICO = 'UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, "")'
 
@@ -261,6 +263,44 @@ AO_ABRIR_PUBLICO = 'UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgT
 def contador_password(nome, caixa_txt):
     return etiqueta(nome, f'=If(Len({caixa_txt}.Text) < evMinPassword, If(evMinPassword - Len({caixa_txt}.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len({caixa_txt}.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len({caixa_txt}.Text) > evMaxPassword, "Passa " & (Len({caixa_txt}.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))',
                     cor=f'=If(Len({caixa_txt}.Text) >= evMinPassword && Len({caixa_txt}.Text) <= evMaxPassword, evVerdeEscuro, evTextoSuave)', auto=True, Height='=40', Size='=evTamMeta')
+
+
+def ver_var(caixa_txt):
+    return 'locVer' + caixa_txt[3:]
+
+
+def campo_senha(nome, rotulo_acessivel, dica, sugestao=False, **o):
+    """Campo de palavra-passe com o botão do olho ao lado: mostra ou esconde o que se escreveu (locVer<Campo>).
+    Com sugestao=True o valor inicial é locSugestao, que o botão «Sugerir» preenche (ver sugerir())."""
+    v = ver_var(nome)
+    visivel = o.pop('Visible', None)
+    extra = {'Default': '=locSugestao'} if sugestao else {}
+    campo = entrada(nome, rotulo_acessivel, dica, senha=True, FillPortions='=1', Mode=f'=If({v}, TextMode.SingleLine, TextMode.Password)', **extra, **o)
+    olho = ctl(f'ico{nome[3:]}Ver', 'Classic/Icon@2.5.0', {
+        'AccessibleLabel': f'=If({v}, "Esconder a palavra-passe", "Mostrar a palavra-passe")', 'Color': '=evTextoSuave', 'Height': '=44',
+        'HoverColor': '=evVerde', 'Icon': f'=If({v}, Icon.Hide, Icon.View)', 'OnSelect': f'=UpdateContext({{{v}: !{v}}})',
+        'PaddingBottom': '=10', 'PaddingLeft': '=10', 'PaddingRight': '=10', 'PaddingTop': '=10', 'TabIndex': '=0', 'Width': '=44'})
+    props = {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=4'}
+    if visivel:
+        props['Visible'] = visivel
+    return caixa(f'con{nome[3:]}Campo', props, [campo, olho], 'Horizontal')
+
+
+# Sugestão de palavra-passe no formato xxxxx-xxxxx-xxxxx (17 carateres, acima do mínimo de 15): letras minúsculas e algarismos
+# sem os que se confundem (i, l, o, 0, 1). 31^15, cerca de 2^74 combinações. Rand() do Power Fx não é criptográfico: serve
+# de sugestão, a palavra-passe é sempre escolhida e confirmada pela pessoa. Fica só em memória, em locSugestao, e é limpa
+# antes de qualquer Reset dos campos e ao abrir o ecrã.
+SUGESTAO = ('With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, '
+            'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-"))')
+LIMPAR_SUGESTAO = 'UpdateContext({locSugestao: ""})'
+
+
+def sugerir(nome, campos, **o):
+    """Botão de ligação que gera a sugestão, a põe nos campos e os mostra (para a pessoa a ver e guardar)."""
+    mostrar = ', '.join(f'{ver_var(c)}: true' for c in campos)
+    resets = '; '.join(f'Reset({c})' for c in campos)
+    acao = f'=UpdateContext({{locSugestao: {SUGESTAO}, {mostrar}}}); {resets}; ' + OK % '"Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."'
+    return botao(nome, '="Sugerir uma palavra-passe"', acao, 'ligacao', AlignInContainer='=AlignInContainer.Stretch', **o)
 
 
 def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
@@ -314,32 +354,68 @@ def titulo_cartao(s, titulo, sub):
 # ---------------------------------------------------------------------------------------------------------------------
 # scrEntrar
 def ecra_entrar():
+    # Tentativas e bloqueio (RNF02). O servidor conta e bloqueia de verdade (5 falhas, 5 minutos). A app conta do seu lado as
+    # falhas seguidas do mesmo e-mail escrito, porque o servidor responde igual a e-mail inexistente e a palavra-passe errada:
+    # assim a contagem não revela se a conta existe. À 5.ª falha local, sem bloqueio do servidor (e-mail sem conta, ou falhas
+    # antigas já perdoadas), a app bloqueia na mesma 5 minutos, para o comportamento ser igual. Quando o servidor diz até quando
+    # está bloqueada, vale a hora dele.
+    q = chr(34)
+    email = 'Lower(Trim(txtEntrarEmail.Text))'
     entrar = (
         'If(\n'
         '    IsBlank(Trim(txtEntrarEmail.Text)) || IsBlank(txtEntrarPassword.Text),\n'
-        f'    {ERRO % (chr(34) + "Escreve o e-mail e a palavra-passe." + chr(34))},\n'
+        f'    {ERRO % (q + "Escreve o e-mail e a palavra-passe." + q)},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
-        f'        {{r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {FALHA_FLUXO})}},\n'
+        f'        {{r: IfError(EvReq_Sessao_Entrar.Run({email}, txtEntrarPassword.Text), {FALHA_ENTRAR}),\n'
+        f'         n: If({email} = locFalhasEmail, locFalhas, 0) + 1}},\n'
         '        Reset(txtEntrarPassword);\n'
-        '        UpdateContext({locAOcupado: false});\n'
+        '        UpdateContext({locAOcupado: false, locVerEntrarPassword: false});\n'
         '        If(\n'
         '            r.resultado = "ok",\n'
+        '            UpdateContext({locFalhas: 0, locFalhasEmail: "", locBloqAte: Blank()});\n'
         '            Set(gblSessao, {token: r.token, nome: r.nome, perfil: r.perfil, utilizadorid: r.utilizadorid, clienteid: r.clienteid, expira: DateTimeValue(r.expira)});\n'
         '            Navigate(scrPainel, ScreenTransition.Fade),\n'
+        '            r.falha = "bloqueado",\n'
+        f'            UpdateContext({{locFalhas: 0, locFalhasEmail: {email}, locBloqAte: DateTimeValue(r.bloqueadoate), locAgora: Now()}});\n'
+        f'            {ERRO % "r.mensagem"},\n'
+        '            r.falha = "credenciais" && n >= 5,\n'
+        f'            UpdateContext({{locFalhas: 0, locFalhasEmail: {email}, locBloqAte: DateAdd(Now(), 5, TimeUnit.Minutes), locAgora: Now()}});\n'
+        f'            {ERRO % (q + "Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 5 minutos." + q)},\n'
+        '            r.falha = "credenciais",\n'
+        f'            UpdateContext({{locFalhas: n, locFalhasEmail: {email}}});\n'
+        f'            {ERRO % "r.mensagem"},\n'
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
         '    )\n'
         ')'
     )
     s = 'Entrar'
+    bloqueado = f'!IsBlank(locBloqAte) && locAgora < locBloqAte && {email} = locFalhasEmail'
+    segundos = 'Max(0, DateDiff(locAgora, locBloqAte, TimeUnit.Seconds))'
     filhos = titulo_cartao(s, 'Entrar', 'Usa o e-mail e a palavra-passe da tua conta da app.') + [
         rotulo('lblEntrarEmailRot', 'E-mail'),
         entrada('txtEntrarEmail', 'E-mail', 'nome@exemplo.pt'),
         rotulo('lblEntrarPasswordRot', 'Palavra-passe'),
-        entrada('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe', senha=True),
+        campo_senha('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe'),
+        etiqueta('lblEntrarTentativas', f'="Tentativa falhada " & locFalhas & " de 5. À quinta, a conta fica bloqueada 5 minutos."', auto=True, cor='=evFogoTexto',
+                 FontWeight='=FontWeight.Semibold', Height='=22', Size='=evTamMeta', Visible=f'=locFalhas > 0 && {email} = locFalhasEmail && !({bloqueado})'),
+        # Aviso de bloqueio com a data e hora do desbloqueio e o relógio a descer (o temporizador acerta locAgora a cada segundo)
+        caixa('conEntrarBloqueio', {
+            'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evFogoBorda', 'BorderThickness': '=1', 'Fill': '=evFogoFundo', 'FillPortions': '=0',
+            'Height': '=12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12', 'LayoutGap': '=4', 'PaddingBottom': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=12',
+            **raios(RAIO_CAMPO), 'Visible': f'={bloqueado}',
+        }, [
+            etiqueta('lblEntrarBloqTitulo', '="Conta bloqueada por 5 tentativas falhadas"', cor='=evFogoTexto', FontWeight='=FontWeight.Bold', Height='=24', Size='=evTamCorpo'),
+            etiqueta('lblEntrarBloqAte', '="Podes tentar de novo a partir de " & Text(locBloqAte, "dd/mm/yyyy") & " às " & Text(locBloqAte, "hh:mm:ss") & "."', auto=True,
+                     cor='=evFogoTexto', Height='=22', Size='=evTamMeta'),
+            etiqueta('lblEntrarBloqRelogio', f'=With({{t: {segundos}}}, Text(RoundDown(t / 60, 0), "00") & ":" & Text(Mod(t, 60), "00"))',
+                     AccessibleLabel=f'=With({{t: {segundos}}}, "Faltam " & RoundDown(t / 60, 0) & " minutos e " & Mod(t, 60) & " segundos para o desbloqueio")',
+                     cor='=evFogo', FontWeight='=FontWeight.Bold', Height='=40', Size='=26'),
+        ]),
         botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=Min(290, Parent.Width - 64)', Align='=Align.Right'),
-        botao('btnEntrar', '=If(locAOcupado, "A verificar…", "Entrar")', '=' + entrar, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
+        botao('btnEntrar', '=If(locAOcupado, "A verificar…", ' + f'{bloqueado}, "Bloqueada", "Entrar")', '=' + entrar, AlignInContainer='=AlignInContainer.Stretch',
+              DisplayMode=f'=If(locAOcupado || ({bloqueado}), DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
         linha_sep('conEntrarSep'),
         # no telemóvel a frase e a ligação ficam uma por cima da outra
         caixa('conEntrarConta', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 220 + 4 + 120, 2 * 44, 44)', 'LayoutAlignItems': '=LayoutAlignItems.Center',
@@ -348,7 +424,15 @@ def ecra_entrar():
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
         ], 'Horizontal'),
     ]
-    return ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)')
+    # O aviso de bloqueio e a linha das tentativas só existem às vezes: somam-se aqui quando estão visíveis (o ecra_publico
+    # junta depois o que a linha das tentativas crescer além dos 22 de referência)
+    ecra = ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)'
+                        ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)')
+    # Temporizador do relógio: corre de segundo a segundo enquanto há bloqueio e para sozinho quando ele acaba
+    ecra['Screens']['scrEntrar']['Children'].append(ctl('tmrEntrarBloqueio', 'Timer@2.1.1', {
+        'AutoStart': '=false', 'Duration': '=1000', 'OnTimerEnd': '=UpdateContext({locAgora: Now()})', 'Repeat': '=true',
+        'Start': '=!IsBlank(locBloqAte) && locAgora < locBloqAte', 'Visible': '=false'}))
+    return ecra
 
 
 # scrCriarConta
@@ -364,7 +448,7 @@ def ecra_criar():
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Conta_Criar.Run(Trim(txtCriarNome.Text), Lower(Trim(txtCriarEmail.Text)), {perfil}, txtCriarPassword.Text), {FALHA_FLUXO})}},\n'
-        '        Reset(txtCriarPassword); Reset(txtCriarConfirmar);\n'
+        '        UpdateContext({locSugestao: ""}); Reset(txtCriarPassword); Reset(txtCriarConfirmar);\n'
         '        UpdateContext({locAOcupado: false});\n'
         '        If(\n'
         '            r.resultado = "ok",\n'
@@ -385,15 +469,16 @@ def ecra_criar():
         etiqueta('lblCriarPerfilAjuda', '=If(drpCriarPerfil.Selected.Value = "Funcionário", "Funcionário: regista reservas, saídas e devoluções. O Gestor confirma o perfil.", "Cliente: faz pedidos e acompanha o estado dos seus. O Gestor associa-te ao teu cliente.")',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
         rotulo('lblCriarPasswordRot', 'Palavra-passe'),
-        entrada('txtCriarPassword', 'Palavra-passe', 'Pelo menos 15 carateres', senha=True),
+        campo_senha('txtCriarPassword', 'Palavra-passe', 'Pelo menos 15 carateres', sugestao=True),
         contador_password('lblCriarContador', 'txtCriarPassword'),
+        sugerir('btnCriarSugerir', ['txtCriarPassword', 'txtCriarConfirmar']),
         rotulo('lblCriarConfirmarRot', 'Repetir a palavra-passe'),
-        entrada('txtCriarConfirmar', 'Repetir a palavra-passe', 'A mesma palavra-passe', senha=True),
+        campo_senha('txtCriarConfirmar', 'Repetir a palavra-passe', 'A mesma palavra-passe', sugestao=True),
         botao('btnCriarPedir', '=If(locAOcupado, "A enviar…", "Pedir conta")', '=' + pedir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
         botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
     ]
-    altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 48 + 44 + 16 * 12
-    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
+    altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 44 + 48 + 44 + 17 * 12
+    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
 
 
 # scrRecuperar (dois passos: pedir o código, definir a palavra-passe nova)
@@ -417,7 +502,7 @@ def ecra_recuperar():
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {FALHA_FLUXO})}},\n'
-        '        Reset(txtRecNova); Reset(txtRecConfirmar);\n'
+        '        UpdateContext({locSugestao: ""}); Reset(txtRecNova); Reset(txtRecConfirmar);\n'
         '        UpdateContext({locAOcupado: false});\n'
         '        If(\n'
         '            r.resultado = "ok",\n'
@@ -439,18 +524,19 @@ def ecra_recuperar():
         etiqueta('lblRecCodigoRot', '="Código"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
         entrada('txtRecCodigo', 'Código de 6 algarismos', '000000', Visible=p2, Format='=TextFormat.Number'),
         etiqueta('lblRecNovaRot', '="Palavra-passe nova"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
-        entrada('txtRecNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', senha=True, Visible=p2),
+        campo_senha('txtRecNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', sugestao=True, Visible=p2),
         {**contador_password('lblRecContador', 'txtRecNova')},
+        sugerir('btnRecSugerir', ['txtRecNova', 'txtRecConfirmar'], Visible=p2),
         etiqueta('lblRecConfirmarRot', '="Repetir a palavra-passe nova"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
-        entrada('txtRecConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', senha=True, Visible=p2),
+        campo_senha('txtRecConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', sugestao=True, Visible=p2),
         botao('btnRecDefinir', '=If(locAOcupado, "A gravar…", "Definir palavra-passe")', '=' + definir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', Visible=p2),
         botao('btnRecOutro', '="Pedir outro código"', '=UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch', Visible=p2),
         botao('btnRecVoltar', '="Voltar a entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
     ]
     # o contador só aparece no passo 2
     filhos[9]['lblRecContador']['Properties']['Visible'] = p2
-    altura = '=64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12'
-    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
+    altura = '=64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12'
+    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -874,7 +960,7 @@ def ecra_conta():
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
         f'        {{r: IfError(EvReq_Conta_MudarPassword.Run(gblSessao.token, txtContaAtual.Text, txtContaNova.Text), {FALHA_FLUXO})}},\n'
-        '        Reset(txtContaAtual); Reset(txtContaNova); Reset(txtContaConfirmar);\n'
+        '        UpdateContext({locSugestao: "", locVerContaAtual: false}); Reset(txtContaAtual); Reset(txtContaNova); Reset(txtContaConfirmar);\n'
         '        UpdateContext({locAOcupado: false});\n'
         '        If(\n'
         f'            r.resultado = "ok", {OK % "r.mensagem"},\n'
@@ -919,16 +1005,17 @@ def ecra_conta():
         par('Sessao', 'Sessão até', '=Text(gblSessao.expira, "dd/mm/yyyy hh:mm")'),
         etiqueta('lblContaDadosNota', '="O nome, o e-mail e o perfil são mudados pelo Gestor. Se algum estiver errado, fala com ele."', auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamMeta'),
     ])
-    senha = cartao('conContaSenha', {**lado, 'Height': '=520 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40', 'LayoutGap': '=8'}, [
+    senha = cartao('conContaSenha', {**lado, 'Height': '=520 + 44 + 8 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40', 'LayoutGap': '=8'}, [
         etiqueta('lblContaSenhaTitulo', '="Mudar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         etiqueta('lblContaSenhaSub', '="Precisas da atual. As outras sessões abertas com esta conta terminam e recebes um e-mail a confirmar."', auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamMeta'),
         rotulo('lblContaAtualRot', 'Palavra-passe atual'),
-        entrada('txtContaAtual', 'Palavra-passe atual', 'A que usas para entrar', senha=True),
+        campo_senha('txtContaAtual', 'Palavra-passe atual', 'A que usas para entrar'),
         rotulo('lblContaNovaRot', 'Palavra-passe nova'),
-        entrada('txtContaNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', senha=True),
+        campo_senha('txtContaNova', 'Palavra-passe nova', 'Pelo menos 15 carateres', sugestao=True),
         contador_password('lblContaContador', 'txtContaNova'),
+        sugerir('btnContaSugerir', ['txtContaNova', 'txtContaConfirmar']),
         rotulo('lblContaConfirmarRot', 'Repetir a palavra-passe nova'),
-        entrada('txtContaConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', senha=True),
+        campo_senha('txtContaConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', sugestao=True),
         botao('btnContaMudar', '=If(locAOcupado, "A gravar…", "Mudar a palavra-passe")', '=' + mudar, AlignInContainer='=AlignInContainer.Stretch',
               DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
     ])
@@ -1048,7 +1135,8 @@ def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
     a_l, a_d = alturas
     paineis = caixa(f'con{p}Paineis', {
         'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=16', 'LayoutWrap': '=true', 'PaddingRight': '=2',
-        'Height': f'=If({empilha}, {a_l} + 16 + {a_d}, {baixo}, {max(a_l, a_d)}, {nome}.Height - 32)',
+        # a altura de um painel pode ser uma fórmula (o formulário do Novo pedido muda de altura com o modo)
+        'Height': f'=If({empilha}, {a_l} + 16 + {a_d}, {baixo}, {max(a_l, a_d) if isinstance(a_l, int) and isinstance(a_d, int) else f"Max({a_l}, {a_d})"}, {nome}.Height - 32)',
     }, [lista_painel, detalhe], 'Horizontal')
     return caixa(nome, {
         'FillPortions': '=1', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
@@ -1711,7 +1799,7 @@ def ecra_pedidos():
         etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + detalhe_reserva(p, 'locPed', ver, False) + [
-        etiqueta('lblPedNota', '="Para um pedido novo, carrega em Enviar pedido e junta a ficha preenchida. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."',
+        etiqueta('lblPedNota', '="Para um pedido novo, carrega em Enviar pedido: junta a ficha preenchida ou preenche os campos na app. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrPedidos', lista_painel, detalhe)
@@ -1794,17 +1882,82 @@ def ecra_novo_pedido():
         f'{ERRO % (chr(34) + "Estes anexos não seguiram: " + chr(34) + " & " + FALHAS)})\n'
         ')'
     )
-    formulario = painel_branco('conNovEnviar', {'altura': 820, 'LayoutGap': '=12', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    # Dois caminhos para o mesmo pedido: carregar a ficha preenchida (a ficha em branco descarrega-se aqui, da biblioteca Modelos do
+    # SharePoint) ou preencher os mesmos campos aqui na app. Os anexos servem aos dois.
+    E = "'Estado do recurso (Recursos)'"
+    ficha = 'locModo = "ficha"'
+    na_app = 'locModo = "app"'
+    modo = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+    q = chr(34)
+    MODELOS = [('Xlsx', 'Excel', 'xlsx'), ('Docx', 'Word', 'docx'), ('Odt', 'ODT', 'odt'), ('Pdf', 'PDF', 'pdf')]
+    descarregar = lambda ext: f'=Launch(locModelos & "/Ficha_pedido_GesEventos.{ext}?download=1")'
+    horas_campo = lambda n, rot, d, padrao: caixa(f'conNovCampo{n}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=4', 'LayoutMinWidth': '=0'}, [
+        rotulo(f'lblNov{n}Rot', rot), lista(d, rot, HORAS, padrao, DisplayMode=modo)])
+    limpar_app = 'Reset(drpNovTipo); Reset(drpNovRecurso); Reset(dpkNovData); Reset(drpNovInicio); Reset(drpNovFim); Reset(txtNovPessoas); Reset(txtNovEquip); Reset(txtNovObs); Reset(txtNovContacto)'
+    preencher = (
+        f'    IsBlank(drpNovRecurso.Selected.Nome), {ERRO % (q + "Escolhe a sala ou o equipamento." + q)},\n'
+        f'    IsBlank(dpkNovData.SelectedDate) || dpkNovData.SelectedDate < Today(), {ERRO % (q + "Escolhe um dia, de hoje em diante." + q)},\n'
+        f'    drpNovFim.Selected.Value <= drpNovInicio.Selected.Value, {ERRO % (q + "A hora de fim tem de ser depois da hora de início." + q)},\n'
+        f'    !IsBlank(txtNovPessoas.Text) && !IsMatch(Trim(txtNovPessoas.Text), "\\d{{1,5}}"), {ERRO % (q + "O número de pessoas tem de ser um número inteiro." + q)},\n'
+        f'    anxNovAnexos.IsUploading, {m_espera},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        '        {r: IfError(EvReq_Pedido_Preencher.Run(gblSessao.token, drpNovTipo.Selected.Value, drpNovRecurso.Selected.Nome, Text(dpkNovData.SelectedDate, "yyyy-mm-dd"),\n'
+        '                drpNovInicio.Selected.Value, drpNovFim.Selected.Value, Trim(txtNovPessoas.Text), Trim(txtNovEquip.Text), Trim(txtNovObs.Text), Trim(txtNovContacto.Text)),\n'
+        f'            {FALHA_ID})}},\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        f'            {enviar_anexos("anxNovAnexos", "r.id")};\n'
+        f'            UpdateContext({{locAOcupado: false}}); Reset(anxNovAnexos); {limpar_app};\n'
+        f'            {reler}; {escolher};\n'
+        f'            If(IsEmpty(colNovFalhas), {OK % "r.mensagem"}, '
+        f'{ERRO % ("r.mensagem & " + q + " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " + q + " & " + FALHAS)}),\n'
+        f'            UpdateContext({{locAOcupado: false}}); {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+    )
+    enviar_tudo = enviar.replace(f'    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n', f'    {na_app},\n    If(\n' + '\n'.join('    ' + l if l else l for l in preencher.split('\n')) + f'    ),\n    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n')
+    formulario = painel_branco('conNovEnviar', {'altura': 'If(locModo = "app", 1280, 940)', 'LayoutGap': '=12', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblNovTitulo', '="Enviar um pedido"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-        etiqueta('lblNovSub', '="Junta a ficha de pedido preenchida e, se precisares, até 4 anexos (plantas, fotografias, listas). A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados."',
-                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
-        rotulo('lblNovFichaRot', 'Ficha de pedido (obrigatória)'),
-        anexos('anxNovFicha', 'Ficha de pedido preenchida', 1, 150),
+        caixa('conNovModos', {'FillPortions': '=0', 'Height': '=40', 'LayoutGap': '=8'}, [
+            separador('btnNovModoFicha', 'Carregar a ficha', 'locModo', 'ficha', 150),
+            separador('btnNovModoApp', 'Preencher aqui', 'locModo', 'app', 140),
+        ], 'Horizontal'),
+        # Carregar a ficha
+        etiqueta('lblNovSub', '="Descarrega a ficha em branco, preenche-a e junta-a em baixo. A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados na app."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ficha),
+        rotulo('lblNovModelosRot', 'Ficha em branco', Visible='=' + ficha),
+        caixa('conNovModelos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + ficha}, [
+            botao(f'btnNovModelo{n}', f'="{t}"', descarregar(ext), 'secundario', AccessibleLabel=f'="Descarregar a ficha em branco em {t}"',
+                  DisplayMode='=If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0',
+                  Width='=RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)')
+            for n, t, ext in MODELOS
+        ], 'Horizontal'),
+        etiqueta('lblNovModelosNota', '=If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")',
+                 auto=True, cor='=evTextoSuave', Height='=22', Size='=evTamMeta', Visible='=' + ficha),
+        rotulo('lblNovFichaRot', 'Ficha de pedido preenchida (obrigatória)', Visible='=' + ficha),
+        anexos('anxNovFicha', 'Ficha de pedido preenchida', 1, 150, Visible='=' + ficha),
+        # Preencher aqui: os mesmos campos da ficha
+        etiqueta('lblNovAppSub', '="Os mesmos campos da ficha. Os assinalados com * são obrigatórios. A GesEventos confirma o pedido e cria a reserva."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + na_app),
+        campo(p, 'Tipo', 'Tipo de pedido *', lista('drpNovTipo', 'Tipo de pedido', '=["Reserva de sala", "Requisição de equipamento", "Sala e equipamento"]', '="Reserva de sala"', DisplayMode=modo), base=na_app),
+        campo(p, 'Recurso', 'Sala ou equipamento *', lista('drpNovRecurso', 'Sala ou equipamento', f"=Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome)", '=""',
+                                                          **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=na_app),
+        campo(p, 'Data', 'Dia *', ctl('dpkNovData', 'Classic/DatePicker@2.6.0', dict(sorted({
+            'AccessibleLabel': '="Dia do pedido"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
+            'DisplayMode': modo, 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}.items()))), base=na_app),
+        caixa('conNovHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + na_app}, [
+            horas_campo('Inicio', 'Início *', 'drpNovInicio', '="09:00"'), horas_campo('Fim', 'Fim *', 'drpNovFim', '="18:00"')], 'Horizontal'),
+        campo(p, 'Pessoas', 'Pessoas', entrada('txtNovPessoas', 'Número de pessoas', 'Opcional', Format='=TextFormat.Number', MaxLength='=5', DisplayMode=modo), base=na_app),
+        campo(p, 'Equip', 'Equipamento extra', entrada('txtNovEquip', 'Equipamento extra', 'Opcional', Mode='=TextMode.MultiLine', Height='=72', MaxLength='=2000', DisplayMode=modo), base=na_app, altura='72'),
+        campo(p, 'Obs', 'Observações', entrada('txtNovObs', 'Observações do pedido', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo), base=na_app, altura='96'),
+        campo(p, 'Contacto', 'Contacto', entrada('txtNovContacto', 'Contacto para este pedido', 'Telefone ou e-mail', MaxLength='=200', DisplayMode=modo), base=na_app),
+        # Comum aos dois
         rotulo('lblNovAnexosRot', 'Anexos (opcional, até 4)'),
         anexos('anxNovAnexos', 'Anexos do pedido', 4, 240),
         etiqueta('lblNovRegras', f'="Até {MAX_MB} MB por ficheiro. Aceitam-se PDF, imagens (JPG, PNG, GIF, TIFF, HEIC, WEBP, JXL), Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, MSG e EML. A ficha lê-se sozinha em Excel, Word, PDF, OpenDocument, TXT, CSV, MSG e EML."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
-        botao('btnNovEnviar', '=If(locAOcupado, "A enviar…", "Enviar pedido")', enviar, AlignInContainer='=AlignInContainer.Stretch',
+        botao('btnNovEnviar', '=If(locAOcupado, "A enviar…", "Enviar pedido")', enviar_tudo, AlignInContainer='=AlignInContainer.Stretch',
               DisplayMode='=If(locAOcupado || anxNovFicha.IsUploading || anxNovAnexos.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0'),
         etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece à direita como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
@@ -1859,7 +2012,7 @@ def ecra_novo_pedido():
         galeria,
         linha_sep('conNovSepDet'),
         etiqueta('lblNovDetTitulo', "=If(IsBlank(locEnv), \"Escolhe um pedido para ver o que a GesEventos leu da ficha\", \"Pedido \" & locEnv.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta('lblNovDetSub', "=If(IsBlank(locEnv), \"\", \"Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro.\")",
+        etiqueta('lblNovDetSub', "=If(IsBlank(locEnv), \"\", \"Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro. Preenchido na app: escreveste os dados aqui.\")",
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=' + ver),
     ] + [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares] + [
         etiqueta('lblNovFicheirosTitulo', '="Ficheiros"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver, VerticalAlign='=VerticalAlign.Middle'),
@@ -1870,8 +2023,10 @@ def ecra_novo_pedido():
               DisplayMode='=If(locAOcupado || anxNovJuntar.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Visible='=' + pode_juntar),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrNovoPedido', formulario, lista_painel)
-    return ecra_sessao('scrNovoPedido', 'Enviar pedido', conteudo, 'locEnv: Blank()', voltar='scrPedidos',
-                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos')
+    # O endereço da ficha em branco vem do fluxo (variável de ambiente do site), depois de a guarda confirmar a sessão
+    modelos = 'With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), ' + FALHA_ID + ')}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")}))'
+    return ecra_sessao('scrNovoPedido', 'Enviar pedido', conteudo, 'locEnv: Blank(), locModo: "ficha"', voltar='scrPedidos',
+                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos', depois=modelos)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

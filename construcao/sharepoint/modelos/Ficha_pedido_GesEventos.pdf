@@ -1,0 +1,89 @@
+%PDF-1.7
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R] /NeedAppearances true /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 3 0 R >> >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 891 >>
+stream
+BT /F1 16 Tf 56 790 Td (Ficha de pedido GesEventos) Tj ET
+BT /F1 9 Tf 56 772 Td (Preenche as caixas e guarda o PDF sem palavra-passe. A app DACEventReq lê os dados desta ficha.) Tj ET
+BT /F1 11 Tf 56 736 Td (Tipo de pedido) Tj ET
+0.55 0.59 0.62 RG 200 730 340 22 re S
+BT /F1 11 Tf 56 696 Td (Recurso) Tj ET
+0.55 0.59 0.62 RG 200 690 340 22 re S
+BT /F1 11 Tf 56 656 Td (Data) Tj ET
+0.55 0.59 0.62 RG 200 650 340 22 re S
+BT /F1 11 Tf 56 616 Td (Início) Tj ET
+0.55 0.59 0.62 RG 200 610 340 22 re S
+BT /F1 11 Tf 56 576 Td (Fim) Tj ET
+0.55 0.59 0.62 RG 200 570 340 22 re S
+BT /F1 11 Tf 56 536 Td (Pessoas) Tj ET
+0.55 0.59 0.62 RG 200 530 340 22 re S
+BT /F1 11 Tf 56 496 Td (Equipamento extra) Tj ET
+0.55 0.59 0.62 RG 200 490 340 22 re S
+BT /F1 11 Tf 56 456 Td (Observações) Tj ET
+0.55 0.59 0.62 RG 200 450 340 22 re S
+BT /F1 11 Tf 56 416 Td (Contacto) Tj ET
+0.55 0.59 0.62 RG 200 410 340 22 re S
+
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R /Annots [6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R] >>
+endobj
+6 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (tipo_pedido) /TU <FEFF005400690070006F002000640065002000700065006400690064006F> /Rect [200 730 540 752] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (recurso) /TU <FEFF005200650063007500720073006F> /Rect [200 690 540 712] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (data) /TU <FEFF0044006100740061> /Rect [200 650 540 672] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (hora_inicio) /TU <FEFF0049006E00ED00630069006F> /Rect [200 610 540 632] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (hora_fim) /TU <FEFF00460069006D> /Rect [200 570 540 592] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (pessoas) /TU <FEFF0050006500730073006F00610073> /Rect [200 530 540 552] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (equipamento_extra) /TU <FEFF004500710075006900700061006D0065006E0074006F002000650078007400720061> /Rect [200 490 540 512] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (observacoes) /TU <FEFF004F00620073006500720076006100E700F500650073> /Rect [200 450 540 472] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+14 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (contacto) /TU <FEFF0043006F006E0074006100630074006F> /Rect [200 410 540 432] /F 4 /DA (/Helv 11 Tf 0 g) /P 5 0 R >>
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000015 00000 n 
+0000000227 00000 n 
+0000000284 00000 n 
+0000000381 00000 n 
+0000001323 00000 n 
+0000001518 00000 n 
+0000001721 00000 n 
+0000001892 00000 n 
+0000002048 00000 n 
+0000002219 00000 n 
+0000002376 00000 n 
+0000002548 00000 n 
+0000002770 00000 n 
+0000002962 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+3139
+%%EOF

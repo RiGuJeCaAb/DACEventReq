@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEnv: Blank()}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEnv: Blank(), locModo: "ficha"}); UpdateContext({locGuarda: true})
     Children:
       - conNovoPedidoEcra:
           Control: GroupContainer@1.5.0
@@ -459,7 +459,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, 820 + 16 + 1100, conNovConteudo.Height - 32 < 560, 1100, conNovConteudo.Height - 32)
+                              Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, If(locModo = "app", 1280, 940) + 16 + 1100, conNovConteudo.Height - 32 < 560, Max(If(locModo = "app", 1280, 940), 1100), conNovConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
@@ -475,7 +475,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, 820, Parent.Height)
+                                    Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, If(locModo = "app", 1280, 940), Parent.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -501,6 +501,60 @@ Screens:
                                           Height: =32
                                           Size: =evTamSeccao
                                           Text: ="Enviar um pedido"
+                                    - conNovModos:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =40
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                        Children:
+                                          - btnNovModoFicha:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locModo = "ficha", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locModo = "ficha", Color.White, evTexto)
+                                                Fill: =If(locModo = "ficha", evVerde, Color.White)
+                                                Height: =40
+                                                HoverColor: =If(locModo = "ficha", Color.White, evTexto)
+                                                HoverFill: =If(locModo = "ficha", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locModo: "ficha"})
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                Size: =evTamMeta
+                                                TabIndex: =0
+                                                Text: ="Carregar a ficha"
+                                                Width: =150
+                                          - btnNovModoApp:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locModo = "app", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locModo = "app", Color.White, evTexto)
+                                                Fill: =If(locModo = "app", evVerde, Color.White)
+                                                Height: =40
+                                                HoverColor: =If(locModo = "app", Color.White, evTexto)
+                                                HoverFill: =If(locModo = "app", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locModo: "app"})
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                Size: =evTamMeta
+                                                TabIndex: =0
+                                                Text: ="Preencher aqui"
+                                                Width: =140
                                     - lblNovSub:
                                         Control: Label@2.5.1
                                         Properties:
@@ -511,8 +565,161 @@ Screens:
                                           Height: =40
                                           Size: =evTamMeta
                                           Text: |-
-                                            ="Junta a ficha de pedido preenchida e, se precisares, até 4 anexos (plantas, fotografias, listas). A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados."
+                                            ="Descarrega a ficha em branco, preenche-a e junta-a em baixo. A GesEventos lê a ficha e confirma o pedido: não precisas de escrever os dados na app."
                                           VerticalAlign: =VerticalAlign.Top
+                                          Visible: =locModo = "ficha"
+                                    - lblNovModelosRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =24
+                                          Size: =evTamCorpo
+                                          Text: ="Ficha em branco"
+                                          Visible: =locModo = "ficha"
+                                    - conNovModelos:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =44
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          PaddingRight: =2
+                                          Visible: =locModo = "ficha"
+                                        Children:
+                                          - btnNovModeloXlsx:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AccessibleLabel: ="Descarregar a ficha em branco em Excel"
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =Color.White
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                LayoutMinWidth: =0
+                                                OnSelect: =Launch(locModelos & "/Ficha_pedido_GesEventos.xlsx?download=1")
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Excel"
+                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                          - btnNovModeloDocx:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AccessibleLabel: ="Descarregar a ficha em branco em Word"
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =Color.White
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                LayoutMinWidth: =0
+                                                OnSelect: =Launch(locModelos & "/Ficha_pedido_GesEventos.docx?download=1")
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Word"
+                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                          - btnNovModeloOdt:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AccessibleLabel: ="Descarregar a ficha em branco em ODT"
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =Color.White
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                LayoutMinWidth: =0
+                                                OnSelect: =Launch(locModelos & "/Ficha_pedido_GesEventos.odt?download=1")
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="ODT"
+                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                          - btnNovModeloPdf:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AccessibleLabel: ="Descarregar a ficha em branco em PDF"
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                DisplayMode: =If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)
+                                                Fill: =Color.White
+                                                FillPortions: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                LayoutMinWidth: =0
+                                                OnSelect: =Launch(locModelos & "/Ficha_pedido_GesEventos.pdf?download=1")
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="PDF"
+                                                Width: =RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)
+                                    - lblNovModelosNota:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =evTamMeta
+                                          Text: =If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")
+                                          VerticalAlign: =VerticalAlign.Top
+                                          Visible: =locModo = "ficha"
                                     - lblNovFichaRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -522,7 +729,8 @@ Screens:
                                           FontWeight: =FontWeight.Semibold
                                           Height: =24
                                           Size: =evTamCorpo
-                                          Text: ="Ficha de pedido (obrigatória)"
+                                          Text: ="Ficha de pedido preenchida (obrigatória)"
+                                          Visible: =locModo = "ficha"
                                     - anxNovFicha:
                                         Control: ModernAttachments@1.5.0
                                         Properties:
@@ -540,6 +748,414 @@ Screens:
                                           OnError: |-
                                             =UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: Self.LastError.Message})
                                           ShowFooter: =true
+                                          Visible: =locModo = "ficha"
+                                    - lblNovAppSub:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =40
+                                          Size: =evTamMeta
+                                          Text: ="Os mesmos campos da ficha. Os assinalados com * são obrigatórios. A GesEventos confirma o pedido e cria a reserva."
+                                          VerticalAlign: =VerticalAlign.Top
+                                          Visible: =locModo = "app"
+                                    - conNovCampoTipo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovTipoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Tipo de pedido *"
+                                          - drpNovTipo:
+                                              Control: Classic/DropDown@2.3.1
+                                              Properties:
+                                                AccessibleLabel: ="Tipo de pedido"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
+                                                Color: =evTexto
+                                                Default: ="Reserva de sala"
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Height: =48
+                                                HoverFill: =evVerdeFundo
+                                                Items: =["Reserva de sala", "Requisição de equipamento", "Sala e equipamento"]
+                                                LayoutMinWidth: =0
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovCampoRecurso:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovRecursoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Sala ou equipamento *"
+                                          - drpNovRecurso:
+                                              Control: Classic/DropDown@2.3.1
+                                              Properties:
+                                                AccessibleLabel: ="Sala ou equipamento"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AllowEmptySelection: =true
+                                                BorderColor: =evBorda
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Height: =48
+                                                HoverFill: =evVerdeFundo
+                                                Items: =Sort(Filter(Recursos, 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível'), Nome)
+                                                Items.Value: =gev_nome
+                                                LayoutMinWidth: =0
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovCampoData:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovDataRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Dia *"
+                                          - dpkNovData:
+                                              Control: Classic/DatePicker@2.6.0
+                                              Properties:
+                                                AccessibleLabel: ="Dia do pedido"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                DefaultDate: =Today()
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Format: =DateTimeFormat.ShortDate
+                                                Height: =48
+                                                IconBackground: =evVerde
+                                                IconFill: =Color.White
+                                                LayoutMinWidth: =0
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovHoras:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48 + 2
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =locModo = "app"
+                                        Children:
+                                          - conNovCampoInicio:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =1
+                                                Height: =24 + 4 + 48 + 2
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =4
+                                                LayoutMinWidth: =0
+                                              Children:
+                                                - lblNovInicioRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Início *"
+                                                - drpNovInicio:
+                                                    Control: Classic/DropDown@2.3.1
+                                                    Properties:
+                                                      AccessibleLabel: ="Início *"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      ChevronBackground: =evVerde
+                                                      ChevronFill: =Color.White
+                                                      Color: =evTexto
+                                                      Default: ="09:00"
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Height: =48
+                                                      HoverFill: =evVerdeFundo
+                                                      Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
+                                                      LayoutMinWidth: =0
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerde
+                                                      SelectionColor: =Color.White
+                                                      SelectionFill: =evVerde
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conNovCampoFim:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =1
+                                                Height: =24 + 4 + 48 + 2
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =4
+                                                LayoutMinWidth: =0
+                                              Children:
+                                                - lblNovFimRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Fim *"
+                                                - drpNovFim:
+                                                    Control: Classic/DropDown@2.3.1
+                                                    Properties:
+                                                      AccessibleLabel: ="Fim *"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      ChevronBackground: =evVerde
+                                                      ChevronFill: =Color.White
+                                                      Color: =evTexto
+                                                      Default: ="18:00"
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Height: =48
+                                                      HoverFill: =evVerdeFundo
+                                                      Items: =ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))
+                                                      LayoutMinWidth: =0
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerde
+                                                      SelectionColor: =Color.White
+                                                      SelectionFill: =evVerde
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                    - conNovCampoPessoas:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovPessoasRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Pessoas"
+                                          - txtNovPessoas:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Número de pessoas"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Format: =TextFormat.Number
+                                                Height: =48
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =5
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovCampoEquip:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 72
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovEquipRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Equipamento extra"
+                                          - txtNovEquip:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Equipamento extra"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =72
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =2000
+                                                Mode: =TextMode.MultiLine
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovCampoObs:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 96
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovObsRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Observações"
+                                          - txtNovObs:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Observações do pedido"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =96
+                                                HintText: ="Opcional"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =4000
+                                                Mode: =TextMode.MultiLine
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                    - conNovCampoContacto:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =24 + 4 + 48
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =4
+                                          Visible: =(locModo = "app")
+                                        Children:
+                                          - lblNovContactoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Contacto"
+                                          - txtNovContacto:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Contacto para este pedido"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: ="Telefone ou e-mail"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =200
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
                                     - lblNovAnexosRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -600,6 +1216,28 @@ Screens:
                                             =If(
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                 !(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor."}),
+                                                locModo = "app",
+                                                If(
+                                                    IsBlank(drpNovRecurso.Selected.Nome), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe a sala ou o equipamento."}),
+                                                    IsBlank(dpkNovData.SelectedDate) || dpkNovData.SelectedDate < Today(), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe um dia, de hoje em diante."}),
+                                                    drpNovFim.Selected.Value <= drpNovInicio.Selected.Value, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A hora de fim tem de ser depois da hora de início."}),
+                                                    !IsBlank(txtNovPessoas.Text) && !IsMatch(Trim(txtNovPessoas.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O número de pessoas tem de ser um número inteiro."}),
+                                                    anxNovAnexos.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
+                                                    UpdateContext({locAOcupado: true, locMsg: ""});
+                                                    With(
+                                                        {r: IfError(EvReq_Pedido_Preencher.Run(gblSessao.token, drpNovTipo.Selected.Value, drpNovRecurso.Selected.Nome, Text(dpkNovData.SelectedDate, "yyyy-mm-dd"),
+                                                                drpNovInicio.Selected.Value, drpNovFim.Selected.Value, Trim(txtNovPessoas.Text), Trim(txtNovEquip.Text), Trim(txtNovObs.Text), Trim(txtNovContacto.Text)),
+                                                            {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                        If(
+                                                            r.resultado = "ok",
+                                                            Clear(colNovFalhas); ForAll(anxNovAnexos.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({name: a.DisplayName, contentBytes: a.Value}, gblSessao.token, r.id, "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
+                                                            UpdateContext({locAOcupado: false}); Reset(anxNovAnexos); Reset(drpNovTipo); Reset(drpNovRecurso); Reset(dpkNovData); Reset(drpNovInicio); Reset(drpNovFim); Reset(txtNovPessoas); Reset(txtNovEquip); Reset(txtNovObs); Reset(txtNovContacto);
+                                                            IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))});
+                                                            If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
+                                                            UpdateContext({locAOcupado: false}); UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                        )
+                                                    )
+                                                ),
                                                 IsEmpty(anxNovFicha.Attachments), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Junta a ficha de pedido preenchida."}),
                                                 anxNovFicha.IsUploading || anxNovAnexos.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
@@ -830,7 +1468,7 @@ Screens:
                                           Height: =24
                                           Size: =evTamMeta
                                           Text: |-
-                                            =If(IsBlank(locEnv), "", "Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro.")
+                                            =If(IsBlank(locEnv), "", "Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro. Preenchido na app: escreveste os dados aqui.")
                                           VerticalAlign: =VerticalAlign.Top
                                           Visible: =!IsBlank(locEnv)
                                     - conNovDetEstado:
@@ -1379,7 +2017,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None), With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")})))
             Start: =locGuarda
             Visible: =false
       - conNovoPedidoMensagem:

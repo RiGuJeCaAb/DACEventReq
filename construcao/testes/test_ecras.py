@@ -753,10 +753,63 @@ def test_ficheiro_vai_ao_fluxo_sem_chave_file():
 
 
 def test_icones_existem_no_studio():
-    """Icon.Attachment não existe (erro no Studio a 16/12). Só ícones já vistos a funcionar no Studio."""
+    """Icon.Attachment não existe (erro no Studio a 16/12). Só ícones já vistos a funcionar no Studio (View e Hide a 18/12)."""
     validos = {'AddUser', 'ArrowLeft', 'CalendarBlank', 'Cancel', 'Check', 'Clock', 'DetailList', 'Document',
-               'DocumentWithContent', 'Folder', 'Home', 'People', 'Person', 'Reload', 'Search', 'Warning'}
+               'DocumentWithContent', 'Folder', 'Hide', 'Home', 'People', 'Person', 'Reload', 'Search', 'View', 'Warning'}
     for nome in os.listdir(ECRAS):
         texto = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
         usados = set(re.findall(r'\bIcon\.(\w+)', texto))
         assert usados <= validos, f'{nome}: ícones por confirmar no Studio {usados - validos}'
+
+
+def _ecra(nome):
+    return open(os.path.join(ECRAS, nome + '.pa.yaml'), encoding='utf-8').read()
+
+
+def test_entrar_conta_tentativas_e_mostra_bloqueio_com_relogio():
+    """Pedido de 18/12: n.º de tentativas falhadas, aviso de bloqueio com data e hora e relógio de 5 minutos."""
+    t = _ecra('scrEntrar')
+    assert '"Tentativa falhada " & locFalhas & " de 5.' in t
+    assert 'r.falha = "bloqueado"' in t and 'DateTimeValue(r.bloqueadoate)' in t
+    # contagem local por e-mail escrito (não revela se a conta existe) e bloqueio local igual ao do servidor
+    assert 'If(Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail, locFalhas, 0) + 1' in t
+    assert 'DateAdd(Now(), 5, TimeUnit.Minutes)' in t
+    assert 'Text(locBloqAte, "dd/mm/yyyy")' in t and 'Text(locBloqAte, "hh:mm:ss")' in t
+    assert 'tmrEntrarBloqueio' in t and 'Repeat: =true' in t and 'Duration: =1000' in t
+    # o IfError tem os mesmos campos que a resposta do fluxo de entrada
+    assert 'falha: "", bloqueadoate: ""}' in t
+
+
+def test_todos_os_campos_de_palavra_passe_tem_olho():
+    for nome in ['scrEntrar', 'scrCriarConta', 'scrRecuperar', 'scrConta']:
+        t = _ecra(nome)
+        campos = re.findall(r'- (txt\w+):\n\s+Control: Classic/TextInput@[\d.]+\n\s+Properties:\n((?:\s+\w[\w.]*: .*\n)+)', t)
+        senhas = [n for n, props in campos if 'TextMode.Password' in props]
+        assert senhas, nome
+        for n in senhas:
+            assert f'Mode: =If(locVer{n[3:]}, TextMode.SingleLine, TextMode.Password)' in t, n
+            assert f'ico{n[3:]}Ver:' in t, n
+
+
+def test_sugestao_de_palavra_passe_so_onde_se_escolhe():
+    for nome in ['scrCriarConta', 'scrRecuperar', 'scrConta']:
+        t = _ecra(nome)
+        assert 'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")' in t, nome
+        assert 'locSugestao: ""' in t, nome  # limpa antes dos Reset
+    assert 'Sequence(3)' not in _ecra('scrEntrar')
+    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, sem carateres que se confundem
+    alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra('scrConta')).group(1)
+    assert not set('ilo01') & set(alfabeto) and len(set(alfabeto)) == len(alfabeto) >= 30
+
+
+def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
+    t = _ecra('scrNovoPedido')
+    for ext in ['xlsx', 'docx', 'odt', 'pdf']:
+        assert f'Launch(locModelos & "/Ficha_pedido_GesEventos.{ext}?download=1")' in t
+    assert 'EvReq_Pedido_Modelos.Run(gblSessao.token)' in t
+    assert 'EvReq_Pedido_Preencher.Run(gblSessao.token, drpNovTipo.Selected.Value, drpNovRecurso.Selected.Nome, Text(dpkNovData.SelectedDate, "yyyy-mm-dd")' in t
+    # nenhum endereço do SharePoint escrito na app
+    assert 'sharepoint.com' not in t
+    # as fichas em branco do repositório são as que o 07 grava
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint', 'modelos')
+    assert sorted(os.listdir(pasta)) == sorted(f'Ficha_pedido_GesEventos.{e}' for e in ['docx', 'odt', 'pdf', 'xlsx'])
