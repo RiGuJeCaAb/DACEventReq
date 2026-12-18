@@ -8,6 +8,8 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
+| [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
+| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Por testar (C2-T01 a C2-T11) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -421,6 +423,71 @@ cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o f
 | C1-T14 | Como Gestor, criar um recurso «Sala Teste» e, uns minutos depois, descarregar a ficha XLSX e abrir a lista do campo Recurso | «Sala Teste» aparece na lista. Pôr o recurso Inativo e repetir: desaparece. Em Power Automate, as execuções do `EvReq_Modelos_Recursos` estão a verde |
 
 Repõe o valor verdadeiro da URL do serviço depois do C1-T09 e corre o 08 outra vez.
+
+# Entrega C2 · a equipa trata os pedidos dos clientes
+
+O Funcionário e o Gestor têm um ecrã novo, **Pedidos dos clientes**, no menu. A lista abre em **Por tratar** (Recebidos e Em
+análise, os mais antigos primeiro) e tem também Convertidos, Recusados e Todos, com pesquisa pelo número ou pelo cliente. O
+detalhe mostra o mesmo que o Cliente vê (o que se leu da ficha ou o que ele escreveu na app), quem enviou, a reserva ligada e
+os ficheiros, cada um com o olho que o abre no SharePoint. Há três ações:
+
+- **Começar a tratar**: o pedido passa a Em análise e os ficheiros vão para `02-EmValidacao`.
+- **Criar reserva**: abre o ecrã Reservas com uma reserva nova já preenchida (cliente, origem «Área do cliente», dia, horas
+  arredondadas à meia hora da lista, o recurso lido se houver um disponível com esse nome, e as observações com o número do
+  pedido, o equipamento extra, as pessoas e o contacto). A equipa confirma ou corrige e carrega em Registar reserva. A
+  reserva cria-se pelo `EvReq_Reserva_Criar`, como as outras (fica Por validar), e logo a seguir o pedido passa a
+  **Convertido em reserva**, ligado a ela. Os ficheiros vão para `03-Confirmados`.
+- **Recusar pedido**: com motivo obrigatório e dois toques, como o cancelamento das reservas. O pedido fica Recusado e os
+  ficheiros vão para `09-Rejeitados`.
+
+Converter e recusar mandam e-mail ao cliente (se tiver e-mail). Tudo isto passa pelo fluxo novo `EvReq_Pedido_Decidir`, que
+confirma a sessão, o perfil, o estado atual do pedido (se outra pessoa já o tratou, recusa) e, ao converter, que a reserva é do
+mesmo cliente. Os ficheiros mudam de pasta depois de o fluxo responder à app: lê-se o conteúdo, grava-se na pasta nova (com a
+mesma subpasta do cliente, do ano e do mês), atualiza-se o registo e só depois se apaga o original. Se alguma cópia falhar, o
+original fica onde estava, o registo continua a apontar para ele e fica uma atividade «ficheiros por mover». Não se usa a ação
+«Enviar um pedido HTTP ao SharePoint», que a política do tenant bloqueia.
+
+Custos: nenhum novo. O e-mail usa a mesma ligação Outlook do 03.
+
+## C5. Scripts `04_recursos_reservas.js` e `08_pedidos_cliente.js` outra vez
+
+1. Corre o 04: o `EvReq_Reserva_Criar` passa a aceitar a origem `app` (opção «Área do cliente», que já existe na coluna
+   Origem desde o 01). Não cria colunas.
+2. Corre o 08: cria o fluxo `EvReq_Pedido_Decidir` e liga-o. Usa a referência do Outlook do 03 (`gev_DACEventReqOutlook`):
+   se o 08 parar a dizer que falta, corre o 03 primeiro. Os outros fluxos do 08 são atualizados sem mudanças.
+
+O 02 não precisa de correr outra vez: a leitura das duas tabelas dos pedidos já está na função Abrir app desde o passo C2 da entrega C1.
+
+## C6. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Pedido_Decidir`. Se o `EvReq_Reserva_Criar` mostrar aviso, carrega em
+   **Atualizar** ao lado dele (as entradas não mudaram).
+2. Cola primeiro o ecrã novo `scrPedidosClientes`. É ele que define a variável `gblDoPedido` que o ecrã Reservas lê.
+3. Elimina `scrReservas` e cola a versão nova. Depois elimina `scrPainel` e cola a versão nova (tem o mosaico novo).
+4. Os outros ecrãs com sessão só mudaram na barra lateral (o item «Pedidos dos clientes»). Podes colá-los de novo ou deixá-los
+   como estão: sem isso, a barra lateral desses ecrãs não mostra o item novo, mas não há erros.
+5. Guardar, fechar, abrir, Verificador de aplicações e publicar.
+
+## C7. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| C2-T01 | Correr o 04 e o 08 duas vezes cada | O 08 cria e liga o `EvReq_Pedido_Decidir`; à segunda diz «fluxo atualizado» e não cria nada em duplicado |
+| C2-T02 | Entrar como Cliente, depois como Funcionário e como Gestor | O Cliente não vê «Pedidos dos clientes». O Funcionário e o Gestor veem-no no painel e na barra lateral |
+| C2-T03 | Como Funcionário, abrir Pedidos dos clientes e pesquisar «P-100» e o nome de um cliente | Por tratar mostra os Recebidos e Em análise, do mais antigo para o mais recente; a pesquisa filtra pelos dois |
+| C2-T04 | Escolher um pedido Recebido, abrir um ficheiro com o olho e carregar em Começar a tratar | O ficheiro abre no SharePoint. O pedido passa a Em análise. Uns segundos depois, no SharePoint, os ficheiros estão em 02-EmValidacao › cliente › ano › mês, e o olho continua a abri-los |
+| C2-T05 | Num pedido com a ficha Lida, carregar em Criar reserva | O ecrã Reservas abre em Nova reserva com a faixa «A partir do pedido P-…», o cliente, a origem Área do cliente, o dia, as horas, o recurso lido e as observações com o número do pedido |
+| C2-T06 | Registar essa reserva | Mensagem com a reserva e «Pedido P-… ligado à reserva R-…». A reserva fica Por validar com origem Área do cliente. No Pedidos dos clientes o pedido está em Convertidos, com a reserva no detalhe, e os ficheiros em 03-Confirmados. O cliente recebe e-mail |
+| C2-T07 | Criar reserva noutro pedido e carregar em Cancelar; depois Nova reserva | Volta à lista sem criar nada. A Nova reserva abre vazia, com origem Telefone, e o pedido continua Por tratar |
+| C2-T08 | Recusar sem motivo; depois com motivo, dois toques | Primeiro a mensagem de erro. Com motivo, o botão pede confirmação e à segunda o pedido fica Recusado; o Cliente vê o motivo no Enviar pedido, os ficheiros vão para 09-Rejeitados e o cliente recebe e-mail com o motivo |
+| C2-T09 | Duas sessões de equipa no mesmo pedido Recebido: a primeira começa a tratar, a segunda (sem atualizar) também | A segunda recebe «Este pedido já foi tratado» e nada muda |
+| C2-T10 | Como Cliente, abrir Os meus pedidos depois do C2-T06; como Gestor, validar a reserva | A reserva aparece Por validar e depois Confirmada; o cliente recebe o segundo e-mail |
+| C2-T11 | Um pedido com horas 09:15 e 17:10 (ficha Excel), Criar reserva | As horas aparecem 09:00 e 17:30 |
+
+Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
+reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva
+R-… criada à mão», em vez de criar outra. Como no `EvReq_Reserva_Decidir`, duas pessoas a decidir o mesmo pedido no mesmo
+segundo podem passar as duas (o Power Automate não tem gravação condicional atómica).
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
