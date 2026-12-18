@@ -131,6 +131,9 @@ for (const [nomeF, b64] of MODELOS) {
   if (!r.ok) throw new Error(`Não consegui gravar ${nomeF} em ${MODELOS_BIBLIOTECA} (${r.status}) ${(await r.text()).slice(0, 300)}`);
   log.push(`ficha ${nomeF} gravada (${bytes.length} bytes)`);
 }
+// A ficha Excel gravada por cima traz a lista de recursos de exemplo. O fluxo EvReq_Modelos_Recursos só a refaz quando um recurso muda.
+log.push('ATENÇÃO: a lista de recursos da ficha Excel voltou aos exemplos. Para a pôr igual à app, muda na app o nome, o tipo ou o estado de um recurso');
+log.push('(o fluxo EvReq_Modelos_Recursos só acorda com esses três campos) e reescreve a lista em cerca de 6 minutos. Depois podes repor o valor.');
 
 // Identificador da biblioteca Modelos para o conector Excel Online (Business) do fluxo EvReq_Modelos_Recursos. O fluxo não o
 // pode pedir sozinho porque a política de dados do tenant da escola bloqueia a ação «Enviar um pedido HTTP ao SharePoint».
