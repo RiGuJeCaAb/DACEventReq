@@ -73,7 +73,7 @@ const c = (n) => `${PFX}_${n}`.toLowerCase(); // nome lógico de uma coluna ou t
 const nome = (n) => `${PFX}_${n}`; // nome de esquema
 
 // 1 · Referências de ligação: Dataverse (do 03) e SharePoint ---------------------------------------------------------------
-const refDe = async (logico) => (await get(`connectionreferences?$select=connectionreferenceid,connectionid&$filter=connectionreferencelogicalname eq '${logico}'`)).value[0];
+const refDe = async (logico) => (await get(`connectionreferences?$select=connectionreferenceid,connectionid,connectionreferencelogicalname&$filter=connectionreferencelogicalname eq '${logico}'`)).value[0];
 const REFS = { dv: { nome: c('DACEventReqDataverse'), api: 'shared_commondataserviceforapps' }, sp: { nome: c('DACEventReqSharePoint'), api: 'shared_sharepointonline' }, xl: { nome: c('DACEventReqExcel'), api: 'shared_excelonlinebusiness' } };
 if (!(await refDe(REFS.dv.nome))) throw new Error(`Falta a referência de ligação ${REFS.dv.nome}: corre primeiro o 03_fluxos.js.`);
 if (!(await refDe(REFS.sp.nome))) {
@@ -88,7 +88,11 @@ if (!(await refDe(REFS.sp.nome))) {
 } else log.push('referência existe ' + REFS.sp.nome);
 // Excel Online (Business), só para o fluxo da lista de recursos da ficha. Se ainda não houver ligação, o resto corre na mesma e
 // esse fluxo fica para a próxima vez (aviso no fim).
-let comExcel = !!(await refDe(REFS.xl.nome));
+// A procura pelo nome não liga a maiúsculas, mas o fluxo liga: uma referência criada à mão como gev_DACEventReqExcel tem de
+// entrar no fluxo com esse nome exato (senão o Power Automate responde 0x80095005 «Failed to find connection references»).
+const refXl = await refDe(REFS.xl.nome);
+if (refXl) REFS.xl.nome = refXl.connectionreferencelogicalname;
+let comExcel = !!refXl;
 if (!comExcel) {
   // contains em vez de eq: o caminho do conector pode vir com outro prefixo. Só conta o Excel Online (Business), não o (OneDrive).
   const doExcel = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid,connectorid&$filter=contains(connectorid,'excelonlinebusiness')`)).value;

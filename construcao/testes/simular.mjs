@@ -46,7 +46,7 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectors?')) return json({ value: [{ connectorid: guid(800) }] });
     // 08: a referência do SharePoint ainda não existe; a ligação reaproveita-se de outra referência (da prova de conceito)
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqsharepoint')) return json({ value: [] });
-    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqexcel')) return json({ value: [] });
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqexcel')) return json({ value: estado.excelMaiusculas ? [{ connectionreferenceid: guid(802), connectionid: 'ligacao-xl', connectionreferencelogicalname: 'gev_DACEventReqExcel' }] : [] });
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('excelonlinebusiness')) return json({ value: estado.comExcel ? [{ connectionreferencelogicalname: 'gev_excel', connectionid: 'ligacao-xl' }] : [] });
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('connectorid eq')) return json({ value: estado.semSharePoint ? [] : [{ connectionreferencelogicalname: 'gev_prova_sp', connectionid: 'ligacao-sp' }] });
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
@@ -470,6 +470,13 @@ assert.deepEqual(p8e.filter((p) => p.metodo === 'POST' && p.url === 'connectionr
 const fluxoXl = p8e.find((p) => p.url === 'workflows' && p.metodo === 'POST' && p.corpo.name === 'EvReq_Modelos_Recursos');
 assert.ok(fluxoXl, 'fluxo da lista de recursos criado');
 fluxos8.push(fluxoXl);
+// Referência criada à mão com maiúsculas: o fluxo usa o nome exato que está no Dataverse (o Power Automate distingue)
+estado.excelMaiusculas = true;
+const antes8f = pedidos.length;
+await correr('08_pedidos_cliente.js');
+estado.excelMaiusculas = false;
+const fluxoXlM = pedidos.slice(antes8f).find((p) => p.url === 'workflows' && p.metodo === 'POST' && p.corpo.name === 'EvReq_Modelos_Recursos');
+assert.equal(JSON.parse(fluxoXlM.corpo.clientdata).properties.connectionReferences.shared_excelonlinebusiness.connection.connectionReferenceLogicalName, 'gev_DACEventReqExcel');
 assert.deepEqual(inseridas.map((p) => [p.corpo.AttributeLogicalName, p.corpo.Value, p.corpo.Label.LocalizedLabels[0].Label]), [['gev_estadoleitura', opcLeitura[0].Value + 5, 'Preenchido na app']]);
 estado.fase08 = false;
 
