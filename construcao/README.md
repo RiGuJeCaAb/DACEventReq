@@ -371,7 +371,7 @@ cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o f
 | Teste | Passos | Esperado |
 |---|---|---|
 | C1-T01 | Correr o 07 e o 08 duas vezes cada | A segunda vez diz «já existe» e não cria nada em duplicado |
-| C1-T02 | Funcionário abre Os meus pedidos ou o ecrã Enviar pedido | Volta ao painel |
+| C1-T02 | Entrar como Funcionário e olhar para o menu | Não aparece «Os meus pedidos» nem há forma de chegar a Enviar pedido (se lá chegasse por outro caminho, o ecrã devolvia-o ao painel) |
 | C1-T03 | Cliente envia uma ficha .xlsx preenchida, sem anexos | Mensagem «Pedido P-… enviado», o pedido aparece Recebido com leitura Por ler e, depois de Atualizar, Lida ou Incompleta com os campos da ficha |
 | C1-T04 | Ver no SharePoint | O ficheiro está em Pedidos › 01-Recebidos › cliente › ano › mês, com o nome AAAAMMDD-HHmmss_ficha_nome.xlsx |
 | C1-T05 | Ficha com 3 anexos (PDF, JPG e DOCX) | O pedido mostra 4 ficheiros e a ficha com SHA-256 (vê-se no Dataverse) |
