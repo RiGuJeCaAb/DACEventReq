@@ -489,16 +489,53 @@ Screens:
                                     RadiusTopRight: =26
                                     Width: =If(conPedConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
-                                    - lblPedTitulo:
-                                        Control: Label@2.5.1
+                                    - conPedListaTopo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
                                         Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Bold
-                                          Height: =32
-                                          Size: =evTamSeccao
-                                          Text: ="Os meus pedidos"
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =44
+                                          LayoutAlignItems: =LayoutAlignItems.Center
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                        Children:
+                                          - lblPedTitulo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =32
+                                                LayoutMinWidth: =0
+                                                Size: =evTamSeccao
+                                                Text: ="Os meus pedidos"
+                                          - btnPedNovo:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evVerde
+                                                BorderThickness: =1
+                                                Color: =Color.White
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =evVerde
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =Color.White
+                                                HoverFill: =evVerdeEscuro
+                                                OnSelect: =Navigate(scrNovoPedido, ScreenTransition.None)
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Enviar pedido"
+                                                Width: =150
                                     - conPedSeparadores:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -1005,7 +1042,8 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =40
                                           Size: =evTamMeta
-                                          Text: ="Para um pedido novo ou para mudar um pedido, contacta a GesEventos por e-mail ou telefone. O registo de pedidos na app chega numa próxima versão, com o envio de ficheiros."
+                                          Text: |-
+                                            ="Para um pedido novo, carrega em Enviar pedido: junta a ficha preenchida ou preenche os campos na app. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."
                                           VerticalAlign: =VerticalAlign.Top
       - tmrPedidosSessao:
           Control: Timer@2.1.1

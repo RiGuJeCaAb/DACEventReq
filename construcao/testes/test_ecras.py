@@ -85,6 +85,8 @@ def test_chamadas_aos_fluxos_batem_com_as_entradas():
     entradas = {}
     for f in os.listdir(SAIDA_FLUXOS):
         d = json.load(open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8'))
+        if 'manual' not in d['properties']['definition']['triggers']:
+            continue  # fluxo automático (gatilho Dataverse), a app não o chama
         entradas[f[:-5]] = len(d['properties']['definition']['triggers']['manual']['inputs']['schema']['properties'])
     usados = set()
     for v in formulas():
@@ -98,8 +100,9 @@ def test_chamadas_aos_fluxos_batem_com_as_entradas():
                 if ch == '"':
                     aspas = not aspas
                 elif not aspas:
-                    nivel += ch in '(' or 0
-                    nivel -= ch in ')' or 0
+                    # registos e tabelas também abrem nível: {name: …, contentBytes: …} é um só argumento
+                    nivel += ch in '({[' or 0
+                    nivel -= ch in ')}]' or 0
                     if ch == ',' and nivel == 1:
                         args += 1
                 i += 1
@@ -399,11 +402,11 @@ def test_reservas_so_para_a_equipa_e_pedidos_so_do_cliente():
 
 def test_fluxos_so_usam_funcoes_que_existem():
     """O simulador não avalia expressões. Uma função que não existe (como round) só falharia ao ativar o fluxo."""
-    wdl = set('''add addDays addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
+    wdl = set('''add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
         convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
         float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
-        join json last length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
-        string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables xml'''.split())
+        join json last lastIndexOf length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
+        string sub substring take ticks toLower toUpper trigger triggerBody trim union uriComponent utcNow variables workflow xml'''.split())
     erros = set()
     for f in os.listdir(SAIDA_FLUXOS):
         texto = open(os.path.join(SAIDA_FLUXOS, f), encoding='utf-8').read()
@@ -722,3 +725,176 @@ def test_nova_reserva_limpa_o_motivo():
     # o motivo escrito numa reserva não pode passar para a reserva nova (Sourcery, PR 28)
     (p,) = [c['Properties'] for nome, c in todos() if nome == 'btnResNova']
     assert 'Reset(txtResMotivo)' in p['OnSelect']
+
+
+def test_novo_pedido_bate_com_o_fluxo_de_envio():
+    """Os tipos e o tamanho que o controlo Anexos aceita são os que o EvReq_Pedido_Enviar aceita, e só o Cliente envia."""
+    texto = open(os.path.join(ECRAS, 'scrNovoPedido.pa.yaml'), encoding='utf-8').read()
+    script = open(os.path.join(RAIZ, 'dataverse', '08_pedidos_cliente.js'), encoding='utf-8').read()
+    tipos_fluxo = re.findall(r"'(\w+)'", re.search(r'const TIPOS = \[([^\]]+)\]', script).group(1))
+    controlos_anexos = {n: c for n, c in todos() if c and c['Control'].startswith('ModernAttachments')}
+    assert set(controlos_anexos) == {'anxNovFicha', 'anxNovAnexos', 'anxNovJuntar'}
+    for nome, c in controlos_anexos.items():
+        p = c['Properties']
+        assert sorted(re.findall(r'"\.(\w+)"', p['AcceptedFileTypes'])) == sorted(tipos_fluxo), nome
+        assert p['MaxAttachmentSize'] == '=20' and 'MAX_BYTES = 20000000' in script, nome
+        assert p['Items'] == '=Blank()', nome
+    assert controlos_anexos['anxNovFicha']['Properties']['MaxAttachments'] == '=1'
+    assert controlos_anexos['anxNovAnexos']['Properties']['MaxAttachments'] == '=4'
+    assert 'gblSessao.token, "", "ficha")' in texto and 'gblSessao.token, r.id, "anexo")' in texto
+    assert 'gblSessao.perfil <> "Cliente", Navigate(scrPainel' in texto
+    assert 'GUID(gblSessao.clienteid)' in texto
+
+
+def test_ficheiro_vai_ao_fluxo_sem_chave_file():
+    """Confirmado no Studio a 16/12: com Run({file: {name, contentBytes}}, …) o Studio dá «coluna contentBytes do tipo
+    Blob em falta», com o Value do controlo Anexos e até com uma imagem. Sem a chave file o mesmo valor é aceite."""
+    texto = open(os.path.join(ECRAS, 'scrNovoPedido.pa.yaml'), encoding='utf-8').read()
+    assert not re.search(r'Run\(\{\s*file\s*:', texto)
+    assert re.search(r'EvReq_Pedido_Enviar\.Run\(\{name: [\w.()]+\.DisplayName, contentBytes: [\w.()]+\.Value\}', texto)
+
+
+def test_icones_existem_no_studio():
+    """Icon.Attachment não existe (erro no Studio a 16/12). Só ícones já vistos a funcionar no Studio (View e Hide a 18/12)."""
+    validos = {'AddUser', 'ArrowLeft', 'CalendarBlank', 'Cancel', 'Check', 'Clock', 'DetailList', 'Document',
+               'DocumentWithContent', 'Folder', 'Hide', 'Home', 'People', 'Person', 'Reload', 'Search', 'View', 'Warning'}
+    for nome in os.listdir(ECRAS):
+        texto = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
+        usados = set(re.findall(r'\bIcon\.(\w+)', texto))
+        assert usados <= validos, f'{nome}: ícones por confirmar no Studio {usados - validos}'
+
+
+def _ecra(nome):
+    return open(os.path.join(ECRAS, nome + '.pa.yaml'), encoding='utf-8').read()
+
+
+def test_entrar_conta_tentativas_e_mostra_bloqueio_com_relogio():
+    """Pedido de 18/12: n.º de tentativas falhadas, aviso de bloqueio com data e hora e relógio de 5 minutos."""
+    t = _ecra('scrEntrar')
+    assert '"Tentativa falhada " & locFalhas & " de 5.' in t
+    assert 'r.falha = "bloqueado"' in t and 'DateTimeValue(r.bloqueadoate)' in t
+    # contagem local por e-mail escrito (não revela se a conta existe) e bloqueio local igual ao do servidor
+    assert 'If(Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail, locFalhas, 0) + 1' in t
+    assert 'DateAdd(Now(), 5, TimeUnit.Minutes)' in t
+    assert 'Text(locBloqAte, "dd/mm/yyyy")' in t and 'Text(locBloqAte, "hh:mm:ss")' in t
+    assert 'tmrEntrarBloqueio' in t and 'Repeat: =true' in t and 'Duration: =1000' in t
+    # o IfError tem os mesmos campos que a resposta do fluxo de entrada
+    assert 'falha: "", bloqueadoate: ""}' in t
+
+
+def test_todos_os_campos_de_palavra_passe_tem_olho():
+    for nome in ['scrEntrar', 'scrCriarConta', 'scrRecuperar', 'scrConta']:
+        t = _ecra(nome)
+        campos = re.findall(r'- (txt\w+):\n\s+Control: Classic/TextInput@[\d.]+\n\s+Properties:\n((?:\s+\w[\w.]*: .*\n)+)', t)
+        senhas = [n for n, props in campos if 'TextMode.Password' in props]
+        assert senhas, nome
+        for n in senhas:
+            assert f'Mode: =If(locVer{n[3:]}, TextMode.SingleLine, TextMode.Password)' in t, n
+            assert f'ico{n[3:]}Ver:' in t, n
+
+
+def test_sugestao_de_palavra_passe_so_onde_se_escolhe():
+    for nome in ['scrCriarConta', 'scrRecuperar', 'scrConta']:
+        t = _ecra(nome)
+        assert 'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")' in t, nome
+        assert 'locSugestao: ""' in t, nome  # limpa antes dos Reset
+    assert 'Sequence(3)' not in _ecra('scrEntrar')
+    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, sem carateres que se confundem
+    alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra('scrConta')).group(1)
+    assert not set('ilo01') & set(alfabeto) and len(set(alfabeto)) == len(alfabeto) >= 30
+
+
+def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
+    t = _ecra('scrNovoPedido')
+    for ext in ['xlsx', 'docx', 'odt', 'pdf']:
+        assert f'Launch(locModelos & "/Ficha_pedido_GesEventos.{ext}?download=1")' in t
+    assert 'EvReq_Pedido_Modelos.Run(gblSessao.token)' in t
+    assert 'EvReq_Pedido_Preencher.Run(gblSessao.token, drpNovTipo.Selected.Value, drpNovRecurso.Selected.Nome, Text(dpkNovData.SelectedDate, "yyyy-mm-dd")' in t
+    # nenhum endereço do SharePoint escrito na app
+    assert 'sharepoint.com' not in t
+    # as fichas em branco do repositório são as que o 07 grava
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint', 'modelos')
+    assert sorted(os.listdir(pasta)) == sorted(f'Ficha_pedido_GesEventos.{e}' for e in ['docx', 'odt', 'pdf', 'xlsx'])
+
+
+def test_accessiblelabel_so_em_controlos_que_o_aceitam():
+    """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
+    Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
+    aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0'}
+    def andar(n, nome):
+        if isinstance(n, dict):
+            if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
+                assert n['Control'] in aceitam, (nome, n['Control'])
+            for v in n.values():
+                andar(v, nome)
+        elif isinstance(n, list):
+            for v in n:
+                andar(v, nome)
+    for nome in os.listdir(ECRAS):
+        if nome.endswith(".pa.yaml"):
+            andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding="utf-8")), nome)
+
+
+def test_horas_nao_se_comparam_como_texto():
+    """«Tipo de argumento inválido» no btnNovEnviar (18/12): <, <=, >, >= com texto dá erro em Power Fx.
+    As listas de horas (HORAS) são texto "hh:mm": comparar pelos minutos (minutos() no gerar.py)."""
+    for nome in os.listdir(ECRAS):
+        if nome.endswith('.pa.yaml'):
+            t = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
+            assert not re.search(r'(Inicio|Fim)\.Selected\.Value\s*[<>]', t), nome
+
+
+def test_entrar_abre_limpo():
+    """Pedido de 18/12: depois de Sair, o Entrar não mostra o e-mail anterior."""
+    e = yaml.safe_load(open(os.path.join(ECRAS, 'scrEntrar.pa.yaml'), encoding='utf-8'))['Screens']['scrEntrar']['Properties']['OnVisible']
+    assert 'Reset(txtEntrarEmail)' in e and 'Reset(txtEntrarPassword)' in e and 'locVerEntrarPassword: false' in e
+
+
+def test_ficha_excel_lista_de_recursos_e_07_igual_ao_repositorio():
+    """A ficha Excel em branco tem a folha «Pedido» que o serviço lê e a folha escondida «Listas» com a tabela tblRecursos,
+    que o fluxo EvReq_Modelos_Recursos reescreve. O campo Recurso tem lista (aviso, não erro). O 07 grava este mesmo ficheiro."""
+    import base64
+    from openpyxl import load_workbook
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint')
+    xlsx = os.path.join(pasta, 'modelos', 'Ficha_pedido_GesEventos.xlsx')
+    wb = load_workbook(xlsx)
+    assert wb.sheetnames == ['Pedido', 'Listas'] and wb['Listas'].sheet_state == 'hidden'
+    assert [wb['Pedido'][f'A{r}'].value for r in range(6, 15)] == ['Tipo de pedido', 'Recurso', 'Data', 'Início', 'Fim', 'Pessoas',
+                                                                   'Equipamento extra', 'Observações', 'Contacto']
+    t = wb['Listas'].tables['tblRecursos']
+    assert [c.name for c in t.tableColumns] == ['Recurso', 'Lote'] and t.ref.startswith('A1:B')
+    assert wb.defined_names['ListaRecursos'].attr_text == 'tblRecursos[Recurso]'
+    dv = [d for d in wb['Pedido'].data_validations.dataValidation if str(d.sqref) == 'B7']
+    assert len(dv) == 1 and dv[0].type == 'list' and dv[0].formula1 == 'ListaRecursos' and dv[0].errorStyle == 'warning'
+    js = open(os.path.join(pasta, '07_site_pedidos.js'), encoding='utf-8').read()
+    b64 = re.search(r"\['Ficha_pedido_GesEventos\.xlsx', '([A-Za-z0-9+/=]+)'", js).group(1)
+    assert base64.b64decode(b64) == open(xlsx, 'rb').read()
+
+
+def test_fichas_word_odt_pdf_com_o_que_o_servico_le_e_07_igual_ao_repositorio():
+    """Desenho novo (18/12) sem mexer no que o /api/ler-ficha lê: no Word e no ODT uma só tabela «Campo | Valor» com os
+    9 rótulos sozinhos na célula (no ODT a tabela chama-se «Pedido»), no PDF os mesmos campos de texto. O 07 grava estes ficheiros."""
+    import base64, zipfile
+    from pypdf import PdfReader
+    pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint')
+    mod = lambda e: os.path.join(pasta, 'modelos', f'Ficha_pedido_GesEventos.{e}')
+    rotulos = ['Campo', 'Tipo de pedido', 'Recurso', 'Data', 'Início', 'Fim', 'Pessoas', 'Equipamento extra', 'Observações', 'Contacto']
+    limpa = lambda x: re.sub(r'<[^>]+>', '', x)
+    doc = zipfile.ZipFile(mod('docx')).read('word/document.xml').decode('utf-8')
+    assert len(re.findall(r'<w:tbl>', doc)) == 1
+    linhas = [[limpa(c) for c in re.findall(r'<w:tc>.*?</w:tc>', tr)] for tr in re.findall(r'<w:tr[ >].*?</w:tr>', doc)]
+    assert [l[0] for l in linhas] == rotulos and all(len(l) == 2 for l in linhas) and linhas[0][1] == 'Valor'
+    assert all(l[1] == '' for l in linhas[1:])
+    odt = zipfile.ZipFile(mod('odt')).read('content.xml').decode('utf-8')
+    assert len(re.findall(r'<table:table ', odt)) == 1 and 'table:name="Pedido"' in odt
+    linhas = [[limpa(c) for c in re.findall(r'<table:table-cell .*?</table:table-cell>', tr)] for tr in re.findall(r'<table:table-row[ >].*?</table:table-row>', odt)]
+    assert [l[0] for l in linhas] == rotulos and all(len(l) == 2 for l in linhas) and all(l[1] == '' for l in linhas[1:])
+    assert zipfile.ZipFile(mod('odt')).namelist()[0] == 'mimetype'
+    campos = PdfReader(mod('pdf')).get_fields()
+    assert list(campos) == ['tipo_pedido', 'recurso', 'data', 'hora_inicio', 'hora_fim', 'pessoas', 'equipamento_extra', 'observacoes', 'contacto']
+    assert all(c.get('/FT') == '/Tx' for c in campos.values())
+    js = open(os.path.join(pasta, '07_site_pedidos.js'), encoding='utf-8').read()
+    for e in ('docx', 'odt', 'pdf'):
+        b64 = re.search(r"\['Ficha_pedido_GesEventos\.%s', '([A-Za-z0-9+/=]+)'" % e, js).group(1)
+        assert base64.b64decode(b64) == open(mod(e), 'rb').read(), e

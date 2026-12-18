@@ -10,7 +10,7 @@
 // O conector personalizado é também acrescentado à solução DACEventReq, para a exportação o levar.
 //
 // Fluxos (gatilho Power Apps V2, todos respondem com o mesmo esquema: resultado, mensagem, token, nome, perfil,
-// utilizadorid, clienteid, expira):
+// utilizadorid, clienteid, expira; o EvReq_Sessao_Entrar junta falha e bloqueadoate, para a app contar e mostrar o bloqueio):
 //   EvReq_Conta_Criar          criar conta (fica Pendente), confirmar e avisar                       RF01, RNF01, RNF03
 //   EvReq_Sessao_Entrar        verificar a palavra-passe, bloquear à 5.ª falha, abrir sessão de 8 h      RF02, RNF02, RNF15
 //   EvReq_Sessao_Terminar      sair (a sessão deixa de valer)                                           RNF15
@@ -113,18 +113,19 @@ const aspas = (expr) => `replace(${expr},'''','''''')`; // escapar ' dentro de u
 const EMAIL = (i) => `toLower(${LIMPA(i)})`;
 
 const CAMPOS = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-const responder = (valores, runAfter = {}, seguro = false) => ({
+// O EvReq_Sessao_Entrar acrescenta falha e bloqueadoate (CAMPOS_ENTRAR): todos os Response de um fluxo têm o mesmo esquema
+const responder = (valores, runAfter = {}, seguro = false, campos = CAMPOS) => ({
   runAfter, type: 'Response', kind: 'PowerApp', ...(seguro ? { runtimeConfiguration: SEGURO_ENTRADAS } : {}),
   inputs: {
     statusCode: 200,
-    body: Object.fromEntries(CAMPOS.map((k) => [k, valores[k] ?? ''])),
-    schema: { type: 'object', properties: Object.fromEntries(CAMPOS.map((k) => [k, { title: k, type: 'string', 'x-ms-dynamically-added': true }])) },
+    body: Object.fromEntries(campos.map((k) => [k, valores[k] ?? ''])),
+    schema: { type: 'object', properties: Object.fromEntries(campos.map((k) => [k, { title: k, type: 'string', 'x-ms-dynamically-added': true }])) },
   },
 });
 // Cada recusa responde e termina. Os nomes das ações são únicos no fluxo inteiro, por isso levam o nome do ramo.
-const recusar = (msg, ramo) => ({ actions: { [`Responder_${ramo}`]: responder({ resultado: 'erro', mensagem: msg }), [`Terminar_${ramo}`]: terminar({ [`Responder_${ramo}`]: ['Succeeded'] }) } });
+const recusar = (msg, ramo, campos = CAMPOS, extra = {}) => ({ actions: { [`Responder_${ramo}`]: responder({ resultado: 'erro', mensagem: msg, ...extra }, {}, false, campos), [`Terminar_${ramo}`]: terminar({ [`Responder_${ramo}`]: ['Succeeded'] }) } });
 const se = (expression, runAfter, ramoSim, ramoNao = { actions: {} }) => ({ runAfter, type: 'If', expression, ...ramoSim, else: ramoNao });
-const erroTecnico = (msg) => ({ Tratar_erro: { runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope', actions: { Responder_erro: responder({ resultado: 'erro', mensagem: msg }) } } });
+const erroTecnico = (msg, campos = CAMPOS) => ({ Tratar_erro: { runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope', actions: { Responder_erro: responder({ resultado: 'erro', mensagem: msg }, {}, false, campos) } } });
 const tentar = (actions) => ({ Tentar: { runAfter: {}, type: 'Scope', actions } });
 // Registos e e-mails depois de a app já ter a resposta. Correm num âmbito próprio seguido de um passo que aceita qualquer
 // desfecho: uma falha aqui fica no histórico mas não faz o Tratar_erro responder uma segunda vez.
@@ -228,7 +229,14 @@ const contaCriar = {
 // 5 · EvReq_Sessao_Entrar ----------------------------------------------------------------------------------------------
 const U = "first(outputs('Procurar')?['body/value'])";
 const INVALIDO = 'E-mail ou palavra-passe incorretos.'; // a mesma mensagem para e-mail inexistente e palavra-passe errada
-const BLOQUEIO = 'Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 15 minutos.';
+const MINUTOS_BLOQUEIO = 5; // à 5.ª falha seguida a conta fica bloqueada este tempo (entrada e mudança de palavra-passe)
+const BLOQUEIO = `Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de ${MINUTOS_BLOQUEIO} minutos.`;
+const BLOQUEADA = 'Conta bloqueada temporariamente por tentativas falhadas. Espera até à hora indicada.';
+// falha: credenciais (e-mail ou palavra-passe errados, a app conta as tentativas), bloqueado (a app mostra até quando) ou vazio.
+// O e-mail que não existe responde igual à palavra-passe errada. A app conta as tentativas do seu lado, por e-mail escrito,
+// para que a contagem não revele se a conta existe.
+const CAMPOS_ENTRAR = [...CAMPOS, 'falha', 'bloqueadoate'];
+const CREDENCIAIS = { falha: 'credenciais' };
 const entrar = {
   gatilho: gatilhoApp([['Email', 'E-mail de entrada'], ['Password', 'Palavra-passe (não fica guardada nem no histórico)']]),
   acoes: {
@@ -241,8 +249,9 @@ const entrar = {
       Inexistente: se({ or: [
         { equals: ["@length(outputs('Procurar')?['body/value'])", 0] },
         { equals: [`@empty(${U}?['${c('resumopassword')}'])`, true] },
-      ] }, { Procurar: ['Succeeded'] }, recusar(INVALIDO, 'inexistente')),
-      Bloqueado: se({ greater: [`@ticks(coalesce(${U}?['${c('bloqueadoate')}'],'1900-01-01T00:00:00Z'))`, '@ticks(utcNow())'] }, { Inexistente: ['Succeeded'] }, recusar(BLOQUEIO, 'bloqueado')),
+      ] }, { Procurar: ['Succeeded'] }, recusar(INVALIDO, 'inexistente', CAMPOS_ENTRAR, CREDENCIAIS)),
+      Bloqueado: se({ greater: [`@ticks(coalesce(${U}?['${c('bloqueadoate')}'],'1900-01-01T00:00:00Z'))`, '@ticks(utcNow())'] }, { Inexistente: ['Succeeded'] },
+        recusar(BLOQUEADA, 'bloqueado', CAMPOS_ENTRAR, { falha: 'bloqueado', bloqueadoate: `@{${U}?['${c('bloqueadoate')}']}` })),
       // Se o serviço falhar, a ação falha, o âmbito Tentar falha e responde o Tratar_erro: a tentativa não conta (RNF02)
       Verificar: {
         runAfter: { Bloqueado: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
@@ -255,9 +264,9 @@ const entrar = {
           Conforme_o_estado: {
             runAfter: { Zerar_tentativas: ['Succeeded'] }, type: 'Switch', expression: `@string(${U}?['${c('estadoconta')}'])`,
             cases: {
-              Pendente: { case: String(CONTA.pendente), ...recusar('A tua conta ainda aguarda a aprovação do Gestor. Recebes um e-mail quando for aprovada.', 'pendente') },
-              Recusada: { case: String(CONTA.recusada), ...recusar('O pedido desta conta foi recusado. Fala com a GesEventos.', 'recusada') },
-              Bloqueada: { case: String(CONTA.bloqueada), ...recusar('Esta conta foi bloqueada pelo Gestor. Fala com a GesEventos.', 'bloqueada') },
+              Pendente: { case: String(CONTA.pendente), ...recusar('A tua conta ainda aguarda a aprovação do Gestor. Recebes um e-mail quando for aprovada.', 'pendente', CAMPOS_ENTRAR) },
+              Recusada: { case: String(CONTA.recusada), ...recusar('O pedido desta conta foi recusado. Fala com a GesEventos.', 'recusada', CAMPOS_ENTRAR) },
+              Bloqueada: { case: String(CONTA.bloqueada), ...recusar('Esta conta foi bloqueada pelo Gestor. Fala com a GesEventos.', 'bloqueada', CAMPOS_ENTRAR) },
             },
             default: { actions: {} },
           },
@@ -273,7 +282,7 @@ const entrar = {
             nome: `@{${U}?['${c('nome')}']}`, perfil: `@{${nomePerfil(`${U}?['${c('perfil')}']`)}}`,
             utilizadorid: `@{${U}?['${c('utilizadorid')}']}`, clienteid: `@{coalesce(${U}?['_${c('cliente')}_value'],'')}`,
             expira: `@{outputs('Abrir_sessao')?['body/${c('expiraem')}']}`,
-          }, { Registar_acesso: ['Succeeded'] }, true),
+          }, { Registar_acesso: ['Succeeded'] }, true, CAMPOS_ENTRAR),
           ...depoisDaResposta('entrada', { Responder_ok: ['Succeeded'] }, {
             Registar_atividade: atividade('Entrada', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, {}),
           }),
@@ -283,22 +292,23 @@ const entrar = {
           Contar_falhas: { runAfter: {}, type: 'Compose', inputs: `@add(coalesce(${U}?['${c('tentativasfalhadas')}'],0),1)` },
           Quinta_falha: se({ greaterOrEquals: ["@outputs('Contar_falhas')", 5] }, { Contar_falhas: ['Succeeded'] }, {
             actions: {
-              Bloquear: atualizar(UT, `@${U}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: '@addMinutes(utcNow(),15)' }),
-              Responder_quinta_falha: responder({ resultado: 'erro', mensagem: BLOQUEIO }, { Bloquear: ['Succeeded'] }),
+              Fim_do_bloqueio: { runAfter: {}, type: 'Compose', inputs: `@addMinutes(utcNow(),${MINUTOS_BLOQUEIO},'yyyy-MM-ddTHH:mm:ssZ')` },
+              Bloquear: atualizar(UT, `@${U}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: "@outputs('Fim_do_bloqueio')" }, { Fim_do_bloqueio: ['Succeeded'] }),
+              Responder_quinta_falha: responder({ resultado: 'erro', mensagem: BLOQUEIO, falha: 'bloqueado', bloqueadoate: "@{outputs('Fim_do_bloqueio')}" }, { Bloquear: ['Succeeded'] }, false, CAMPOS_ENTRAR),
               ...depoisDaResposta('bloqueio', { Responder_quinta_falha: ['Succeeded'] }, {
-                Atividade_bloqueio: atividade('Bloqueio de 15 minutos (5 falhas)', `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, {}),
+                Atividade_bloqueio: atividade(`Bloqueio de ${MINUTOS_BLOQUEIO} minutos (5 falhas)`, `@{${U}?['${c('utilizadorid')}']}`, '', `${U}?['${c('utilizadorid')}']`, {}),
               }),
             },
           }, {
             actions: {
               Registar_falha: atualizar(UT, `@${U}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: "@outputs('Contar_falhas')" }),
-              Responder_invalido: responder({ resultado: 'erro', mensagem: INVALIDO }, { Registar_falha: ['Succeeded'] }),
+              Responder_invalido: responder({ resultado: 'erro', mensagem: INVALIDO, ...CREDENCIAIS }, { Registar_falha: ['Succeeded'] }, false, CAMPOS_ENTRAR),
             },
           }),
         },
       }),
     }),
-    ...erroTecnico('O serviço de verificação não respondeu. Esta tentativa não conta para o bloqueio. Tenta de novo dentro de momentos.'),
+    ...erroTecnico('O serviço de verificação não respondeu. Esta tentativa não conta para o bloqueio. Tenta de novo dentro de momentos.', CAMPOS_ENTRAR),
   },
 };
 
@@ -488,19 +498,19 @@ const mudarPassword = {
         { equals: [`@${ENTRADA(2)}`, `@${ENTRADA(1)}`] },
       ] }, { Quem_inativo: ['Succeeded'] }, recusar('A palavra-passe nova tem de ter entre 15 e 128 carateres e ser diferente da atual.', 'tamanho')),
       Ler_credenciais: dv('GetItem', { entityName: UT, recordId: `@${QUEM}?['${c('utilizadorid')}']`, $select: ['utilizadorid', 'resumopassword', 'salpassword', 'iteracoes', 'tentativasfalhadas', 'bloqueadoate'].map(c).join(',') }, { Tamanho: ['Succeeded'] }, SEGURO),
-      // Durante um bloqueio de 15 minutos (entradas ou mudanças falhadas) não se tenta a palavra-passe atual
+      // Durante um bloqueio de 5 minutos (entradas ou mudanças falhadas) não se tenta a palavra-passe atual
       Bloqueado_mudar: se({ greater: [`@ticks(coalesce(${EU}?['${c('bloqueadoate')}'],'1900-01-01T00:00:00Z'))`, '@ticks(utcNow())'] }, { Ler_credenciais: ['Succeeded'] }, recusar(BLOQUEIO, 'bloqueado_mudar')),
       Verificar: {
         runAfter: { Bloqueado_mudar: ['Succeeded'] }, type: 'OpenApiConnection', runtimeConfiguration: SEGURO,
         inputs: { host: host('hs', 'VerificarPassword'), parameters: { 'body/password': `@${ENTRADA(1)}`, 'body/salt': `@${EU}?['${c('salpassword')}']`, 'body/hash': `@${EU}?['${c('resumopassword')}']`, 'body/iteracoes': `@${EU}?['${c('iteracoes')}']` }, authentication: AUTH },
       },
-      // Palavra-passe atual errada: conta como falha de entrada. À quinta, bloqueia 15 minutos e termina as sessões.
+      // Palavra-passe atual errada: conta como falha de entrada. À quinta, bloqueia 5 minutos e termina as sessões.
       Atual_errada: se({ not: { equals: ["@body('Verificar')?['valido']", true] } }, { Verificar: ['Succeeded'] }, {
         actions: {
           Contar_falhas_mudar: { runAfter: {}, type: 'Compose', inputs: `@add(coalesce(${EU}?['${c('tentativasfalhadas')}'],0),1)` },
           Quinta_falha_mudar: se({ greaterOrEquals: ["@outputs('Contar_falhas_mudar')", 5] }, { Contar_falhas_mudar: ['Succeeded'] }, {
             actions: {
-              Bloquear_mudar: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: '@addMinutes(utcNow(),15)' }),
+              Bloquear_mudar: atualizar(UT, `@${QUEM}?['${c('utilizadorid')}']`, { [c('tentativasfalhadas')]: 0, [c('bloqueadoate')]: `@addMinutes(utcNow(),${MINUTOS_BLOQUEIO})` }),
               ...terminarSessoes('bloqueio', `${QUEM}?['${c('utilizadorid')}']`, { Bloquear_mudar: ['Succeeded'] }),
               Responder_bloqueio_mudar: responder({ resultado: 'erro', mensagem: BLOQUEIO, token: 'sem_sessao' }, { Terminar_sessoes_bloqueio: ['Succeeded'] }),
             },
@@ -540,7 +550,7 @@ const mudarPassword = {
 // 11 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Conta_Criar', desc: 'DACEventReq · RF01. Cria a conta Pendente com o resumo PBKDF2 do serviço de hash e avisa os Gestores.', refs: { ...ref('dv'), ...ref('hs'), ...ref('ol') }, def: def(contaCriar, true) },
-  { nome: 'EvReq_Sessao_Entrar', desc: 'DACEventReq · RF02. Verifica a palavra-passe no serviço de hash, bloqueia 15 minutos à quinta falha e abre uma sessão de 8 horas.', refs: { ...ref('dv'), ...ref('hs') }, def: def(entrar) },
+  { nome: 'EvReq_Sessao_Entrar', desc: 'DACEventReq · RF02. Verifica a palavra-passe no serviço de hash, bloqueia 5 minutos à quinta falha e abre uma sessão de 8 horas.', refs: { ...ref('dv'), ...ref('hs') }, def: def(entrar) },
   { nome: 'EvReq_Sessao_Terminar', desc: 'DACEventReq · RNF15. Termina a sessão (sair).', refs: { ...ref('dv') }, def: def(sair) },
   { nome: 'EvReq_Conta_Decidir', desc: 'DACEventReq · RF19. O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil de uma conta. O perfil vem da sessão.', refs: { ...ref('dv'), ...ref('ol') }, def: def(decidir, true) },
   { nome: 'EvReq_Recuperar_Pedir', desc: 'DACEventReq · RF03. Envia um código de uso único, válido 15 minutos, para recuperar a palavra-passe.', refs: { ...ref('dv'), ...ref('ol') }, def: def(recuperarPedir) },

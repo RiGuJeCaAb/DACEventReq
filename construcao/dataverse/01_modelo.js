@@ -48,7 +48,7 @@ async function chamar(metodo, p, b, solucao = true) {
   // Uma execução anterior pode ter criado tabelas, colunas, relações ou chaves sem chegar a publicar. Os GET de metadados só
   // veem o que está publicado, por isso existe() responde 404 e o POST diz que já existe: isso conta como «já existe».
   // Só para metadados: no fim, verificar() confirma que o que já existia tem a definição pedida nas partes que importam.
-  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|already exists|já existe/i.test(t)) return { jaExiste: true };
+  if (!r.ok && metodo === 'POST' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p) && /0x80047013|0x80072551|already exists|já existe|not unique within an entity/i.test(t)) return { jaExiste: true };
   if (!r.ok) throw new Error(`${metodo} ${p} ${r.status} ${t.slice(0, 600)}`);
   return t ? JSON.parse(t) : {};
 }
@@ -107,8 +107,8 @@ const TABELAS = [
       texto('SalPassword', 'Sal da palavra-passe', 100, { secured: true, desc: 'Sal aleatório de 16 bytes em Base64' }),
       inteiro('Iteracoes', 'Iterações', 0, 10000000, { desc: 'Iterações PBKDF2 usadas neste resumo (600 000)' }),
       texto('Algoritmo', 'Algoritmo', 30, { desc: 'Algoritmo do resumo (PBKDF2-SHA256)' }),
-      inteiro('TentativasFalhadas', 'Tentativas falhadas', 0, 100, { desc: 'Entradas falhadas seguidas. À quinta, a conta bloqueia 15 minutos.' }),
-      dataHora('BloqueadoAte', 'Bloqueado até', { desc: 'Fim do bloqueio temporário de 15 minutos' }),
+      inteiro('TentativasFalhadas', 'Tentativas falhadas', 0, 100, { desc: 'Entradas falhadas seguidas. À quinta, a conta bloqueia 5 minutos.' }),
+      dataHora('BloqueadoAte', 'Bloqueado até', { desc: 'Fim do bloqueio temporário de 5 minutos' }),
       dataHora('UltimoAcesso', 'Último acesso'),
       texto('CodigoRecuperacao', 'Código de recuperação', 10, { secured: true, desc: 'Código de uso único enviado por e-mail para recuperar a palavra-passe' }),
       dataHora('CodigoExpira', 'Código expira em', { desc: 'Validade do código de recuperação (15 minutos)' }),

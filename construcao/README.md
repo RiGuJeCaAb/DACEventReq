@@ -100,7 +100,7 @@ Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de clo
 | Fluxo | Faz | Requisitos |
 |---|---|---|
 | `EvReq_Conta_Criar` | Cria a conta Pendente com o resumo PBKDF2 e avisa os Gestores por e-mail | RF01, RNF01, RNF03 |
-| `EvReq_Sessao_Entrar` | Verifica a palavra-passe, bloqueia 15 minutos à quinta falha, abre a sessão de 8 horas | RF02, RNF02, RNF15 |
+| `EvReq_Sessao_Entrar` | Verifica a palavra-passe, bloqueia 5 minutos à quinta falha, abre a sessão de 8 horas | RF02, RNF02, RNF15 |
 | `EvReq_Sessao_Terminar` | Sair | RNF15 |
 | `EvReq_Conta_Decidir` | O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil | RF19 |
 | `EvReq_Recuperar_Pedir` | Envia um código de 6 algarismos, válido 15 minutos | RF03 |
@@ -150,8 +150,10 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T03 | RF01 | Entrar com a conta Pendente e a palavra-passe certa | «A tua conta ainda aguarda a aprovação do Gestor» |
 | T04 | RF19 | O Gestor aprova, com perfil Cliente e um cliente escolhido | Conta Ativa, e-mail de aprovação, linha na Atividade |
 | T05 | RF02 | Entrar com cada perfil | Abre o painel do perfil, com a hora de fim da sessão (8 horas depois) |
-| T06 | RNF02 | Cinco palavras-passe erradas seguidas, depois a certa | À quinta, «Conta bloqueada… 15 minutos». A certa também é recusada até passarem 15 minutos |
+| T06 | RNF02 | Cinco palavras-passe erradas seguidas, depois a certa | À quinta, «Conta bloqueada… 5 minutos», com a hora do desbloqueio e o relógio a descer. Antes, «Tentativa falhada n de 5». A certa também é recusada até passarem 5 minutos |
 | T07 | RNF02 | Com o App Service parado (ou o URL errado na ligação), tentar entrar | «O serviço de verificação não respondeu. Esta tentativa não conta», e Tentativas falhadas não sobe |
+| T07a | RNF03 | Em Entrar, Pedir acesso, Recuperar e A minha conta, carregar no olho ao lado de cada palavra-passe | Mostra o que se escreveu; outra vez, esconde. Depois de enviar volta a esconder |
+| T07b | RNF03 | Em Pedir acesso, Recuperar (passo 2) e A minha conta, «Sugerir uma palavra-passe» | Os dois campos ficam com o mesmo valor no formato xxxxx-xxxxx-xxxxx (17 carateres, só minúsculas e algarismos sem i, l, o, 0 e 1), à vista, e o contador diz «Comprimento válido» |
 | T08 | RNF03 | Abrir a linha do utilizador e o histórico do `EvReq_Sessao_Entrar` | Nenhuma palavra-passe em lado nenhum. No histórico, entradas e saídas protegidas aparecem ocultas |
 | T09 | RF03 | Recuperar a palavra-passe com o código do e-mail | Palavra-passe nova aceite, e-mail de aviso, sessões anteriores deixam de valer |
 | T10 | RF03 | Usar o mesmo código outra vez, ou um com mais de 15 minutos | «Código inválido ou expirado» |
@@ -302,6 +304,123 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T10 | Entrar como Cliente com reservas | Em Os meus pedidos vê só as suas, sem botões de alterar |
 
 Antes do B-T06, confirma que o cliente da reserva tem um e-mail teu, de teste. O e-mail sai mesmo.
+
+# Entrega C1 · o Cliente envia pedidos com ficheiros
+
+O Cliente abre **Os meus pedidos › Enviar pedido**, junta a ficha de pedido preenchida e até 4 anexos (20 MB cada) e envia. O
+fluxo `EvReq_Pedido_Enviar` confirma a sessão e o perfil no Dataverse, grava cada ficheiro no SharePoint em
+`/Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>`, regista o pedido (P-0001…) e o ficheiro no Dataverse e responde à app. Só depois
+manda a ficha ao `/api/ler-ficha` e grava o que leu no pedido, por isso a leitura não conta para o tempo de espera da app. Do
+lado direito do ecrã o Cliente vê os pedidos que enviou, o que se leu da ficha, os ficheiros e, enquanto o pedido estiver
+Recebido, pode juntar mais anexos. Transformar o pedido em reserva fica para a entrega seguinte, a da equipa.
+
+Desde 18/12 há dois caminhos no mesmo ecrã. **Carregar a ficha**: o Cliente descarrega a ficha em branco (XLSX, DOCX, ODT ou
+PDF, da biblioteca **Modelos** do site), preenche-a e junta-a. **Preencher aqui**: escreve os mesmos campos num formulário da
+app (tipo de pedido, sala ou equipamento, dia, início, fim, pessoas, equipamento extra, observações e contacto). O fluxo
+`EvReq_Pedido_Preencher` cria o pedido com os dados nas mesmas colunas da leitura e o estado da leitura **Preenchido na app**,
+e os anexos juntam-se como num pedido com ficha. O endereço da biblioteca Modelos chega à app pelo fluxo `EvReq_Pedido_Modelos`,
+que o lê da variável de ambiente do site: nenhum endereço do SharePoint fica escrito na app nem no repositório. A ficha em
+branco abre-se com a conta Microsoft de quem usa a app (neste trabalho, tu e o docente, que já têm acesso ao site).
+
+Custos: nenhum novo. O fluxo usa o conector Dataverse e a ação HTTP, que são premium, mas um fluxo chamado por uma app do
+Power Apps corre no contexto da app e fica coberto pela licença do Power Apps de quem a usa ([Power Automate licensing FAQ,
+Microsoft Learn](https://learn.microsoft.com/power-platform/admin/power-automate-licensing/faqs#power-apps-license-questions)).
+O SharePoint é standard.
+
+## C0. Site SharePoint (`sharepoint/07_site_pedidos.js`)
+
+Abre uma página qualquer do SharePoint do teu tenant (`https://<tenant>.sharepoint.com`, sem `-admin`), F12 › Consola, cola o
+script e Enter. O tenant é o do ambiente da DACEventReq e a conta tem de ser a mesma do make.powerapps.com. Para saberes o endereço, vê o valor
+da variável **Site SharePoint** da prova de conceito, ou abre o SharePoint pelo menu das aplicações do office.com. O erro
+AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» em tudo e não muda nada. Senão cria o site de comunicação
+«GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
+Cria também a biblioteca **Modelos** e grava nela as quatro fichas em branco (vão dentro do script, iguais às de
+`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. São feitas pelos geradores de
+`sharepoint/fichas/` (`gerar_ficha_xlsx.py` e `gerar_fichas_texto.py` para Word, ODT e PDF): se mudares uma ficha, volta a meter o Base64 no 07.
+No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
+`SITE_CAMINHO` no topo do script antes de o correr.
+
+## C1. Tabelas, variáveis e fluxo (`dataverse/08_pedidos_cliente.js`)
+
+1. Corre o 08 na consola do endereço da organização, como os outros. Cria as tabelas **Pedido do cliente** e **Ficheiro do
+   pedido**, as variáveis de ambiente que faltarem e os fluxos `EvReq_Pedido_Enviar`, `EvReq_Pedido_Preencher` e
+   `EvReq_Pedido_Modelos`. Numa coluna Estado da leitura que já existia, junta só a opção nova «Preenchido na app». Se parar com «Não encontrei nenhuma ligação
+   ao SharePoint», segue o caminho que a mensagem dá (Soluções › DACEventReq › Novo › Mais › Referência de ligação ›
+   SharePoint, Nova ligação com a tua conta) e corre-o outra vez.
+2. No fim aparece «POR FAZER» com as variáveis sem valor. Em make.powerapps.com › Soluções › DACEventReq › Variáveis de
+   ambiente, abre cada uma e em **Valor atual** escolhe **+ Novo valor**:
+   - **Site SharePoint**: o endereço que o C0 mostrou.
+   - **URL do serviço de leitura**: o endereço do App Service do serviço de hash (o mesmo do conector), sem `/` no fim.
+   - **Chave do serviço de leitura**: o valor da definição `DAC_CHAVE_API` do App Service (portal do Azure › App Service ›
+     Definições › Variáveis de ambiente). Copia-a de lá diretamente para aqui. Não a escrevas em mais lado nenhum.
+3. Corre o 08 outra vez. Desliga e liga o fluxo, para ele ler os valores novos, e já não deve haver «POR FAZER». A Microsoft
+   avisa que um valor novo pode levar até uma hora a chegar aos fluxos ([Environment variables,
+   FAQ](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#frequently-asked-questions)): se o
+   C1-T03 disser «ainda não está configurado», espera um pouco e tenta de novo.
+4. Antes de exportar a solução (entrega final), em cada uma das três variáveis: **Valor atual › … › Remover desta solução**.
+   O valor fica no teu ambiente mas não vai no ficheiro exportado, e a chave nunca sai daqui.
+
+5. **Lista de recursos da ficha Excel** (fluxo `EvReq_Modelos_Recursos`). A ficha Excel em branco tem uma folha escondida
+   «Listas» com a tabela `tblRecursos`, e o campo Recurso mostra essa lista (se o nome escrito não estiver lá, o Excel só avisa).
+   O fluxo, com gatilho do Dataverse, reescreve a tabela sempre que um recurso é criado, alterado ou apagado: salas e
+   equipamentos que não estão inativos. Usa o conector Excel Online (Business), que é standard
+   ([referência](https://learn.microsoft.com/connectors/excelonlinebusiness/)). Se o 08 avisar que não há ligação ao Excel
+   Online (Business), cria-a como a do SharePoint (Soluções › DACEventReq › Novo › Mais › Referência de ligação › Excel Online
+   (Business), Nova ligação com a tua conta) e corre o 08 outra vez. Atenção: escolher «Nova ligação» dentro do painel só cria a
+   ligação. Abre o painel outra vez, escolhe a ligação criada e carrega em Create, senão a referência não fica gravada.
+   O fluxo precisa também da variável **Biblioteca Modelos (id)**, que o 08 cria vazia: o valor é o identificador `b!…` que o 07
+   mostra no fim (Valor atual › + Novo valor). O fluxo não o consegue ler sozinho porque a política de dados do tenant da
+   escola bloqueia a ação «Enviar um pedido HTTP ao SharePoint». Sem esse valor, o 08 deixa o fluxo de fora e diz porquê.
+   Depois de o 07 voltar a gravar as fichas, a lista volta aos
+   recursos de exemplo: para a pôr igual ao Dataverse, abre um recurso na app e grava-o sem mudar nada. O conector pode deixar
+   o ficheiro bloqueado até 6 minutos depois de mexer nele: se o 07 der erro 423 a gravar o xlsx, espera e corre-o de novo.
+
+A chave fica numa variável de texto (o tipo Segredo exige o Azure Key Vault, fora deste trabalho). A ação HTTP que a usa tem as
+entradas protegidas, por isso não aparece no histórico das execuções.
+
+Risco que fica para o relatório: a função Utilizador Básico do Dataverse lê as variáveis de ambiente
+([Environment variables, Segurança](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#security)),
+por isso uma identidade Microsoft com acesso ao ambiente (a tua, a do docente) consegue ler a chave pela API. A alternativa sem
+esse risco é uma operação nova «LerFicha» no conector DAC2627-ServicoHash, que já guarda a chave na ligação. Fica como melhoria.
+
+## C2. Funções de segurança outra vez (`02_funcoes_seguranca.js`)
+
+Corre o 02 depois do 08: junta a leitura das tabelas novas às quatro funções (a DACEventReq Abrir app passa a ler os Pedidos do
+cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o fluxo.
+
+## C3. App no Studio
+
+1. Se o Studio ainda não tiver os controlos modernos ligados: **Definições › Atualizações › Novo › Controlos e temas
+   modernos**. O controlo Anexos moderno (`ModernAttachments`) só cola com eles ligados.
+2. **Dados › Adicionar dados**: Pedidos do cliente e Ficheiros dos pedidos.
+3. **Power Automate › Adicionar fluxo**: `EvReq_Pedido_Enviar`, `EvReq_Pedido_Preencher` e `EvReq_Pedido_Modelos`. Os dados
+   Recursos já lá estão (a lista de salas e equipamentos do formulário).
+4. Cola o ecrã novo `scrNovoPedido`. Depois elimina `scrPedidos` e cola a versão nova (tem o botão Enviar pedido e a nota
+   nova). Os outros ecrãs não mudam.
+5. Não abras o fluxo no designer para mexer no Gravar_sharepoint ou no Ler_ficha: o designer esconde o `base64ToBinary` e,
+   se editares esses campos, tira-o (está documentado na referência das funções da Microsoft). Muda sempre no 08.
+6. Guardar, fechar, abrir, Verificador de aplicações e publicar.
+
+## C4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| C1-T01 | Correr o 07 e o 08 duas vezes cada | A segunda vez diz «já existe» e não cria nada em duplicado |
+| C1-T02 | Entrar como Funcionário e olhar para o menu | Não aparece «Os meus pedidos» nem há forma de chegar a Enviar pedido (se lá chegasse por outro caminho, o ecrã devolvia-o ao painel) |
+| C1-T03 | Cliente envia uma ficha .xlsx preenchida, sem anexos | Mensagem «Pedido P-… enviado», o pedido aparece Recebido com leitura Por ler e, depois de Atualizar, Lida ou Incompleta com os campos da ficha |
+| C1-T04 | Ver no SharePoint | O ficheiro está em Pedidos › 01-Recebidos › cliente › ano › mês, com o nome AAAAMMDD-HHmmss_ficha_nome.xlsx |
+| C1-T05 | Ficha com 3 anexos (PDF, JPG e DOCX) | O pedido mostra 4 ficheiros e a ficha com SHA-256 (vê-se no Dataverse) |
+| C1-T06 | Tentar juntar um ficheiro de 25 MB e um .exe | O controlo recusa os dois antes de enviar |
+| C1-T07 | Ficha em JPG | Pedido criado com leitura Sem leitura e a mensagem «a equipa vai abri-lo» |
+| C1-T08 | Juntar 1 anexo a um pedido Recebido | Aparece nos ficheiros; com 5 ficheiros a área Juntar anexos desaparece |
+| C1-T09 | Mudar o valor da URL do serviço para `desligado` (texto sem https://, não apagar: um valor apagado pode continuar a ser usado), correr o 08 e esperar que o histórico de uma execução mostre esse valor no parâmetro. Depois enviar uma ficha | O pedido é criado e fica Sem leitura com o aviso «a leitura automática ainda não está configurada» |
+| C1-T10 | Cliente A tenta ver os pedidos do cliente B | Só vê os do seu cliente |
+| C1-T11 | Em Carregar a ficha, carregar em XLSX, Word, ODT e PDF | Cada botão descarrega a ficha em branco nesse formato |
+| C1-T12 | Em Preencher aqui, enviar sem sala, com o fim antes do início e com 12a pessoas | Três mensagens de erro, nenhum pedido criado |
+| C1-T13 | Em Preencher aqui, enviar um pedido completo com 1 anexo | «Pedido P-… enviado», o pedido aparece Recebido com leitura Preenchido na app, os campos escritos e o anexo |
+| C1-T14 | Como Gestor, criar um recurso «Sala Teste» e, uns minutos depois, descarregar a ficha XLSX e abrir a lista do campo Recurso | «Sala Teste» aparece na lista. Pôr o recurso Inativo e repetir: desaparece. Em Power Automate, as execuções do `EvReq_Modelos_Recursos` estão a verde |
+
+Repõe o valor verdadeiro da URL do serviço depois do C1-T09 e corre o 08 outra vez.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 

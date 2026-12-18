@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locPasso: 1}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)
     Children:
       - conRecuperarEcra:
           Control: GroupContainer@1.5.0
@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 48 + 44 + 9 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
+                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -276,28 +276,57 @@ Screens:
                               Height: =24
                               Text: ="Palavra-passe nova"
                               Visible: =locPasso = 2
-                        - txtRecNova:
-                            Control: Classic/TextInput@2.3.2
+                        - conRecNovaCampo:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
                             Properties:
-                              AccessibleLabel: ="Palavra-passe nova"
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evBorda
-                              Color: =evTexto
-                              Default: =""
-                              FocusedBorderColor: =evVerde
-                              FocusedBorderThickness: =2
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
                               Height: =48
-                              HintText: ="Pelo menos 15 carateres"
-                              HoverBorderColor: =evVerde
-                              LayoutMinWidth: =0
-                              Mode: =TextMode.Password
-                              RadiusBottomLeft: =10
-                              RadiusBottomRight: =10
-                              RadiusTopLeft: =10
-                              RadiusTopRight: =10
-                              Size: =evTamCorpo
-                              TabIndex: =0
+                              LayoutAlignItems: =LayoutAlignItems.Center
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =4
                               Visible: =locPasso = 2
+                            Children:
+                              - txtRecNova:
+                                  Control: Classic/TextInput@2.3.2
+                                  Properties:
+                                    AccessibleLabel: ="Palavra-passe nova"
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    BorderColor: =evBorda
+                                    Color: =evTexto
+                                    Default: =locSugestao
+                                    FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =2
+                                    Height: =48
+                                    HintText: ="Pelo menos 15 carateres"
+                                    HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
+                                    Mode: =If(locVerRecNova, TextMode.SingleLine, TextMode.Password)
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
+                                    Size: =evTamCorpo
+                                    TabIndex: =0
+                              - icoRecNovaVer:
+                                  Control: Classic/Icon@2.5.0
+                                  Properties:
+                                    AccessibleLabel: =If(locVerRecNova, "Esconder a palavra-passe", "Mostrar a palavra-passe")
+                                    Color: =evTextoSuave
+                                    Height: =44
+                                    HoverColor: =evVerde
+                                    Icon: =If(locVerRecNova, Icon.Hide, Icon.View)
+                                    OnSelect: |-
+                                      =UpdateContext({locVerRecNova: !locVerRecNova})
+                                    PaddingBottom: =10
+                                    PaddingLeft: =10
+                                    PaddingRight: =10
+                                    PaddingTop: =10
+                                    TabIndex: =0
+                                    Width: =44
                         - lblRecContador:
                             Control: Label@2.5.1
                             Properties:
@@ -310,6 +339,35 @@ Screens:
                               Text: =If(Len(txtRecNova.Text) < evMinPassword, If(evMinPassword - Len(txtRecNova.Text) = 1, "Falta 1 caratere", "Faltam " & (evMinPassword - Len(txtRecNova.Text)) & " carateres") & " (mínimo " & evMinPassword & "). Uma frase longa é mais fácil de lembrar do que símbolos.", If(Len(txtRecNova.Text) > evMaxPassword, "Passa " & (Len(txtRecNova.Text) - evMaxPassword) & " carateres do máximo de " & evMaxPassword & ".", "Comprimento válido."))
                               VerticalAlign: =VerticalAlign.Top
                               Visible: =locPasso = 2
+                        - btnRecSugerir:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Align: =Align.Left
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =Color.Transparent
+                              BorderThickness: =1
+                              Color: =evVerde
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              Fill: =Color.Transparent
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              HoverColor: =evVerdeEscuro
+                              HoverFill: =Color.Transparent
+                              OnSelect: |-
+                                =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerRecNova: true, locVerRecConfirmar: true}); Reset(txtRecNova); Reset(txtRecConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
+                              PaddingLeft: =0
+                              PressedColor: =evVerdeEscuro
+                              PressedFill: =Color.Transparent
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =evTamCorpo
+                              TabIndex: =0
+                              Text: ="Sugerir uma palavra-passe"
+                              Visible: =locPasso = 2
                         - lblRecConfirmarRot:
                             Control: Label@2.5.1
                             Properties:
@@ -320,28 +378,57 @@ Screens:
                               Height: =24
                               Text: ="Repetir a palavra-passe nova"
                               Visible: =locPasso = 2
-                        - txtRecConfirmar:
-                            Control: Classic/TextInput@2.3.2
+                        - conRecConfirmarCampo:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
                             Properties:
-                              AccessibleLabel: ="Repetir a palavra-passe nova"
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evBorda
-                              Color: =evTexto
-                              Default: =""
-                              FocusedBorderColor: =evVerde
-                              FocusedBorderThickness: =2
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
                               Height: =48
-                              HintText: ="A mesma palavra-passe"
-                              HoverBorderColor: =evVerde
-                              LayoutMinWidth: =0
-                              Mode: =TextMode.Password
-                              RadiusBottomLeft: =10
-                              RadiusBottomRight: =10
-                              RadiusTopLeft: =10
-                              RadiusTopRight: =10
-                              Size: =evTamCorpo
-                              TabIndex: =0
+                              LayoutAlignItems: =LayoutAlignItems.Center
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =4
                               Visible: =locPasso = 2
+                            Children:
+                              - txtRecConfirmar:
+                                  Control: Classic/TextInput@2.3.2
+                                  Properties:
+                                    AccessibleLabel: ="Repetir a palavra-passe nova"
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    BorderColor: =evBorda
+                                    Color: =evTexto
+                                    Default: =locSugestao
+                                    FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =2
+                                    Height: =48
+                                    HintText: ="A mesma palavra-passe"
+                                    HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
+                                    Mode: =If(locVerRecConfirmar, TextMode.SingleLine, TextMode.Password)
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
+                                    Size: =evTamCorpo
+                                    TabIndex: =0
+                              - icoRecConfirmarVer:
+                                  Control: Classic/Icon@2.5.0
+                                  Properties:
+                                    AccessibleLabel: =If(locVerRecConfirmar, "Esconder a palavra-passe", "Mostrar a palavra-passe")
+                                    Color: =evTextoSuave
+                                    Height: =44
+                                    HoverColor: =evVerde
+                                    Icon: =If(locVerRecConfirmar, Icon.Hide, Icon.View)
+                                    OnSelect: |-
+                                      =UpdateContext({locVerRecConfirmar: !locVerRecConfirmar})
+                                    PaddingBottom: =10
+                                    PaddingLeft: =10
+                                    PaddingRight: =10
+                                    PaddingTop: =10
+                                    TabIndex: =0
+                                    Width: =44
                         - btnRecDefinir:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -366,7 +453,7 @@ Screens:
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
                                         {r: IfError(EvReq_Recuperar_Definir.Run(Lower(Trim(txtRecEmail.Text)), Trim(txtRecCodigo.Text), txtRecNova.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                        Reset(txtRecNova); Reset(txtRecConfirmar);
+                                        UpdateContext({locSugestao: ""}); Reset(txtRecNova); Reset(txtRecConfirmar);
                                         UpdateContext({locAOcupado: false});
                                         If(
                                             r.resultado = "ok",

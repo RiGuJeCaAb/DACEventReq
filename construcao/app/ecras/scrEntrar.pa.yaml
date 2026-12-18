@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, "")
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); Reset(txtEntrarEmail); Reset(txtEntrarPassword); UpdateContext({locVerEntrarPassword: false})
     Children:
       - conEntrarEcra:
           Control: GroupContainer@1.5.0
@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0)
+                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0) + If(lblEntrarTentativas.Visible, lblEntrarTentativas.Height - 22, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -207,27 +207,124 @@ Screens:
                               Height: =24
                               Size: =evTamCorpo
                               Text: ="Palavra-passe"
-                        - txtEntrarPassword:
-                            Control: Classic/TextInput@2.3.2
+                        - conEntrarPasswordCampo:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
                             Properties:
-                              AccessibleLabel: ="Palavra-passe"
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evBorda
-                              Color: =evTexto
-                              Default: =""
-                              FocusedBorderColor: =evVerde
-                              FocusedBorderThickness: =2
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
                               Height: =48
-                              HintText: ="A tua palavra-passe"
-                              HoverBorderColor: =evVerde
-                              LayoutMinWidth: =0
-                              Mode: =TextMode.Password
+                              LayoutAlignItems: =LayoutAlignItems.Center
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =4
+                            Children:
+                              - txtEntrarPassword:
+                                  Control: Classic/TextInput@2.3.2
+                                  Properties:
+                                    AccessibleLabel: ="Palavra-passe"
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    BorderColor: =evBorda
+                                    Color: =evTexto
+                                    Default: =""
+                                    FillPortions: =1
+                                    FocusedBorderColor: =evVerde
+                                    FocusedBorderThickness: =2
+                                    Height: =48
+                                    HintText: ="A tua palavra-passe"
+                                    HoverBorderColor: =evVerde
+                                    LayoutMinWidth: =0
+                                    Mode: =If(locVerEntrarPassword, TextMode.SingleLine, TextMode.Password)
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
+                                    Size: =evTamCorpo
+                                    TabIndex: =0
+                              - icoEntrarPasswordVer:
+                                  Control: Classic/Icon@2.5.0
+                                  Properties:
+                                    AccessibleLabel: =If(locVerEntrarPassword, "Esconder a palavra-passe", "Mostrar a palavra-passe")
+                                    Color: =evTextoSuave
+                                    Height: =44
+                                    HoverColor: =evVerde
+                                    Icon: =If(locVerEntrarPassword, Icon.Hide, Icon.View)
+                                    OnSelect: |-
+                                      =UpdateContext({locVerEntrarPassword: !locVerEntrarPassword})
+                                    PaddingBottom: =10
+                                    PaddingLeft: =10
+                                    PaddingRight: =10
+                                    PaddingTop: =10
+                                    TabIndex: =0
+                                    Width: =44
+                        - lblEntrarTentativas:
+                            Control: Label@2.5.1
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
+                              Color: =evFogoTexto
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =22
+                              Size: =evTamMeta
+                              Text: ="Tentativa falhada " & locFalhas & " de 5. À quinta, a conta fica bloqueada 5 minutos."
+                              VerticalAlign: =VerticalAlign.Top
+                              Visible: =locFalhas > 0 && Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail && !(!IsBlank(locBloqAte) && locAgora < locBloqAte && Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail)
+                        - conEntrarBloqueio:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              BorderColor: =evFogoBorda
+                              BorderThickness: =1
+                              DropShadow: =DropShadow.None
+                              Fill: =evFogoFundo
+                              FillPortions: =0
+                              Height: =12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12
+                              LayoutDirection: =LayoutDirection.Vertical
+                              LayoutGap: =4
+                              PaddingBottom: =12
+                              PaddingLeft: =16
+                              PaddingRight: =16
+                              PaddingTop: =12
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
-                              TabIndex: =0
+                              Visible: =!IsBlank(locBloqAte) && locAgora < locBloqAte && Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail
+                            Children:
+                              - lblEntrarBloqTitulo:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evFogoTexto
+                                    FocusedBorderThickness: =2
+                                    FontWeight: =FontWeight.Bold
+                                    Height: =24
+                                    Size: =evTamCorpo
+                                    Text: ="Conta bloqueada por 5 tentativas falhadas"
+                              - lblEntrarBloqAte:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AutoHeight: =true
+                                    Color: =evFogoTexto
+                                    FocusedBorderThickness: =2
+                                    Height: =22
+                                    Size: =evTamMeta
+                                    Text: ="Podes tentar de novo a partir de " & Text(locBloqAte, "dd/mm/yyyy") & " às " & Text(locBloqAte, "hh:mm:ss") & "."
+                                    VerticalAlign: =VerticalAlign.Top
+                              - lblEntrarBloqRelogio:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evFogo
+                                    FocusedBorderThickness: =2
+                                    FontWeight: =FontWeight.Bold
+                                    Height: =40
+                                    Size: =26
+                                    Text: |-
+                                      =With({t: Max(0, DateDiff(locAgora, locBloqAte, TimeUnit.Seconds))}, Text(RoundDown(t / 60, 0), "00") & ":" & Text(Mod(t, 60), "00"))
                         - btnEntrarRecuperar:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -266,7 +363,7 @@ Screens:
                               DisabledBorderColor: =evLinha
                               DisabledColor: =evTextoSuave
                               DisabledFill: =evSuperficie
-                              DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                              DisplayMode: =If(locAOcupado || (!IsBlank(locBloqAte) && locAgora < locBloqAte && Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail), DisplayMode.Disabled, DisplayMode.Edit)
                               Fill: =evVerde
                               FontWeight: =FontWeight.Semibold
                               Height: =48
@@ -278,13 +375,24 @@ Screens:
                                     UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o e-mail e a palavra-passe."}),
                                     UpdateContext({locAOcupado: true, locMsg: ""});
                                     With(
-                                        {r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                        {r: IfError(EvReq_Sessao_Entrar.Run(Lower(Trim(txtEntrarEmail.Text)), txtEntrarPassword.Text), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: "", falha: "", bloqueadoate: ""}),
+                                         n: If(Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail, locFalhas, 0) + 1},
                                         Reset(txtEntrarPassword);
-                                        UpdateContext({locAOcupado: false});
+                                        UpdateContext({locAOcupado: false, locVerEntrarPassword: false});
                                         If(
                                             r.resultado = "ok",
+                                            UpdateContext({locFalhas: 0, locFalhasEmail: "", locBloqAte: Blank()});
                                             Set(gblSessao, {token: r.token, nome: r.nome, perfil: r.perfil, utilizadorid: r.utilizadorid, clienteid: r.clienteid, expira: DateTimeValue(r.expira)});
                                             Navigate(scrPainel, ScreenTransition.Fade),
+                                            r.falha = "bloqueado",
+                                            UpdateContext({locFalhas: 0, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text)), locBloqAte: DateTimeValue(r.bloqueadoate), locAgora: Now()});
+                                            UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}),
+                                            r.falha = "credenciais" && n >= 5,
+                                            UpdateContext({locFalhas: 0, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text)), locBloqAte: DateAdd(Now(), 5, TimeUnit.Minutes), locAgora: Now()});
+                                            UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 5 minutos."}),
+                                            r.falha = "credenciais",
+                                            UpdateContext({locFalhas: n, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text))});
+                                            UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}),
                                             UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                         )
                                     )
@@ -297,7 +405,7 @@ Screens:
                               RadiusTopRight: =10
                               Size: =evTamCorpo
                               TabIndex: =0
-                              Text: =If(locAOcupado, "A verificar…", "Entrar")
+                              Text: =If(locAOcupado, "A verificar…", !IsBlank(locBloqAte) && locAgora < locBloqAte && Lower(Trim(txtEntrarEmail.Text)) = locFalhasEmail, "Bloqueada", "Entrar")
                         - conEntrarSep:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -427,3 +535,13 @@ Screens:
             Width: =1
             X: =0
             Y: =0
+      - tmrEntrarBloqueio:
+          Control: Timer@2.1.1
+          Properties:
+            AutoStart: =false
+            Duration: =1000
+            OnTimerEnd: |-
+              =UpdateContext({locAgora: Now()})
+            Repeat: =true
+            Start: =!IsBlank(locBloqAte) && locAgora < locBloqAte
+            Visible: =false

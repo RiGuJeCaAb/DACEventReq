@@ -40,8 +40,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 
 - Autenticação própria, sem Entra ID: as palavras-passe são verificadas por um serviço de hash no Azure App Service, com
   sessão de 8 h.
-- Palavra-passe com mínimo de 15 carateres (NIST SP 800-63B rev. 4), bloqueio de 15 min após 5 falhas, contas novas
-  pendentes até aprovação.
+- Palavra-passe com mínimo de 15 carateres (NIST SP 800-63B rev. 4), bloqueio de 5 min após 5 falhas (com relógio até ao
+  desbloqueio), contas novas pendentes até aprovação.
 - Sem Encodian, sem Azure Function, sem conector Aprovações.
 - Tipo de letra Open Sans, tema verde (tokens `ev*`).
 - A IA que ajuda no projeto não entra com perfis da app nem escreve palavras-passe.
