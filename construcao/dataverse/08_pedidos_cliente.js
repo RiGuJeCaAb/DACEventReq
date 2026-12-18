@@ -90,7 +90,10 @@ if (!(await refDe(REFS.sp.nome))) {
 // esse fluxo fica para a próxima vez (aviso no fim).
 let comExcel = !!(await refDe(REFS.xl.nome));
 if (!comExcel) {
-  const outra = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid&$filter=connectorid eq '/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness'`)).value.find((r) => r.connectionid);
+  // contains em vez de eq: o caminho do conector pode vir com outro prefixo. Só conta o Excel Online (Business), não o (OneDrive).
+  const doExcel = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid,connectorid&$filter=contains(connectorid,'excelonlinebusiness')`)).value;
+  const outra = doExcel.find((r) => r.connectionid);
+  log.push(`referências do Excel Online (Business) encontradas: ${doExcel.map((r) => r.connectionreferencelogicalname + (r.connectionid ? '' : ' (sem ligação)')).join(', ') || 'nenhuma'}`);
   if (outra) {
     await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.xl.nome, connectionreferencedisplayname: 'DACEventReq · Excel Online (Business)', connectorid: '/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness', connectionid: outra.connectionid });
     log.push(`referência criada ${REFS.xl.nome} (a mesma ligação de ${outra.connectionreferencelogicalname})`);

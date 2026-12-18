@@ -47,7 +47,7 @@ function responder(metodo, url, corpo) {
     // 08: a referência do SharePoint ainda não existe; a ligação reaproveita-se de outra referência (da prova de conceito)
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqsharepoint')) return json({ value: [] });
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('daceventreqexcel')) return json({ value: [] });
-    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('shared_excelonlinebusiness')) return json({ value: estado.comExcel ? [{ connectionreferencelogicalname: 'gev_excel', connectionid: 'ligacao-xl' }] : [] });
+    if (estado.fase08 && u.includes('connectionreferences?') && u.includes('excelonlinebusiness')) return json({ value: estado.comExcel ? [{ connectionreferencelogicalname: 'gev_excel', connectionid: 'ligacao-xl' }] : [] });
     if (estado.fase08 && u.includes('connectionreferences?') && u.includes('connectorid eq')) return json({ value: estado.semSharePoint ? [] : [{ connectionreferencelogicalname: 'gev_prova_sp', connectionid: 'ligacao-sp' }] });
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
