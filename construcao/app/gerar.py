@@ -1897,7 +1897,7 @@ def ecra_novo_pedido():
     preencher = (
         f'    IsBlank(drpNovRecurso.Selected.Nome), {ERRO % (q + "Escolhe a sala ou o equipamento." + q)},\n'
         f'    IsBlank(dpkNovData.SelectedDate) || dpkNovData.SelectedDate < Today(), {ERRO % (q + "Escolhe um dia, de hoje em diante." + q)},\n'
-        f'    drpNovFim.Selected.Value <= drpNovInicio.Selected.Value, {ERRO % (q + "A hora de fim tem de ser depois da hora de início." + q)},\n'
+        f'    {minutos("drpNovFim")} <= {minutos("drpNovInicio")}, {ERRO % (q + "A hora de fim tem de ser depois da hora de início." + q)},\n'
         f'    !IsBlank(txtNovPessoas.Text) && !IsMatch(Trim(txtNovPessoas.Text), "\\d{{1,5}}"), {ERRO % (q + "O número de pessoas tem de ser um número inteiro." + q)},\n'
         f'    anxNovAnexos.IsUploading, {m_espera},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'

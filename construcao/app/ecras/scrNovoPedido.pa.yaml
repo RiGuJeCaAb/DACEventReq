@@ -1216,7 +1216,7 @@ Screens:
                                                 If(
                                                     IsBlank(drpNovRecurso.Selected.Nome), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe a sala ou o equipamento."}),
                                                     IsBlank(dpkNovData.SelectedDate) || dpkNovData.SelectedDate < Today(), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe um dia, de hoje em diante."}),
-                                                    drpNovFim.Selected.Value <= drpNovInicio.Selected.Value, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A hora de fim tem de ser depois da hora de início."}),
+                                                    (Value(Left(drpNovFim.Selected.Value, 2)) * 60 + Value(Right(drpNovFim.Selected.Value, 2))) <= (Value(Left(drpNovInicio.Selected.Value, 2)) * 60 + Value(Right(drpNovInicio.Selected.Value, 2))), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A hora de fim tem de ser depois da hora de início."}),
                                                     !IsBlank(txtNovPessoas.Text) && !IsMatch(Trim(txtNovPessoas.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O número de pessoas tem de ser um número inteiro."}),
                                                     anxNovAnexos.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
                                                     UpdateContext({locAOcupado: true, locMsg: ""});

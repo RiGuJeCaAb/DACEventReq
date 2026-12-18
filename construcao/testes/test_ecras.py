@@ -832,3 +832,12 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
     for nome in os.listdir(ECRAS):
         if nome.endswith(".pa.yaml"):
             andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding="utf-8")), nome)
+
+
+def test_horas_nao_se_comparam_como_texto():
+    """«Tipo de argumento inválido» no btnNovEnviar (18/12): <, <=, >, >= com texto dá erro em Power Fx.
+    As listas de horas (HORAS) são texto "hh:mm": comparar pelos minutos (minutos() no gerar.py)."""
+    for nome in os.listdir(ECRAS):
+        if nome.endswith('.pa.yaml'):
+            t = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
+            assert not re.search(r'(Inicio|Fim)\.Selected\.Value\s*[<>]', t), nome
