@@ -595,7 +595,6 @@ Screens:
                                           - btnNovModeloXlsx:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                AccessibleLabel: ="Descarregar a ficha em branco em Excel"
                                                 BorderColor: =evBorda
                                                 BorderThickness: =1
                                                 Color: =evTexto
@@ -624,7 +623,6 @@ Screens:
                                           - btnNovModeloDocx:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                AccessibleLabel: ="Descarregar a ficha em branco em Word"
                                                 BorderColor: =evBorda
                                                 BorderThickness: =1
                                                 Color: =evTexto
@@ -653,7 +651,6 @@ Screens:
                                           - btnNovModeloOdt:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                AccessibleLabel: ="Descarregar a ficha em branco em ODT"
                                                 BorderColor: =evBorda
                                                 BorderThickness: =1
                                                 Color: =evTexto
@@ -682,7 +679,6 @@ Screens:
                                           - btnNovModeloPdf:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                AccessibleLabel: ="Descarregar a ficha em branco em PDF"
                                                 BorderColor: =evBorda
                                                 BorderThickness: =1
                                                 Color: =evTexto

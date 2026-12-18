@@ -815,9 +815,19 @@ def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
     assert sorted(os.listdir(pasta)) == sorted(f'Ficha_pedido_GesEventos.{e}' for e in ['docx', 'odt', 'pdf', 'xlsx'])
 
 
-def test_labels_sem_accessiblelabel():
-    """Colar deu PA2108 «Unknown property 'AccessibleLabel' for control type 'Label@2.5.1'» (18/12)."""
+def test_accessiblelabel_so_em_controlos_que_o_aceitam():
+    """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
+    Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
+    aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0'}
+    def andar(n, nome):
+        if isinstance(n, dict):
+            if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
+                assert n['Control'] in aceitam, (nome, n['Control'])
+            for v in n.values():
+                andar(v, nome)
+        elif isinstance(n, list):
+            for v in n:
+                andar(v, nome)
     for nome in os.listdir(ECRAS):
-        t = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
-        for bloco in re.findall(r'Control: Label@[\d.]+\n\s+Properties:\n((?:\s{6,}\S.*\n)+?)(?=\s*-\s|\s*Children:|\Z)', t):
-            assert 'AccessibleLabel:' not in bloco, nome
+        andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding='utf-8')), nome)

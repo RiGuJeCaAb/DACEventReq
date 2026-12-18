@@ -401,7 +401,7 @@ def ecra_entrar():
         etiqueta('lblEntrarTentativas', f'="Tentativa falhada " & locFalhas & " de 5. À quinta, a conta fica bloqueada 5 minutos."', auto=True, cor='=evFogoTexto',
                  FontWeight='=FontWeight.Semibold', Height='=22', Size='=evTamMeta', Visible=f'=locFalhas > 0 && {email} = locFalhasEmail && !({bloqueado})'),
         # Aviso de bloqueio com a data e hora do desbloqueio e o relógio a descer (o temporizador acerta locAgora a cada segundo).
-    # O Label não tem AccessibleLabel (erro PA2108 ao colar, 18/12): o leitor de ecrã lê o próprio texto.
+    # O Label e o Classic/Button não têm AccessibleLabel (erro PA2108 ao colar, 18/12): o leitor de ecrã lê o próprio texto.
         caixa('conEntrarBloqueio', {
             'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evFogoBorda', 'BorderThickness': '=1', 'Fill': '=evFogoFundo', 'FillPortions': '=0',
             'Height': '=12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12', 'LayoutGap': '=4', 'PaddingBottom': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=12',
@@ -1928,7 +1928,7 @@ def ecra_novo_pedido():
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ficha),
         rotulo('lblNovModelosRot', 'Ficha em branco', Visible='=' + ficha),
         caixa('conNovModelos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + ficha}, [
-            botao(f'btnNovModelo{n}', f'="{t}"', descarregar(ext), 'secundario', AccessibleLabel=f'="Descarregar a ficha em branco em {t}"',
+            botao(f'btnNovModelo{n}', f'="{t}"', descarregar(ext), 'secundario',
                   DisplayMode='=If(IsBlank(locModelos), DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0',
                   Width='=RoundDown((Parent.Width - 2 - 3 * 8) / 4, 0)')
             for n, t, ext in MODELOS
