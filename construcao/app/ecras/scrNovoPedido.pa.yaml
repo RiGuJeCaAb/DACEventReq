@@ -1524,7 +1524,7 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
-                                                Text: ="Leitura da ficha"
+                                                Text: ="Leitura"
                                                 VerticalAlign: =VerticalAlign.Top
                                                 Width: =140
                                           - lblNovDetLeitura:
@@ -1634,7 +1634,8 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
-                                                Text: =locEnv.'Dia (lido)' & If(IsBlank(locEnv.'Hora de início (lida)'), "", ", " & locEnv.'Hora de início (lida)' & " – " & locEnv.'Hora de fim (lida)')
+                                                Text: |-
+                                                  =With({d: locEnv.'Dia (lido)'}, If(IsMatch(d, "\d{4}-\d{2}-\d{2}"), Right(d, 2) & "/" & Mid(d, 6, 2) & "/" & Left(d, 4), d)) & If(IsBlank(locEnv.'Hora de início (lida)'), "", ", " & locEnv.'Hora de início (lida)' & " – " & locEnv.'Hora de fim (lida)')
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conNovDetPessoas:
                                         Control: GroupContainer@1.5.0
@@ -1788,7 +1789,7 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 Size: =evTamMeta
-                                                Text: ="Em falta na ficha"
+                                                Text: ="Em falta"
                                                 VerticalAlign: =VerticalAlign.Top
                                                 Width: =140
                                           - lblNovDetFalta:
@@ -1799,7 +1800,7 @@ Screens:
                                                 FocusedBorderThickness: =2
                                                 Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
-                                                Text: =locEnv.'Campos em falta'
+                                                Text: =Substitute(Substitute(Substitute(Substitute(Substitute(locEnv.'Campos em falta', "tipo_pedido", "Tipo de pedido"), "hora_inicio", "Início"), "hora_fim", "Fim"), "recurso", "Recurso"), "data", "Data")
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conNovDetAvisos:
                                         Control: GroupContainer@1.5.0
@@ -1924,7 +1925,8 @@ Screens:
                                                 FocusedBorderThickness: =0
                                                 Height: =22
                                                 Size: =evTamMeta
-                                                Text: =Text(ThisItem.Papel) & "  ·  " & Text(ThisItem.'Tamanho (bytes)' / 1000000, "0.0") & " MB"
+                                                Text: |-
+                                                  =Text(ThisItem.Papel) & "  ·  " & With({b: ThisItem.'Tamanho (bytes)'}, If(b < 1000000, Text(Max(1, RoundUp(b / 1000, 0))) & " kB", Text(b / 1000000, "0.0") & " MB"))
                                                 Width: =Parent.TemplateWidth - 40 - 48
                                                 Wrap: =false
                                                 X: =36

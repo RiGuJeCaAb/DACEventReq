@@ -1814,6 +1814,9 @@ def ecra_pedidos():
 # ficheiros). Cada ficheiro vai numa chamada ao EvReq_Pedido_Enviar: a ficha cria o pedido e os anexos juntam-se a ele.
 P_EST = "'Estado do pedido (Pedidos do cliente)'"
 TIPOS_FICHEIRO = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'heic', 'webp', 'jxl', 'doc', 'docx', 'rtf', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'msg', 'eml']
+# O serviço devolve os campos em falta com os nomes técnicos da ficha (tipo_pedido, hora_inicio…): a app mostra os rótulos da ficha
+CAMPOS_FICHA_NOMES = ('Substitute(Substitute(Substitute(Substitute(Substitute({}, "tipo_pedido", "Tipo de pedido"), "hora_inicio", "Início"), '
+                      '"hora_fim", "Fim"), "recurso", "Recurso"), "data", "Data")')
 MAX_MB = 20  # como o fluxo e o serviço de leitura (1 MB = 1 000 000 bytes, como o controlo Anexos)
 
 
@@ -1990,15 +1993,16 @@ def ecra_novo_pedido():
     lido = lambda col: f"{ver} && !IsBlank(locEnv.'{col}')"
     pares = [
         ('Estado', 'Estado', "=Text(locEnv.'Estado do pedido')", ver),
-        ('Leitura', 'Leitura da ficha', "=Text(locEnv.'Estado da leitura')", ver),
+        # rótulos curtos: com 140 px, «Leitura da ficha» e «Em falta na ficha» contavam duas linhas e deixavam um buraco (visto a 18/12)
+        ('Leitura', 'Leitura', "=Text(locEnv.'Estado da leitura')", ver),
         ('Tipo', 'Tipo de pedido', "=locEnv.'Tipo de pedido (lido)'", lido('Tipo de pedido (lido)')),
         ('Recurso', 'Sala ou equipamento', "=locEnv.'Recurso (lido)'", lido('Recurso (lido)')),
-        ('Dia', 'Dia', "=locEnv.'Dia (lido)' & If(IsBlank(locEnv.'Hora de início (lida)'), \"\", \", \" & locEnv.'Hora de início (lida)' & \" – \" & locEnv.'Hora de fim (lida)')", lido('Dia (lido)')),
+        ('Dia', 'Dia', "=With({d: locEnv.'Dia (lido)'}, If(IsMatch(d, \"\\d{4}-\\d{2}-\\d{2}\"), Right(d, 2) & \"/\" & Mid(d, 6, 2) & \"/\" & Left(d, 4), d)) & If(IsBlank(locEnv.'Hora de início (lida)'), \"\", \", \" & locEnv.'Hora de início (lida)' & \" – \" & locEnv.'Hora de fim (lida)')", lido('Dia (lido)')),
         ('Pessoas', 'Pessoas', "=Text(locEnv.'Pessoas (lido)')", lido('Pessoas (lido)')),
         ('Equip', 'Equipamento extra', "=locEnv.'Equipamento extra (lido)'", lido('Equipamento extra (lido)')),
         ('Obs', 'Observações', "=locEnv.'Observações (lidas)'", lido('Observações (lidas)')),
         ('Contacto', 'Contacto', "=locEnv.'Contacto (lido)'", lido('Contacto (lido)')),
-        ('Falta', 'Em falta na ficha', "=locEnv.'Campos em falta'", lido('Campos em falta')),
+        ('Falta', 'Em falta', '=' + CAMPOS_FICHA_NOMES.format("locEnv.'Campos em falta'"), lido('Campos em falta')),
         ('Avisos', 'Avisos da leitura', "=locEnv.'Avisos da leitura'", lido('Avisos da leitura')),
         ('Motivo', 'Motivo da recusa', "=locEnv.'Motivo da recusa'", lido('Motivo da recusa')),
     ]
@@ -2010,7 +2014,7 @@ def ecra_novo_pedido():
     }, [
         ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
         etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=2'),
-        etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & Text(ThisItem.'Tamanho (bytes)' / 1000000, \"0.0\") & \" MB\"", esticar=False, cor='=evTextoSuave',
+        etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & With({b: ThisItem.'Tamanho (bytes)'}, If(b < 1000000, Text(Max(1, RoundUp(b / 1000, 0))) & \" kB\", Text(b / 1000000, \"0.0\") & \" MB\"))", esticar=False, cor='=evTextoSuave',
                  FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=26'),
         ctl('icoNovFAbrir', 'Classic/Icon@2.5.0', {'AccessibleLabel': "=\"Abrir \" & ThisItem.'Nome original'", 'Color': '=evVerde', 'DisplayMode': f"=If({ABRIR_URL} = \"\", DisplayMode.Disabled, DisplayMode.Edit)",
             'Height': '=44', 'Icon': '=Icon.View', 'OnSelect': f'=Launch({ABRIR_URL})', 'PaddingBottom': '=10', 'PaddingLeft': '=10',
