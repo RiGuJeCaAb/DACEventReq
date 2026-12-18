@@ -317,8 +317,6 @@ Screens:
                               - lblEntrarBloqRelogio:
                                   Control: Label@2.5.1
                                   Properties:
-                                    AccessibleLabel: |-
-                                      =With({t: Max(0, DateDiff(locAgora, locBloqAte, TimeUnit.Seconds))}, "Faltam " & RoundDown(t / 60, 0) & " minutos e " & Mod(t, 60) & " segundos para o desbloqueio")
                                     AlignInContainer: =AlignInContainer.Stretch
                                     Color: =evFogo
                                     FocusedBorderThickness: =2

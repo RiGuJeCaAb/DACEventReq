@@ -400,7 +400,8 @@ def ecra_entrar():
         campo_senha('txtEntrarPassword', 'Palavra-passe', 'A tua palavra-passe'),
         etiqueta('lblEntrarTentativas', f'="Tentativa falhada " & locFalhas & " de 5. À quinta, a conta fica bloqueada 5 minutos."', auto=True, cor='=evFogoTexto',
                  FontWeight='=FontWeight.Semibold', Height='=22', Size='=evTamMeta', Visible=f'=locFalhas > 0 && {email} = locFalhasEmail && !({bloqueado})'),
-        # Aviso de bloqueio com a data e hora do desbloqueio e o relógio a descer (o temporizador acerta locAgora a cada segundo)
+        # Aviso de bloqueio com a data e hora do desbloqueio e o relógio a descer (o temporizador acerta locAgora a cada segundo).
+    # O Label não tem AccessibleLabel (erro PA2108 ao colar, 18/12): o leitor de ecrã lê o próprio texto.
         caixa('conEntrarBloqueio', {
             'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evFogoBorda', 'BorderThickness': '=1', 'Fill': '=evFogoFundo', 'FillPortions': '=0',
             'Height': '=12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12', 'LayoutGap': '=4', 'PaddingBottom': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=12',
@@ -410,7 +411,6 @@ def ecra_entrar():
             etiqueta('lblEntrarBloqAte', '="Podes tentar de novo a partir de " & Text(locBloqAte, "dd/mm/yyyy") & " às " & Text(locBloqAte, "hh:mm:ss") & "."', auto=True,
                      cor='=evFogoTexto', Height='=22', Size='=evTamMeta'),
             etiqueta('lblEntrarBloqRelogio', f'=With({{t: {segundos}}}, Text(RoundDown(t / 60, 0), "00") & ":" & Text(Mod(t, 60), "00"))',
-                     AccessibleLabel=f'=With({{t: {segundos}}}, "Faltam " & RoundDown(t / 60, 0) & " minutos e " & Mod(t, 60) & " segundos para o desbloqueio")',
                      cor='=evFogo', FontWeight='=FontWeight.Bold', Height='=40', Size='=26'),
         ]),
         botao('btnEntrarRecuperar', '="Esqueci-me da palavra-passe"', '=Navigate(scrRecuperar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.End', Width='=Min(290, Parent.Width - 64)', Align='=Align.Right'),

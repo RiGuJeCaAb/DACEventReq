@@ -813,3 +813,11 @@ def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
     # as fichas em branco do repositório são as que o 07 grava
     pasta = os.path.join(os.path.dirname(ECRAS), '..', 'sharepoint', 'modelos')
     assert sorted(os.listdir(pasta)) == sorted(f'Ficha_pedido_GesEventos.{e}' for e in ['docx', 'odt', 'pdf', 'xlsx'])
+
+
+def test_labels_sem_accessiblelabel():
+    """Colar deu PA2108 «Unknown property 'AccessibleLabel' for control type 'Label@2.5.1'» (18/12)."""
+    for nome in os.listdir(ECRAS):
+        t = open(os.path.join(ECRAS, nome), encoding='utf-8').read()
+        for bloco in re.findall(r'Control: Label@[\d.]+\n\s+Properties:\n((?:\s{6,}\S.*\n)+?)(?=\s*-\s|\s*Children:|\Z)', t):
+            assert 'AccessibleLabel:' not in bloco, nome
