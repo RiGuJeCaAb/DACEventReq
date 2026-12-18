@@ -14,7 +14,7 @@ App Power Apps (canvas) de pedidos e reservas de salas e equipamentos para a **G
 ## Restrições do trabalho
 
 - Autenticação própria, sem Entra ID: serviço de hash no Azure App Service, sessão de 8 h.
-- Palavra-passe com mínimo de 15 caracteres, bloqueio de 15 min após 5 falhas, contas novas pendentes até aprovação.
+- Palavra-passe com mínimo de 15 caracteres, bloqueio de 5 min após 5 falhas (com relógio até ao desbloqueio), contas novas pendentes até aprovação.
 - Sem Encodian, sem Azure Function, sem conector Aprovações.
 - Tipo de letra Open Sans, tema verde (tokens `ev*`).
 - Entrega a 17/01/2027.
