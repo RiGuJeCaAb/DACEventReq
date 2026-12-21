@@ -31,7 +31,7 @@ a identidade Microsoft que abre a app pode ler.
 | Interface responsiva (computador, tablet, telemóvel de pé e deitado) | Feito, validado no Studio e num telemóvel |
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
-| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T11); retoques de 21/12 por testar |
+| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
 | Saídas e devoluções, alertas, estatísticas | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
