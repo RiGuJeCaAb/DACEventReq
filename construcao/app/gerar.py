@@ -809,7 +809,7 @@ def ecra_painel():
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
     conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
-        caixa('conPainelOla', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({ola_e.replace("conPainelOla.", "Self.")}, {ola_altura} + 12 + 44, Max({ola_altura}, 44))',
+        caixa('conPainelOla', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({ola_e.replace("conPainelOla.", "Self.")}, {ola_altura} + 12 + 48, Max({ola_altura}, 48))',
                                'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, [
             caixa('conPainelOlaTexto', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': '=' + ola_altura, 'LayoutMinWidth': '=0',
                                         'Width': f'=If({ola_e}, Parent.Width - 2, Parent.Width - 2 - 12 - {acoes_l})'}, [
@@ -824,7 +824,9 @@ def ecra_painel():
             ]),
             # Sem AlignInContainer explícito o Studio esticava o contentor à largura toda da fila (908 px em vez de 342) e
             # espremia a saudação a 260 px, com o botão «Aprovar contas» fora do ecrã (visto a 15/12 a 1200 px)
-            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.Center', 'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'PaddingRight': '=2',
+            # 2 px à volta: com a fila da altura do botão (44) o contorno de «A minha conta» ficava cortado em baixo (visto a 21/12)
+            caixa('conPainelAcoes', {'AlignInContainer': '=AlignInContainer.Center', 'FillPortions': '=0', 'Height': '=48', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
+                                     'PaddingBottom': '=2', 'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2',
                                      'Width': f'=If({ola_e}, Parent.Width - 2, {acoes_l})'}, [
                 # Larguras calculadas e LayoutMinWidth 0: com FillPortions o Studio não encolhia os botões abaixo do mínimo por omissão
                 # e, no iPhone ao alto, o «Aprovar contas» passava a margem e ficava com os cantos da direita cortados (visto a 16/12)

@@ -449,7 +449,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), (22 + lblPainelOla.Height + lblPainelPerfil.Height + 4) + 12 + 44, Max((22 + lblPainelOla.Height + lblPainelPerfil.Height + 4), 44))
+                              Height: =If(Self.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), (22 + lblPainelOla.Height + lblPainelPerfil.Height + 4) + 12 + 48, Max((22 + lblPainelOla.Height + lblPainelPerfil.Height + 4), 48))
                               LayoutAlignItems: =LayoutAlignItems.Center
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
@@ -505,11 +505,14 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Center
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =44
+                                    Height: =48
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutMinWidth: =0
+                                    PaddingBottom: =2
+                                    PaddingLeft: =2
                                     PaddingRight: =2
+                                    PaddingTop: =2
                                     Width: =If(conPainelOla.Width - 2 < 260 + 12 + If(gblSessao.perfil = "Gestor", 342, 172), Parent.Width - 2, If(gblSessao.perfil = "Gestor", 342, 172))
                                   Children:
                                     - btnPainelConta:
