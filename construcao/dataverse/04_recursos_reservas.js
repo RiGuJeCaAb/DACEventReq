@@ -51,7 +51,8 @@ const ESTADO_RECURSO = { disponivel: OPC, manutencao: OPC + 1, inativo: OPC + 2 
 const TIPO_CLIENTE = { interno: OPC, externo: OPC + 1 };
 // Escolhas da tabela Reserva, pela ordem do 01_modelo.js. A app nunca escolhe a origem «Área do cliente» (chega com os ficheiros).
 const TIPO_PEDIDO = { sala: OPC, equipamento: OPC + 1 };
-const ORIGEM = { email: OPC, telefone: OPC + 1, presencial: OPC + 2 };
+// app: reserva criada a partir de um pedido que o Cliente enviou na app (C2), opção «Área do cliente» do 01
+const ORIGEM = { email: OPC, telefone: OPC + 1, presencial: OPC + 2, app: OPC + 3 };
 const ESTADO_RESERVA = { porvalidar: OPC, confirmada: OPC + 1, emuso: OPC + 2, concluida: OPC + 3, faturada: OPC + 4, rejeitada: OPC + 5, cancelada: OPC + 6 };
 
 // 1 · Referências de ligação (criadas pelo 03). Confirma-se antes de mudar qualquer coisa -------------------------------
@@ -329,7 +330,7 @@ const CLIENTE_R = "outputs('Ler_cliente')?['body']";
 const NUMERO_NOVO = `outputs('Criar_reserva')?['body/${c('numero')}']`;
 const reservaCriar = {
   gatilho: gatilhoApp([
-    ['Token', 'Testemunho de sessão'], ['ClienteId', 'GUID do cliente'], ['Origem', 'email, telefone ou presencial'],
+    ['Token', 'Testemunho de sessão'], ['ClienteId', 'GUID do cliente'], ['Origem', 'email, telefone, presencial ou app (pedido do Cliente na app)'],
     ['Inicio', 'Início em UTC, ISO 8601'], ['Fim', 'Fim em UTC, ISO 8601'],
     ['Linhas', 'JSON: lista de {recurso: GUID, quantidade: inteiro}, de 1 a 20'], ['Observacoes', 'Até 4000 carateres, ou vazio'],
   ]),
@@ -348,7 +349,7 @@ const reservaCriar = {
       Ids_pedidos: escolher("@outputs('Ler_linhas_pedidas')", "@toLower(string(item()?['recurso']))", { Ler_linhas_pedidas: ['Succeeded'] }),
       Validar: {
         runAfter: { Ids_pedidos: ['Succeeded'] }, type: 'Switch',
-        expression: `@if(empty(${LIMPA(1)}),'cliente',if(not(contains(createArray('email','telefone','presencial'),${ORIG})),'origem',if(or(less(length(body('Ids_pedidos')),1),greater(length(body('Ids_pedidos')),20)),'linhas',if(lessOrEquals(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),'periodo',if(less(ticks(${LIMPA(3)}),ticks(addMinutes(utcNow(),-5))),'passado',if(greater(sub(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),mul(31,864000000000)),'longo',if(less(length(union(body('Ids_pedidos'),body('Ids_pedidos'))),length(body('Ids_pedidos'))),'repetido',if(greater(length(${LIMPA(6)}),4000),'obs','ok'))))))))`,
+        expression: `@if(empty(${LIMPA(1)}),'cliente',if(not(contains(createArray('email','telefone','presencial','app'),${ORIG})),'origem',if(or(less(length(body('Ids_pedidos')),1),greater(length(body('Ids_pedidos')),20)),'linhas',if(lessOrEquals(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),'periodo',if(less(ticks(${LIMPA(3)}),ticks(addMinutes(utcNow(),-5))),'passado',if(greater(sub(ticks(${LIMPA(4)}),ticks(${LIMPA(3)})),mul(31,864000000000)),'longo',if(less(length(union(body('Ids_pedidos'),body('Ids_pedidos'))),length(body('Ids_pedidos'))),'repetido',if(greater(length(${LIMPA(6)}),4000),'obs','ok'))))))))`,
         cases: {
           cliente: { case: 'cliente', ...recusar('Escolhe o cliente.', 'cliente') },
           origem: { case: 'origem', ...recusar('Escolhe a origem do pedido: e-mail, telefone ou presencial.', 'origem') },
@@ -505,7 +506,7 @@ const reservaDecidir = {
         Atividade_decidida: atividade(`Reserva: @{${D_ACAO}}`, 'Reserva', `@{${RV_NUM}}`, `Cliente @{${CLIENTE_D}?['${c('nome')}']}. Motivo: @{${D_MOTIVO}}`, QUEM_ID, {}),
         Nomes_recursos: escolher("@outputs('Ler_linhas_reserva')?['body/value']", `@item()?['${c('nome')}']`, {}),
         // RF11: e-mail ao cliente na confirmação, na rejeição e no cancelamento (com o motivo), se o cliente tiver e-mail.
-        // O cancelamento também avisa: o cliente pode já contar com uma reserva Confirmada (pedido do Ricardo a 16/12).
+        // O cancelamento também avisa: o cliente pode já contar com uma reserva Confirmada (pedido de 16/12).
         Avisar_cliente: se({ not: { equals: [`@empty(${EMAIL_D})`, true] } }, { Nomes_recursos: ['Succeeded'] }, {
           actions: {
             Email_cliente: enviarEmail('cliente', `@{${EMAIL_D}}`, `DACEventReq: reserva @{${RV_NUM}} @{${PALAVRA_D}}`,

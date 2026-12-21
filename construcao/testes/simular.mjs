@@ -132,7 +132,7 @@ function responder(metodo, url, corpo) {
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
 }
-// 06: [tipo, estado, preço/hora] dos recursos do 05, com a Sala Douro em manutenção (como no ambiente do Ricardo)
+// 06: [tipo, estado, preço/hora] dos recursos do 05, com a Sala Douro em manutenção (como no ambiente de testes)
 const NIFS06 = ['INT-MARKETING', 'INT-RH', 'INT-FINANCEIRA', 'INT-COMERCIAL', '509812376', '513274650', '507643186', '518930246', '504127969', '515682039', '506398714', '512745307'];
 const RECURSOS06 = {
   'Auditório Principal': [0, 0, 85], 'Sala Atlântico': [0, 0, 35], 'Sala Douro': [0, 1, 25.5], 'Sala Tejo': [0, 0, 20], 'Sala Mondego': [0, 0, 18],
@@ -441,8 +441,8 @@ assert.ok(!/select=[^&]*value\b(?!id)/.test(decodeURIComponent(leituraChave.url)
 assert.ok(r8.avisos.some((a) => a.includes('gev_UrlServicoLeitura')), r8.avisos.join('\n'));
 assert.ok(!r8.avisos.some((a) => a.includes('gev_SiteSharePoint') || a.includes('gev_ChaveServico')), r8.avisos.join('\n'));
 const fluxos8 = p8.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
-assert.deepEqual(fluxos8.map((f) => f.corpo.name), ['EvReq_Pedido_Enviar', 'EvReq_Pedido_Preencher', 'EvReq_Pedido_Modelos']);
-assert.deepEqual(r8.log.filter((l) => l.startsWith('ativar')), ['Enviar', 'Preencher', 'Modelos'].map((n) => `ativar EvReq_Pedido_${n} adiado: faltam valores (gev_UrlServicoLeitura)`));
+assert.deepEqual(fluxos8.map((f) => f.corpo.name), ['EvReq_Pedido_Enviar', 'EvReq_Pedido_Preencher', 'EvReq_Pedido_Modelos', 'EvReq_Pedido_Decidir']);
+assert.deepEqual(r8.log.filter((l) => l.startsWith('ativar')), ['Enviar', 'Preencher', 'Modelos', 'Decidir'].map((n) => `ativar EvReq_Pedido_${n} adiado: faltam valores (gev_UrlServicoLeitura)`));
 assert.ok(!p8.some((p) => p.metodo === 'PATCH' && p.corpo?.statecode === 1), 'sem valores não se liga o fluxo');
 // Um valor do site que não é um endereço https sem / no fim dá aviso
 estado.valorSite = 'https://contoso.sharepoint.com/sites/GesEventosDACEventReq/';
@@ -599,5 +599,30 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   assert.deepEqual(todas.Apagar_antigas.runAfter, { Acrescentar: ['Succeeded'] }, 'acrescenta antes de apagar');
   assert.equal(todas.Apagar_linha.inputs.parameters.idColumn, 'Lote');
   assert.ok(todas.Sem_recursos && todas.Lista_igual, 'não mexe na tabela sem recursos nem quando a lista é igual');
+}
+// EvReq_Pedido_Decidir: só a equipa, transições permitidas, reserva do mesmo cliente, ficheiros movidos depois de responder
+{
+  const cd = JSON.parse(fluxos8.find((f) => f.corpo.name === 'EvReq_Pedido_Decidir').corpo.clientdata);
+  const d = cd.properties.definition;
+  const todas = acoesDe(d.actions);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_office365', 'shared_sharepointonline']);
+  assert.equal(cd.properties.connectionReferences.shared_office365.connection.connectionReferenceLogicalName, 'gev_daceventreqoutlook');
+  assert.deepEqual(Object.keys(todas.Validar.cases), ['acao', 'pedido', 'motivo', 'reserva']);
+  assert.match(JSON.stringify(todas.So_equipa.expression), /createArray\('\d+','\d+'\)/);
+  for (const n of ['So_equipa', 'Sem_pedido', 'Estado_errado', 'Reserva_alheia']) assert.ok(todas[n], n);
+  assert.deepEqual(Object.keys(todas.Aplicar.cases).map((k) => todas.Aplicar.cases[k].case), ['analisar', 'converter', 'recusar']);
+  assert.ok(JSON.stringify(todas.Gravar_converter.inputs.parameters).includes('gev_Reserva@odata.bind'));
+  assert.ok(JSON.stringify(todas.Gravar_recusar.inputs.parameters).includes('gev_motivorecusa'));
+  // Os ficheiros mudam de pasta depois da resposta, um de cada vez: copiar, atualizar o registo e só então apagar o original
+  assert.deepEqual(d.actions.Tentar.actions.Depois_decidido.runAfter, { Responder_ok_d: ['Succeeded'] });
+  assert.equal(todas.Mover.runtimeConfiguration.concurrency.repetitions, 1);
+  assert.equal(todas.Ler_conteudo.inputs.host.operationId, 'GetFileContent');
+  assert.equal(todas.Gravar_copia.inputs.host.operationId, 'CreateFile');
+  assert.match(todas.Gravar_copia.inputs.parameters.folderPath, /^@\{concat\('\/Pedidos\/',variables\('destino'\)/);
+  assert.deepEqual(todas.Apagar_original.runAfter, { Gravar_pasta: ['Succeeded'] });
+  assert.deepEqual(todas.Apagar_copia.runAfter, { Gravar_pasta: ['Failed', 'TimedOut'] });
+  assert.ok(!Object.values(todas).some((a) => a.inputs?.host?.operationId === 'HttpRequest'), 'a política do tenant bloqueia o pedido HTTP ao SharePoint');
+  assert.equal(todas.Email_cliente_d.inputs.host.operationId, 'SendEmailV2');
+  assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
 }
 process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length} fluxos (definições em construcao/testes/saida)\n`);

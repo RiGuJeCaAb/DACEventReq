@@ -12,7 +12,7 @@
 // Fluxos (gatilho Power Apps V2, todos respondem com o mesmo esquema: resultado, mensagem, token, nome, perfil,
 // utilizadorid, clienteid, expira; o EvReq_Sessao_Entrar junta falha e bloqueadoate, para a app contar e mostrar o bloqueio):
 //   EvReq_Conta_Criar          criar conta (fica Pendente), confirmar e avisar                       RF01, RNF01, RNF03
-//   EvReq_Sessao_Entrar        verificar a palavra-passe, bloquear à 5.ª falha, abrir sessão de 8 h      RF02, RNF02, RNF15
+//   EvReq_Sessao_Entrar        verificar a palavra-passe, bloquear à 5.ª falha, abrir sessão de 2 h      RF02, RNF02, RNF15
 //   EvReq_Sessao_Terminar      sair (a sessão deixa de valer)                                           RNF15
 //   EvReq_Conta_Decidir        o Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil          RF19
 //   EvReq_Recuperar_Pedir      enviar um código de uso único por e-mail (15 minutos)                    RF03
@@ -273,7 +273,7 @@ const entrar = {
           // O testemunho é gerado na própria criação (protegida) e lido da resposta dela: um Compose não aceita proteção
           Abrir_sessao: criar(SES, {
             [c('nome')]: `@{${U}?['${c('nome')}']} · @{formatDateTime(utcNow(),'yyyy-MM-dd HH:mm')} UTC`,
-            [c('testemunho')]: "@replace(concat(guid(),guid()),'-','')", [c('expiraem')]: '@addHours(utcNow(),8)',
+            [c('testemunho')]: "@replace(concat(guid(),guid()),'-','')", [c('expiraem')]: '@addHours(utcNow(),2)',
             [`${PFX}_Utilizador@odata.bind`]: `/${UT}(@{${U}?['${c('utilizadorid')}']})`,
           }, { Conforme_o_estado: ['Succeeded'] }, SEGURO),
           Registar_acesso: atualizar(UT, `@${U}?['${c('utilizadorid')}']`, { [c('ultimoacesso')]: '@utcNow()' }, { Abrir_sessao: ['Succeeded'] }),
@@ -323,7 +323,7 @@ const sair = {
       }),
       Responder_ok: responder({ resultado: 'ok', mensagem: 'Saíste da app.' }, { Ha_sessao: ['Succeeded'] }),
     }),
-    ...erroTecnico('Não foi possível terminar a sessão no servidor. Ela expira sozinha ao fim de 8 horas.'),
+    ...erroTecnico('Não foi possível terminar a sessão no servidor. Ela expira sozinha ao fim de 2 horas.'),
   },
 };
 
@@ -550,7 +550,7 @@ const mudarPassword = {
 // 11 · Criar ou atualizar os fluxos e ativá-los -------------------------------------------------------------------------
 const FLUXOS = [
   { nome: 'EvReq_Conta_Criar', desc: 'DACEventReq · RF01. Cria a conta Pendente com o resumo PBKDF2 do serviço de hash e avisa os Gestores.', refs: { ...ref('dv'), ...ref('hs'), ...ref('ol') }, def: def(contaCriar, true) },
-  { nome: 'EvReq_Sessao_Entrar', desc: 'DACEventReq · RF02. Verifica a palavra-passe no serviço de hash, bloqueia 5 minutos à quinta falha e abre uma sessão de 8 horas.', refs: { ...ref('dv'), ...ref('hs') }, def: def(entrar) },
+  { nome: 'EvReq_Sessao_Entrar', desc: 'DACEventReq · RF02. Verifica a palavra-passe no serviço de hash, bloqueia 5 minutos à quinta falha e abre uma sessão de 2 horas.', refs: { ...ref('dv'), ...ref('hs') }, def: def(entrar) },
   { nome: 'EvReq_Sessao_Terminar', desc: 'DACEventReq · RNF15. Termina a sessão (sair).', refs: { ...ref('dv') }, def: def(sair) },
   { nome: 'EvReq_Conta_Decidir', desc: 'DACEventReq · RF19. O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil de uma conta. O perfil vem da sessão.', refs: { ...ref('dv'), ...ref('ol') }, def: def(decidir, true) },
   { nome: 'EvReq_Recuperar_Pedir', desc: 'DACEventReq · RF03. Envia um código de uso único, válido 15 minutos, para recuperar a palavra-passe.', refs: { ...ref('dv'), ...ref('ol') }, def: def(recuperarPedir) },

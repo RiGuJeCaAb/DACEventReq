@@ -469,7 +469,8 @@ def test_listas_vazias_escondem_a_galeria():
     listas = {n: c for n, c in todos() if isinstance(n, str) and re.match(r'gal\w+Lista$', n)}
     assert {'galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'} <= set(listas)
     for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
-        assert listas[nome]['Properties']['Visible'] == '=!IsEmpty(Self.AllItems)', nome
+        # pode juntar uma condição antes (Os meus pedidos mostra uma de duas listas, conforme a pílula escolhida)
+        assert listas[nome]['Properties']['Visible'].endswith('!IsEmpty(Self.AllItems)'), nome
 
 
 def test_subtitulo_do_painel_tem_altura_pelas_linhas():
@@ -498,7 +499,7 @@ def test_contentores_de_largura_fixa_em_filas_que_mudam_de_direcao_dizem_como_al
 
 
 def test_tamanhos_de_letra_acompanham_a_largura_e_nunca_crescem():
-    # Pedido do Ricardo (15/12): a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
+    # Pedido de 15/12: a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
     sys.path.insert(0, os.path.join(RAIZ, 'app'))
     import gerar
     formulas = gerar.app_yaml()['App']['Properties']['Formulas']
@@ -708,7 +709,7 @@ def test_cancelar_reserva_pede_motivo():
 
 
 def test_cancelar_reserva_grava_motivo_e_avisa_o_cliente():
-    # Pedido do Ricardo a 16/12: o cliente recebe e-mail também no cancelamento, com o motivo
+    # pedido de 16/12: o cliente recebe e-mail também no cancelamento, com o motivo
     texto = json.dumps(_acoes('EvReq_Reserva_Decidir'), ensure_ascii=False)
     assert "contains(createArray('rejeitar','cancelar')" in texto
     with open(os.path.join(SAIDA_FLUXOS, 'EvReq_Reserva_Decidir.json'), encoding='utf-8') as f:
@@ -898,3 +899,110 @@ def test_fichas_word_odt_pdf_com_o_que_o_servico_le_e_07_igual_ao_repositorio():
     for e in ('docx', 'odt', 'pdf'):
         b64 = re.search(r"\['Ficha_pedido_GesEventos\.%s', '([A-Za-z0-9+/=]+)'" % e, js).group(1)
         assert base64.b64decode(b64) == open(mod(e), 'rb').read(), e
+
+
+def test_pedidos_dos_clientes_so_equipa_e_reserva_ligada_ao_pedido():
+    """C2: o ecrã da equipa só lê os pedidos com sessão de Funcionário ou Gestor, trata-os pelo EvReq_Pedido_Decidir (começar a
+    tratar e recusar, com motivo e dois toques), e «Criar reserva» passa o pedido ao ecrã Reservas, que depois de registar liga
+    o pedido à reserva (converter) e sai do modo «a partir do pedido» ao limpar o registo."""
+    t = _ecra('scrPedidosClientes')
+    assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
+    assert "=If(gblSessao.perfil in [\"Funcionário\", \"Gestor\"], Switch(" in t
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, Text(locPcl.\'Pedido do cliente\'), "analisar"' in t
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, Text(locPcl.\'Pedido do cliente\'), "recusar"' in t
+    assert 'locConfirmar <> "recusar"' in t and 'Len(Trim(txtPclMotivo.Text)) < 3' in t
+    assert 'Set(gblDoPedido, {pedido: Text(locPcl.\'Pedido do cliente\')' in t and 'Navigate(scrReservas' in t
+    assert 'galPclFicheiros' in t and 'galNovFicheiros' not in t and 'locEnv' not in t
+    r = _ecra('scrReservas')
+    assert 'EvReq_Pedido_Decidir.Run(gblSessao.token, gblDoPedido.pedido, "converter", r.id, "")' in r
+    assert 'If(drpResOrigem.Selected.Value = "Área do cliente", "app"' in r
+    assert r.count('Set(gblDoPedido, Blank())') >= 3  # limpar o registo (Nova e Cancelar), escolher uma reserva e depois de ligar
+    for padrao in ('Coalesce(gblDoPedido.cliente, "")', 'Coalesce(gblDoPedido.dia, Today())', 'Coalesce(gblDoPedido.inicio, "09:00")', 'Coalesce(gblDoPedido.fim, "18:00")'):
+        assert padrao in r, padrao
+
+
+def test_horas_do_pedido_caem_na_lista_das_reservas():
+    """A hora lida arredonda para a meia hora da lista (07:00 a 23:00): início para baixo, fim para cima."""
+    sys.path.insert(0, os.path.join(RAIZ, 'app'))
+    import gerar
+    def simula(h, para_cima):
+        if not re.fullmatch(r'\d{2}:\d{2}', h):
+            return '18:00' if para_cima else '09:00'
+        m = int(h[:2]) * 60 + int(h[3:])
+        meia = (math.ceil(m / 30) if para_cima else math.floor(m / 30)) * 30
+        m = max(450 if para_cima else 420, min(1380 if para_cima else 1350, meia))
+        return f'{m // 60:02d}:{m % 60:02d}'
+    import math
+    assert [simula(h, False) for h in ('09:15', '06:00', '23:30', 'x')] == ['09:00', '07:00', '22:30', '09:00']
+    assert [simula(h, True) for h in ('17:10', '23:45', '07:00')] == ['17:30', '23:00', '07:30']
+    f = gerar.hora_para_lista('h', False, '09:00')
+    assert 'RoundDown' in f and 'Max(420, Min(1350' in f and '"09:00"' in f
+    f = gerar.hora_para_lista('h', True, '18:00')
+    assert 'RoundUp' in f and 'Max(450, Min(1380' in f and '"18:00"' in f
+
+
+def test_formulas_com_parenteses_e_chavetas_equilibrados():
+    """Uma fórmula com «)» ou «}» fora do sítio só se vê ao colar no Studio (16 erros no btnResRegistar a 21/12, de um % do
+    Python aplicado antes da concatenação). Fora das aspas, cada (, { e [ fecha pela ordem certa."""
+    pares = {')': '(', '}': '{', ']': '['}
+    def verificar(formula, onde):
+        pilha, aspas, antes = [], False, '='
+        for ch in formula:
+            if ch == '"':
+                # um texto logo a seguir a um fecho, sem operador no meio ( )" " ), também é erro
+                assert aspas or antes not in ')}]', f'{onde}: texto colado a «{antes}»'
+                aspas = not aspas
+            elif not aspas and ch in pares:
+                assert antes not in '&+,', f'{onde}: «{antes}{ch}» (falta o que vem depois do operador)'
+            if not aspas and not ch.isspace() and ch != '"':
+                antes = ch
+            elif ch == '"' and not aspas:
+                antes = '"'
+            if ch == '"':
+                continue
+            if not aspas and ch in '({[':
+                pilha.append(ch)
+            elif not aspas and ch in pares:
+                assert pilha and pilha[-1] == pares[ch], f'{onde}: «{ch}» fora do sítio'
+                pilha.pop()
+        assert not pilha and not aspas, f'{onde}: por fechar {pilha}'
+    def andar(no, onde):
+        if isinstance(no, dict):
+            for k, v in no.items():
+                andar(v, f'{onde}.{k}')
+        elif isinstance(no, list):
+            for x in no:
+                andar(x, onde)
+        elif isinstance(no, str) and no.startswith('='):
+            verificar(no, onde)
+    for nome in os.listdir(ECRAS):
+        if nome.endswith('.pa.yaml'):
+            andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding='utf-8')), nome)
+
+
+def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
+    """Pedido de 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
+    reservas, e salta do pedido convertido para a reserva e da reserva para o pedido de origem."""
+    ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
+    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Reservas em curso"', '"Todas as reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
+                  'galPedPFicheiros:', 'EvReq_Pedido_Modelos.Run(', 'locFiltro: "Pedidos"'):
+        assert texto in ped, texto
+    assert "LookUp('Pedidos do cliente', Reserva.Reserva = g)" in ped
+    assert 'EvReq_Pedido_Decidir' not in ped and 'EvReq_Reserva_' not in ped  # o Cliente só lê
+
+
+def test_sessao_dura_2_horas():
+    """Pedido de 21/12: a sessão passa de 8 para 2 horas (o fluxo grava a hora de fim, a app lê-a da resposta)."""
+    fluxos = open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', '03_fluxos.js'), encoding='utf-8').read()
+    assert "addHours(utcNow(),2)" in fluxos and "addHours(utcNow(),8)" not in fluxos
+
+
+def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
+    """Revisão de 21/12: com o pedido já convertido ou recusado por outra pessoa, o Registar criava a reserva e só depois o
+    Decidir recusava, deixando uma reserva sem pedido. Agora relê o pedido antes de criar, e o cliente fica preso ao do pedido."""
+    res = open(os.path.join(ECRAS, 'scrReservas.pa.yaml'), encoding='utf-8').read()
+    antes = res.index("If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));")
+    assert antes < res.index('EvReq_Reserva_Criar.Run(')
+    assert 'Este pedido já foi tratado por outra pessoa' in res
+    assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
+
