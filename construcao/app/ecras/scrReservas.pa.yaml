@@ -1932,7 +1932,7 @@ Screens:
                                                                   IsBlank(gblDoPedido), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
                                                                   With({d: IfError(EvReq_Pedido_Decidir.Run(gblSessao.token, gblDoPedido.pedido, "converter", r.id, ""), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                                       Set(gblDoPedido, Blank());
-                                                                      If(d.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem & })" " & d.mensagem, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Mas o pedido não ficou ligado à reserva: " & d.mensagem})))
+                                                                      If(d.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem & " " & d.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Mas o pedido não ficou ligado à reserva: " & d.mensagem})))
                                                               ),
                                                               UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                           )

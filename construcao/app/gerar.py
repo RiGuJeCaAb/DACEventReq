@@ -1717,7 +1717,7 @@ def ecra_reservas():
         f'                IsBlank(gblDoPedido), {OK % "r.mensagem"},\n'
         f'                With({{d: IfError(EvReq_Pedido_Decidir.Run(gblSessao.token, gblDoPedido.pedido, "converter", r.id, ""), {FALHA_ID})}},\n'
         '                    Set(gblDoPedido, Blank());\n'
-        f'                    If(d.resultado = "ok", {OK % "r.mensagem & " + chr(34) + " " + chr(34) + " & d.mensagem"}, '
+        f'                    If(d.resultado = "ok", {OK % ("r.mensagem & " + chr(34) + " " + chr(34) + " & d.mensagem")}, '
         f'{ERRO % ("r.mensagem & " + chr(34) + " Mas o pedido não ficou ligado à reserva: " + chr(34) + " & d.mensagem")}))\n'
         '            ),\n'
         f'            {ERRO % "r.mensagem"}\n'

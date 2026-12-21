@@ -938,3 +938,42 @@ def test_horas_do_pedido_caem_na_lista_das_reservas():
     assert 'RoundDown' in f and 'Max(420, Min(1350' in f and '"09:00"' in f
     f = gerar.hora_para_lista('h', True, '18:00')
     assert 'RoundUp' in f and 'Max(450, Min(1380' in f and '"18:00"' in f
+
+
+def test_formulas_com_parenteses_e_chavetas_equilibrados():
+    """Uma fórmula com «)» ou «}» fora do sítio só se vê ao colar no Studio (16 erros no btnResRegistar a 21/12, de um % do
+    Python aplicado antes da concatenação). Fora das aspas, cada (, { e [ fecha pela ordem certa."""
+    pares = {')': '(', '}': '{', ']': '['}
+    def verificar(formula, onde):
+        pilha, aspas, antes = [], False, '='
+        for ch in formula:
+            if ch == '"':
+                # um texto logo a seguir a um fecho, sem operador no meio ( )" " ), também é erro
+                assert aspas or antes not in ')}]', f'{onde}: texto colado a «{antes}»'
+                aspas = not aspas
+            elif not aspas and ch in pares:
+                assert antes not in '&+,', f'{onde}: «{antes}{ch}» (falta o que vem depois do operador)'
+            if not aspas and not ch.isspace() and ch != '"':
+                antes = ch
+            elif ch == '"' and not aspas:
+                antes = '"'
+            if ch == '"':
+                continue
+            if not aspas and ch in '({[':
+                pilha.append(ch)
+            elif not aspas and ch in pares:
+                assert pilha and pilha[-1] == pares[ch], f'{onde}: «{ch}» fora do sítio'
+                pilha.pop()
+        assert not pilha and not aspas, f'{onde}: por fechar {pilha}'
+    def andar(no, onde):
+        if isinstance(no, dict):
+            for k, v in no.items():
+                andar(v, f'{onde}.{k}')
+        elif isinstance(no, list):
+            for x in no:
+                andar(x, onde)
+        elif isinstance(no, str) and no.startswith('='):
+            verificar(no, onde)
+    for nome in os.listdir(ECRAS):
+        if nome.endswith('.pa.yaml'):
+            andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding='utf-8')), nome)
