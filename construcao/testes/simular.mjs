@@ -132,7 +132,7 @@ function responder(metodo, url, corpo) {
   if (metodo === 'POST' && u === 'roles') return json({ roleid: guid(contador++) });
   return json({});
 }
-// 06: [tipo, estado, preço/hora] dos recursos do 05, com a Sala Douro em manutenção (como no ambiente do Ricardo)
+// 06: [tipo, estado, preço/hora] dos recursos do 05, com a Sala Douro em manutenção (como no ambiente de testes)
 const NIFS06 = ['INT-MARKETING', 'INT-RH', 'INT-FINANCEIRA', 'INT-COMERCIAL', '509812376', '513274650', '507643186', '518930246', '504127969', '515682039', '506398714', '512745307'];
 const RECURSOS06 = {
   'Auditório Principal': [0, 0, 85], 'Sala Atlântico': [0, 0, 35], 'Sala Douro': [0, 1, 25.5], 'Sala Tejo': [0, 0, 20], 'Sala Mondego': [0, 0, 18],

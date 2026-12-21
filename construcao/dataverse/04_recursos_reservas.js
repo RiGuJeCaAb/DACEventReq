@@ -506,7 +506,7 @@ const reservaDecidir = {
         Atividade_decidida: atividade(`Reserva: @{${D_ACAO}}`, 'Reserva', `@{${RV_NUM}}`, `Cliente @{${CLIENTE_D}?['${c('nome')}']}. Motivo: @{${D_MOTIVO}}`, QUEM_ID, {}),
         Nomes_recursos: escolher("@outputs('Ler_linhas_reserva')?['body/value']", `@item()?['${c('nome')}']`, {}),
         // RF11: e-mail ao cliente na confirmação, na rejeição e no cancelamento (com o motivo), se o cliente tiver e-mail.
-        // O cancelamento também avisa: o cliente pode já contar com uma reserva Confirmada (pedido do Ricardo a 16/12).
+        // O cancelamento também avisa: o cliente pode já contar com uma reserva Confirmada (pedido de 16/12).
         Avisar_cliente: se({ not: { equals: [`@empty(${EMAIL_D})`, true] } }, { Nomes_recursos: ['Succeeded'] }, {
           actions: {
             Email_cliente: enviarEmail('cliente', `@{${EMAIL_D}}`, `DACEventReq: reserva @{${RV_NUM}} @{${PALAVRA_D}}`,

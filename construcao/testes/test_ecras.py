@@ -499,7 +499,7 @@ def test_contentores_de_largura_fixa_em_filas_que_mudam_de_direcao_dizem_como_al
 
 
 def test_tamanhos_de_letra_acompanham_a_largura_e_nunca_crescem():
-    # Pedido do Ricardo (15/12): a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
+    # Pedido de 15/12: a letra acompanha a responsividade. Só desce, para as alturas fixas continuarem a chegar.
     sys.path.insert(0, os.path.join(RAIZ, 'app'))
     import gerar
     formulas = gerar.app_yaml()['App']['Properties']['Formulas']
@@ -709,7 +709,7 @@ def test_cancelar_reserva_pede_motivo():
 
 
 def test_cancelar_reserva_grava_motivo_e_avisa_o_cliente():
-    # Pedido do Ricardo a 16/12: o cliente recebe e-mail também no cancelamento, com o motivo
+    # pedido de 16/12: o cliente recebe e-mail também no cancelamento, com o motivo
     texto = json.dumps(_acoes('EvReq_Reserva_Decidir'), ensure_ascii=False)
     assert "contains(createArray('rejeitar','cancelar')" in texto
     with open(os.path.join(SAIDA_FLUXOS, 'EvReq_Reserva_Decidir.json'), encoding='utf-8') as f:
@@ -981,7 +981,7 @@ def test_formulas_com_parenteses_e_chavetas_equilibrados():
 
 
 def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
-    """Pedido do Ricardo a 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
+    """Pedido de 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
     reservas, e salta do pedido convertido para a reserva e da reserva para o pedido de origem."""
     ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
     for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Reservas em curso"', '"Todas as reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
@@ -992,6 +992,17 @@ def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
 
 
 def test_sessao_dura_2_horas():
-    """Pedido do Ricardo a 21/12: a sessão passa de 8 para 2 horas (o fluxo grava a hora de fim, a app lê-a da resposta)."""
+    """Pedido de 21/12: a sessão passa de 8 para 2 horas (o fluxo grava a hora de fim, a app lê-a da resposta)."""
     fluxos = open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', '03_fluxos.js'), encoding='utf-8').read()
     assert "addHours(utcNow(),2)" in fluxos and "addHours(utcNow(),8)" not in fluxos
+
+
+def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
+    """Revisão de 21/12: com o pedido já convertido ou recusado por outra pessoa, o Registar criava a reserva e só depois o
+    Decidir recusava, deixando uma reserva sem pedido. Agora relê o pedido antes de criar, e o cliente fica preso ao do pedido."""
+    res = open(os.path.join(ECRAS, 'scrReservas.pa.yaml'), encoding='utf-8').read()
+    antes = res.index("If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));")
+    assert antes < res.index('EvReq_Reserva_Criar.Run(')
+    assert 'Este pedido já foi tratado por outra pessoa' in res
+    assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
+

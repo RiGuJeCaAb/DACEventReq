@@ -1418,7 +1418,7 @@ Screens:
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
                                                 Default: =Coalesce(gblDoPedido.cliente, "")
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(Clientes, Nome))
@@ -1638,7 +1638,7 @@ Screens:
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
                                                 Default: =""
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(Filter(Recursos, 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível'), Nome))
@@ -1920,6 +1920,10 @@ Screens:
                                                       DateAdd(dpkResData.SelectedDate, (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2))), TimeUnit.Minutes) < Now(), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O início já passou: escolhe outra hora ou outro dia."}),
                                                       IsEmpty(colResLinhas), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Junta pelo menos um recurso."}),
                                                       UpdateContext({locAOcupado: true, locMsg: ""});
+                                                      If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));
+                                                      If(
+                                                      !IsBlank(gblDoPedido) && With({e: With({g: GUID(gblDoPedido.pedido)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g).'Estado do pedido')}, !(e = 'Estado do pedido (Pedidos do cliente)'.Recebido || e = 'Estado do pedido (Pedidos do cliente)'.'Em análise')),
+                                                      UpdateContext({locAOcupado: false}); UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Este pedido já foi tratado por outra pessoa (convertido ou recusado). Volta aos Pedidos dos clientes e carrega em Atualizar."}),
                                                       With(
                                                           {r: IfError(EvReq_Reserva_Criar.Run(gblSessao.token, Text(drpResCliente.Selected.Cliente), If(drpResOrigem.Selected.Value = "Área do cliente", "app", Substitute(Lower(drpResOrigem.Selected.Value), "-", "")), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), Text(DateAdd(dpkResData.SelectedDate, (Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))), TimeUnit.Minutes), DateTimeFormat.UTC), JSON(ForAll(colResLinhas, {recurso: Text(recurso), quantidade: quantidade}), JSONFormat.Compact), Trim(txtResObs.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                           UpdateContext({locAOcupado: false});
@@ -1936,6 +1940,7 @@ Screens:
                                                               ),
                                                               UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                           )
+                                                      )
                                                       )
                                                   )
                                                 PressedColor: =Color.White

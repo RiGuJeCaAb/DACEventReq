@@ -429,7 +429,7 @@ def ecra_entrar():
     # junta depois o que a linha das tentativas crescer além dos 22 de referência)
     ecra = ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)'
                         ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)',
-                        # Pedido do Ricardo (18/12): ao sair da app, ou ao voltar de outro ecrã, o Entrar aparece limpo. As falhas e o
+                        # Pedido de 18/12: ao sair da app, ou ao voltar de outro ecrã, o Entrar aparece limpo. As falhas e o
                         # bloqueio continuam guardados por e-mail (locFalhasEmail): ao escrever o mesmo e-mail o aviso volta.
                         ao_abrir=AO_ABRIR_PUBLICO + '; Reset(txtEntrarEmail); Reset(txtEntrarPassword); UpdateContext({locVerEntrarPassword: false})')
     # Temporizador do relógio: corre de segundo a segundo enquanto há bloqueio e para sozinho quando ele acaba
@@ -592,7 +592,7 @@ ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10),
 def chip(nome, texto, fundo, cor, largura=PILULA, **o):
     """Etiqueta de estado (botão só de leitura, porque o Rectangle clássico não tem cantos redondos). Cantos de RAIO_CAMPO, como
     os campos e os botões: está dentro dos mesmos painéis (26 = 10 + 16) e cartões (28 = 10 + 18), por isso segue a mesma regra
-    dos raios concêntricos (com 14, meia altura, era a única peça com cantos diferentes, visto pelo Ricardo a 15/12)."""
+    dos raios concêntricos (com 14, meia altura, era a única peça com cantos diferentes, visto a 15/12)."""
     # Contorno da cor do texto, esbatido: a pílula cinzenta numa linha branca e a branca na linha escolhida não tinham limites
     # visíveis (visto a 16/12). ColorFade aclara a cor do texto sem a trocar por um cinzento sólido.
     borda = f'=ColorFade({cor[1:]}, 0.6)'
@@ -1350,7 +1350,7 @@ def ecra_disponibilidade():
         ')'
     )
     # Recursos do separador (da coleção lida na consulta). A lista mostra só os livres em todo o período: os em manutenção e os
-    # ocupados apareciam com o aviso, mas o Ricardo quer ver só o que se pode reservar (15/12). As contagens dizem quantos ficaram de fora.
+    # ocupados apareciam com o aviso, mas quer-se ver só o que se pode reservar (15/12). As contagens dizem quantos ficaram de fora.
     do_tipo = (f'If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = {T}.Equipamento), '
                f'Filter(colDispRecursos, Tipo = {T}.Sala, locCapMin = 0 || Capacidade >= locCapMin))')
     manut_r = f"r.'Estado do recurso' = {E}.'Em manutenção'"
@@ -1653,7 +1653,7 @@ def ecra_reservas():
     decide = f'{ver} && {gestor} && {pv}'
     cancela = f'{ver} && (({gestor} && ({pv} || {conf})) || (gblSessao.perfil = "Funcionário" && {pv} && {meu}))'
     ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
-    # o motivo pede-se logo no primeiro toque: vai no e-mail ao cliente, que pode já contar com a reserva (pedido do Ricardo a 16/12)
+    # o motivo pede-se logo no primeiro toque: vai no e-mail ao cliente, que pode já contar com a reserva (pedido de 16/12)
     q = chr(34)
     cancelar = (f'=If(Len(Trim(txtResMotivo.Text)) < 3, {ERRO % (q + "Escreve o motivo do cancelamento (vai no e-mail ao cliente)." + q)}, '
                 'locConfirmar <> "cancelar", UpdateContext({locConfirmar: "cancelar", locMsg: ""}), ' + decidir_reserva('cancelar', motivo=True) + ')')
@@ -1702,6 +1702,12 @@ def ecra_reservas():
         f'    DateAdd(dpkResData.SelectedDate, {i}, TimeUnit.Minutes) < Now(), {ERRO % (q + "O início já passou: escolhe outra hora ou outro dia." + q)},\n'
         f'    IsEmpty(colResLinhas), {ERRO % (q + "Junta pelo menos um recurso." + q)},\n'
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        # vindo de um pedido: confirma, com os dados lidos agora, que ninguém o tratou entretanto. Sem isto ficava uma reserva
+        # criada e sem pedido quando outra pessoa já o tinha convertido ou recusado (revisão de 21/12)
+        "    If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));\n"
+        '    If(\n'
+        f'    {PEDIDO_TRATADO},\n'
+        f'    UpdateContext({{locAOcupado: false}}); {ERRO % (q + "Este pedido já foi tratado por outra pessoa (convertido ou recusado). Volta aos Pedidos dos clientes e carrega em Atualizar." + q)},\n'
         '    With(\n'
         '        {r: IfError(EvReq_Reserva_Criar.Run(gblSessao.token, Text(drpResCliente.Selected.Cliente), '
         'If(drpResOrigem.Selected.Value = "Área do cliente", "app", Substitute(Lower(drpResOrigem.Selected.Value), "-", "")), '
@@ -1725,6 +1731,7 @@ def ecra_reservas():
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
         '    )\n'
+        '    )\n'
         ')'
     )
     modo = ocupado
@@ -1746,7 +1753,8 @@ def ecra_reservas():
         etiqueta('lblResDoPedido', '="A partir do pedido " & gblDoPedido.numero & " de " & gblDoPedido.cliente & ". Confirma o dia, as horas e os recursos: o que a ficha não trazia ficou com os valores de sempre."',
                  auto=True, cor='=evAgua', FontWeight='=FontWeight.Semibold', Height='=40', Size='=evTamMeta', Visible=f'={novo} && !IsBlank(gblDoPedido)'),
         campo(p, 'Cliente', 'Cliente', lista('drpResCliente', 'Cliente da reserva', f'=If({EQUIPA}, Sort(Clientes, Nome))', '=Coalesce(gblDoPedido.cliente, "")',
-                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+                                             # vindo de um pedido, o cliente é o do pedido (o fluxo recusa ligar a reserva a um pedido de outro cliente)
+                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': '=If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)'}), base=novo),
         campo(p, 'Origem', 'Origem do pedido', lista('drpResOrigem', 'Origem do pedido', '=If(IsBlank(gblDoPedido), ["Telefone", "E-mail", "Presencial"], ["Área do cliente"])',
                                                     '=If(IsBlank(gblDoPedido), "Telefone", "Área do cliente")', DisplayMode=modo), base=novo),
         campo(p, 'Data', 'Dia', ctl('dpkResData', 'Classic/DatePicker@2.6.0', dict(sorted({
@@ -1755,7 +1763,8 @@ def ecra_reservas():
         caixa('conResHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             horas_campo('Inicio', 'Das', 'drpResInicio', '=Coalesce(gblDoPedido.inicio, "09:00")'), horas_campo('Fim', 'Às', 'drpResFim', '=Coalesce(gblDoPedido.fim, "18:00")')], 'Horizontal'),
         campo(p, 'Recurso', 'Juntar recurso', lista('drpResRecurso', 'Recurso a juntar', f"=If({EQUIPA}, Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome))", '=""',
-                                                   **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
+                                                   # vindo de um pedido, o cliente é o do pedido (o fluxo recusa ligar a reserva a um pedido de outro cliente)
+                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': '=If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)'}), base=novo),
         etiqueta('lblResRecursoInfo', f"=If(IsBlank(drpResRecurso.Selected.Recurso), \"Só aparecem os recursos disponíveis. Os conflitos verificam-se ao registar.\", drpResRecurso.Selected.'Código' & \"  ·  \" & If({cons}, \"stock \" & Coalesce(drpResRecurso.Selected.Stock, 0) & \" unidades\", If(IsBlank(drpResRecurso.Selected.'Preço por hora (€)'), \"sem preço por hora\", Text(drpResRecurso.Selected.'Preço por hora (€)', \"#,##0.00\", \"pt-PT\") & \" € por hora\")))",
                  auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
         caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
@@ -1796,7 +1805,7 @@ def ecra_reservas():
                        guarda_extra=SO_EQUIPA, ativo='reservas', depois=do_pedido)
 
 
-# scrPedidos (Cliente): os pedidos que o cliente enviou na app e as reservas do cliente, só de leitura. Pedido do Ricardo a 21/12:
+# scrPedidos (Cliente): os pedidos que o cliente enviou na app e as reservas do cliente, só de leitura. pedido de 21/12:
 # o estado dos pedidos estava só no Enviar pedido, pouco à mão. Agora a lista abre nos Pedidos, com pílulas para as reservas, e o
 # pedido convertido mostra a reserva (e a reserva o pedido de onde veio), com um botão para saltar de um para o outro.
 PED_VISTAS = [('Pedidos', 'Pedidos', 100), ('Curso', 'Reservas em curso', 170), ('Todas', 'Todas as reservas', 170)]
@@ -1891,6 +1900,9 @@ def ecra_pedidos():
 # scrNovoPedido (Cliente): enviar a ficha de pedido e até 4 anexos, e acompanhar os pedidos enviados (a leitura da ficha e os
 # ficheiros). Cada ficheiro vai numa chamada ao EvReq_Pedido_Enviar: a ficha cria o pedido e os anexos juntam-se a ele.
 P_EST = "'Estado do pedido (Pedidos do cliente)'"
+# vindo de um pedido (gblDoPedido), o pedido já não está Recebido nem Em análise: alguém o converteu ou recusou entretanto
+PEDIDO_TRATADO = ("!IsBlank(gblDoPedido) && With({e: With({g: GUID(gblDoPedido.pedido)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g).'Estado do pedido')}, "
+                  f"!(e = {P_EST}.Recebido || e = {P_EST}.'Em análise'))")
 TIPOS_FICHEIRO = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'heic', 'webp', 'jxl', 'doc', 'docx', 'rtf', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'msg', 'eml']
 # O serviço devolve os campos em falta com os nomes técnicos da ficha (tipo_pedido, hora_inicio…): a app mostra os rótulos da ficha
 CAMPOS_FICHA_NOMES = ('Substitute(Substitute(Substitute(Substitute(Substitute({}, "tipo_pedido", "Tipo de pedido"), "hora_inicio", "Início"), '
@@ -1931,7 +1943,7 @@ def enviar_anexos(controlo, pedido):
 FALHAS = 'Concat(colNovFalhas, nome & ": " & mensagem, " ")'
 
 
-# Endereço do ficheiro no SharePoint, para abrir ou pré-visualizar (pedido do Ricardo, 18/12). O site chega no locModelos
+# Endereço do ficheiro no SharePoint, para abrir ou pré-visualizar (pedido de 18/12). O site chega no locModelos
 # (site + "/Modelos", pelo EvReq_Pedido_Modelos). O Caminho é o Path que o SharePoint devolveu ao gravar: relativo ao site
 # ("/Pedidos/..."), ou ao servidor ("/sites/..."), ou já completo. ?web=1 abre Word, Excel e PowerPoint no browser; PDF e
 # imagens abrem no visualizador do browser. Vazio se faltar o site ou o caminho (o ícone fica desligado).
@@ -2110,7 +2122,7 @@ def ecra_novo_pedido():
     ])
     cores_fundo, cores_texto = cores_estado_pedido("ThisItem.'Estado do pedido'")
     escolhido = "!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente'"
-    # curto em vez de cortado (pedido do Ricardo a 18/12): na lista estreita «Preenchido na app · Reserva de sala» não cabia
+    # curto em vez de cortado (pedido de 18/12): na lista estreita «Preenchido na app · Reserva de sala» não cabia
     info = ("=\"Leitura: \" & With({l: Text(ThisItem.'Estado da leitura')}, If(l = \"Preenchido na app\", \"Na app\", l)) & "
             "If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & Substitute(ThisItem.'Tipo de pedido (lido)', \"Requisição de equipamento\", \"Equipamento\"))")
     galeria = ctl('galNovEnv', 'Gallery@2.15.0', {

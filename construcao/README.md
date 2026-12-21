@@ -484,7 +484,7 @@ O 02 não precisa de correr outra vez: a leitura das duas tabelas dos pedidos j�
 | C2-T10 | Como Cliente, abrir Os meus pedidos depois do C2-T06; como Gestor, validar a reserva | A reserva aparece Por validar e depois Confirmada; o cliente recebe o segundo e-mail |
 | C2-T11 | Um pedido com horas 09:15 e 17:10 (ficha Excel), Criar reserva | As horas aparecem 09:00 e 17:30 |
 
-## C8. Retoques de 21/12 (pedidos do Ricardo depois do C7)
+## C8. Retoques de 21/12 (pedidos depois do C7)
 
 **Os meus pedidos mostra os pedidos e as reservas.** Até aqui o Cliente só via o estado dos pedidos no Enviar pedido. Agora o
 ecrã Os meus pedidos abre na pílula **Pedidos** (os pedidos enviados na app, os mais recentes primeiro, com o estado na pílula,
