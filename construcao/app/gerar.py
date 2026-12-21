@@ -634,12 +634,12 @@ MOSAICOS = [
     ('pedidoscli', 'Pedidos dos clientes', 'Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.', 'Funcionário,Gestor', 2, 'DocumentWithContent', True),
     ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
     ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', True),
-    ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', False),
+    ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', True),
     ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', False),
 ]
 ECRA_DA_AREA = {'inicio': 'scrPainel', 'utilizadores': 'scrUtilizadores', 'conta': 'scrConta', 'disponibilidade': 'scrDisponibilidade',
                 'recursos': 'scrRecursos', 'clientes': 'scrClientes', 'reservas': 'scrReservas', 'pedidos': 'scrPedidos', 'pedidoscli': 'scrPedidosClientes',
-                'saidas': 'scrSaidas'}
+                'saidas': 'scrSaidas', 'alertas': 'scrAlertas'}
 ABRIR_AREA = 'Switch(ThisItem.id, ' + ', '.join(f'"{i}", Navigate({e}, ScreenTransition.None)' for i, e in ECRA_DA_AREA.items()) + ')'
 
 
@@ -1241,8 +1241,10 @@ def ecra_recursos():
         etiqueta('lblRecursoNota', '="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."', auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrRecursos', lista_painel, detalhe)
+    # gblAbrirRecurso: o Gestor abriu este recurso a partir dos Alertas (stock baixo ou conflito, D2)
+    abrir = f'If(!IsBlank(gblAbrirRecurso), UpdateContext({{locRec: gblAbrirRecurso, locNovo: false, locFiltro: "Todos"}}); {limpar}; Set(gblAbrirRecurso, Blank()))'
     return ecra_sessao('scrRecursos', 'Recursos', conteudo, 'locFiltro: "Todos", locRec: Blank(), locNovo: false', voltar='scrPainel',
-                       guarda_extra=SO_EQUIPA, ativo='recursos')
+                       guarda_extra=SO_EQUIPA, ativo='recursos', depois=abrir)
 
 
 # scrClientes: clientes internos e externos (Funcionário e Gestor criam e alteram)
@@ -1802,6 +1804,10 @@ def ecra_reservas():
                   "preco: If(x.Tipo = " + T + ".'Consumível', 0, Coalesce(x.'Preço por hora (€)', 0))})))")
     do_pedido = ('Clear(colResLinhas); If(!IsBlank(gblDoPedido), UpdateContext({locNovo: true, locRes: Blank(), locConfirmar: ""}); '
                  + repor_form + '; Reset(txtResMotivo); ' + linha_lida + ')')
+    # gblAbrirReserva: o Gestor abriu esta reserva a partir dos Alertas (por validar ou com conflito, D2)
+    do_pedido += ('; If(!IsBlank(gblAbrirReserva), UpdateContext({locRes: gblAbrirReserva, locNovo: false, locConfirmar: "", locFiltro: '
+                  f"Switch(gblAbrirReserva.'Estado da reserva', {R_EST}.'Por validar', \"Por validar\", {R_EST}.Confirmada, \"Confirmadas\", \"Todas\")}}); "
+                  'Set(gblAbrirReserva, Blank()))')
     return ecra_sessao('scrReservas', 'Reservas', conteudo, 'locFiltro: "Por validar", locRes: Blank(), locNovo: false, locConfirmar: ""', voltar='scrPainel',
                        guarda_extra=SO_EQUIPA, ativo='reservas', depois=do_pedido)
 
@@ -2448,8 +2454,141 @@ def ecra_saidas():
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrSaidas', lista_painel, detalhe)
+    # gblAbrirReserva: o Gestor abriu esta reserva a partir dos Alertas (devolução em atraso, D2)
+    abrir = f"If(!IsBlank(gblAbrirReserva), UpdateContext({{locSai: gblAbrirReserva, locFiltro: If(gblAbrirReserva.'Estado da reserva' = {R_EST}.'Em uso', \"Fora\", \"Para sair\")}}); Set(gblAbrirReserva, Blank()))"
     return ecra_sessao('scrSaidas', 'Saídas e devoluções', conteudo, 'locFiltro: "Para sair", locSai: Blank(), locCodigo: ""', voltar='scrPainel',
-                       guarda_extra=SO_EQUIPA, ativo='saidas')
+                       guarda_extra=SO_EQUIPA, ativo='saidas', depois=abrir)
+
+
+# scrAlertas (só o Gestor, D2, RF15 e RF21): os alertas calculam-se na hora, com as mesmas regras do resumo diário por e-mail
+# (EvReq_Alertas_Resumo, script 10). Devoluções em atraso, consumíveis abaixo do mínimo (com a reposição do stock), reservas por
+# validar nas próximas 24 horas e conflitos (recursos de reservas por sair que estão em manutenção ou inativos). Os dados vão
+# para coleções ao abrir e em Atualizar: a comparação Stock < Stock mínimo faz-se na coleção (no Dataverse não é delegável).
+ALE_R = "'Estado da reserva (Reservas)'"
+ALE_T = "'Tipo (Recursos)'"
+ALE_E = "'Estado do recurso (Recursos)'"
+ALE_ABAIXO = "Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0)"
+# Atrasadas e Por validar leem-se direto do Dataverse (filtros delegáveis). Nos conflitos a coleção só guarda valores simples
+# (números, nomes e GUID) e o registo relê-se ao escolher: um registo guardado numa coleção pode vir sem as colunas das tabelas
+# ligadas (seleção explícita de colunas do Power Apps).
+ALE_ATRASO = f"Sort(Filter(Reservas, 'Estado da reserva' = {ALE_R}.'Em uso', Fim < Now()), Fim)"
+ALE_VALIDAR = f"Sort(Filter(Reservas, 'Estado da reserva' = {ALE_R}.'Por validar', 'Início' < DateAdd(Now(), 1, TimeUnit.Days)), 'Início')"
+ALE_CARREGAR = (
+    "IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false); IfError(Refresh('Linhas de reserva'), false); "
+    f"ClearCollect(colAleStock, Sort(Filter(Recursos, Tipo = {ALE_T}.'Consumível', 'Estado do recurso' <> {ALE_E}.Inativo), Nome)); "
+    "Clear(colAleConflitos); "
+    f"ForAll(Filter(Recursos, Tipo <> {ALE_T}.'Consumível', 'Estado do recurso' <> {ALE_E}.'Disponível') As r, "
+    "With({g: r.Recurso}, ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, Fim > Now(), IsBlank('Saída em')) As l, "
+    "With({a: LookUp(Reservas, Reserva = l.Reserva.Reserva)}, "
+    f"If(a.'Estado da reserva' = {ALE_R}.'Por validar' || a.'Estado da reserva' = {ALE_R}.Confirmada, "
+    "Collect(colAleConflitos, {reservaid: a.Reserva, numero: a.'Número', recursoid: r.Recurso, recurso: r.Nome, estado: Text(r.'Estado do recurso'), inicio: l.'Início'}))))))"
+)
+ALE_VISTAS = [('Atraso', 'Atrasadas', ALE_ATRASO, 150), ('Stock', 'Stock', f'Filter(colAleStock, {ALE_ABAIXO})', 120),
+              ('Validar', 'Por validar', ALE_VALIDAR, 160), ('Conflitos', 'Conflitos', 'colAleConflitos', 150)]
+
+
+def ecra_alertas():
+    p = 'Ale'
+    q = chr(34)
+    reserva = 'locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)'
+    stock = 'locAleTipo = "stock" && !IsBlank(locAleRec)'
+
+    def lista_alertas(n, vista, itens, ao_escolher, titulo, info, chip_texto, fundo, cor, escolhido, depois=''):
+        return ctl(f'galAle{n}', 'Gallery@2.15.0', {
+            'AccessibleLabel': f'="Alertas: {vista}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + itens, 'LayoutMinHeight': '=120',
+            'OnSelect': f'=UpdateContext({{{ao_escolher}, locMsg: ""}})' + depois, 'TabIndex': '=0', 'TemplateFill': f'=If({escolhido}, evVerdeFundo, Color.White)',
+            'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': f'=locFiltro = "{vista}" && !IsEmpty(Self.AllItems)',
+        }, linha_galeria(f'Ale{n}', titulo, info, chip_texto, fundo, cor, escolhido), 'Vertical')
+
+    galerias = [
+        lista_alertas('Atraso', 'Atrasadas', ALE_ATRASO, 'locAleTipo: "atraso", locAleRes: ThisItem, locAleRec: Blank()',
+                      "=ThisItem.'Número' & \"  ·  \" & ThisItem.Cliente.Nome", '="O fim foi a " & Text(ThisItem.Fim, "dd/mm hh:mm")',
+                      '="Atrasada"', '=evFogoFundo', '=evFogoTexto', '!IsBlank(locAleRes) && locAleTipo = "atraso" && ThisItem.Reserva = locAleRes.Reserva'),
+        lista_alertas('Stock', 'Stock', f'Filter(colAleStock, {ALE_ABAIXO})', 'locAleTipo: "stock", locAleRec: With({g: ThisItem.Recurso}, LookUp(Recursos, Recurso = g)), locAleRes: Blank()',
+                      '=ThisItem.Nome', "=ThisItem.'Código' & \"  ·  stock \" & Coalesce(ThisItem.Stock, 0) & \" de mínimo \" & Coalesce(ThisItem.'Stock mínimo', 0)",
+                      '="Stock baixo"', '=evTerraFundo', '=evTerraTexto', '!IsBlank(locAleRec) && locAleTipo = "stock" && ThisItem.Recurso = locAleRec.Recurso', '; Reset(txtAleRepor)'),
+        lista_alertas('Validar', 'Por validar', ALE_VALIDAR, 'locAleTipo: "validar", locAleRes: ThisItem, locAleRec: Blank()',
+                      "=ThisItem.'Número' & \"  ·  \" & ThisItem.Cliente.Nome", "=If(ThisItem.'Início' < Now(), \"Já começou a \", \"Começa a \") & Text(ThisItem.'Início', \"dd/mm hh:mm\")",
+                      '="Por validar"', '=evTerraFundo', '=evTerraTexto', '!IsBlank(locAleRes) && locAleTipo = "validar" && ThisItem.Reserva = locAleRes.Reserva'),
+        lista_alertas('Conflitos', 'Conflitos', 'colAleConflitos',
+                      'locAleTipo: "conflito", locAleRes: With({g: ThisItem.reservaid}, LookUp(Reservas, Reserva = g)), locAleRec: With({g: ThisItem.recursoid}, LookUp(Recursos, Recurso = g))',
+                      '=ThisItem.numero & "  ·  " & ThisItem.recurso', '="Reservado a partir de " & Text(ThisItem.inicio, "dd/mm hh:mm")',
+                      '=ThisItem.estado', '=evFogoFundo', '=evFogoTexto',
+                      '!IsBlank(locAleRes) && locAleTipo = "conflito" && ThisItem.reservaid = locAleRes.Reserva && ThisItem.recursoid = locAleRec.Recurso'),
+    ]
+    seps = [separador(f'btnAleSep{n}', f'{t} (" & CountRows({itens}) & ")', 'locFiltro', t, w, ', locAleTipo: "", locAleRes: Blank(), locAleRec: Blank()') for n, t, itens, w in ALE_VISTAS]
+    vazio = 'Switch(locFiltro, ' + ', '.join(f'"{t}", IsEmpty({itens})' for _, t, itens, _ in ALE_VISTAS) + ', false)'
+    lista_painel = painel_branco('conAleLista', {'LayoutGap': '=12'}, [
+        caixa('conAleListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            etiqueta('lblAleTitulo', '="Alertas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnAleAtualizar', '="Atualizar"', f'={ALE_CARREGAR}; UpdateContext({{locAleTipo: "", locAleRes: Blank(), locAleRec: Blank()}})', 'secundario', Width='=110'),
+        ], 'Horizontal'),
+        caixa('conAleSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 4 * 150 + 3 * 8, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        etiqueta('lblAleVazio', '=Switch(locFiltro, "Atrasadas", "Não há devoluções em atraso.", "Stock", "Nenhum consumível está abaixo do mínimo.", '
+                 '"Por validar", "Não há reservas por validar nas próximas 24 horas.", "Não há conflitos: os recursos reservados estão todos Disponíveis.")',
+                 auto=True, cor='=evTextoSuave', Height='=32', Visible='=' + vazio),
+    ] + galerias)
+
+    abrir_reserva = ("=Set(gblAbrirReserva, locAleRes); Navigate(scrReservas, ScreenTransition.None)")
+    abrir_saidas = ("=Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas, ScreenTransition.None)")
+    abrir_recurso = ("=Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos, ScreenTransition.None)")
+    ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+    repor = (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    !IsMatch(Trim(txtAleRepor.Text), "\\d{{1,6}}") || Value(Trim(txtAleRepor.Text)) < 1 || Value(Trim(txtAleRepor.Text)) > 100000, {ERRO % (q + "Escreve as unidades que chegaram: um número inteiro de 1 a 100 000." + q)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Stock_Repor.Run(gblSessao.token, Text(locAleRec.Recurso), Trim(txtAleRepor.Text)), {FALHA_ID})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        f'            {ALE_CARREGAR};\n'
+        '            UpdateContext({locAleRec: With({g: locAleRec.Recurso}, LookUp(Recursos, Recurso = g))});\n'
+        '            Reset(txtAleRepor);\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    pares = [
+        ('Cliente', 'Cliente', '=locAleRes.Cliente.Nome', reserva),
+        ('Periodo', 'Período', '=' + periodo_reserva('locAleRes'), reserva),
+        ('Estado', 'Estado', "=Text(locAleRes.'Estado da reserva')", reserva),
+        ('Recurso', 'Recurso', "=locAleRec.Nome & \"  ·  \" & locAleRec.'Código' & \"  ·  \" & Text(locAleRec.'Estado do recurso')", f'locAleTipo = "conflito" && {reserva}'),
+        ('Codigo', 'Código', "=locAleRec.'Código'", stock),
+        ('Stock', 'Stock', '=Coalesce(locAleRec.Stock, 0) & " unidades"', stock),
+        ('Minimo', 'Stock mínimo', "=Coalesce(locAleRec.'Stock mínimo', 0) & \" unidades\"", stock),
+    ]
+    detalhe = painel_branco('conAleDetalhe', {'altura': 900, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblAleDetTitulo', "=Switch(locAleTipo, \"stock\", \"Consumível \" & locAleRec.Nome, \"\", \"Escolhe um alerta na lista\", \"Reserva \" & locAleRes.'Número')",
+                 FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta('lblAleDetSub', '=Switch(locAleTipo, '
+                 '"atraso", "O fim já passou e ainda há recursos fora. Regista a devolução em Saídas e devoluções ou contacta o cliente.", '
+                 '"stock", "O stock está abaixo do mínimo. Regista aqui as unidades que chegaram: somam-se ao stock e ficam no registo de atividade.", '
+                 '"validar", "Começa nas próximas 24 horas (ou já começou) e ainda não foi validada.", '
+                 '"conflito", "Um recurso desta reserva está em manutenção ou inativo. Põe o recurso Disponível, ou rejeita ou cancela a reserva.", '
+                 '"Os mesmos alertas seguem por e-mail para os Gestores todos os dias às 8:00. O aviso de stock baixo chega logo que o stock desce.")',
+                 auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+    ] + [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares] + [
+        rotulo('lblAleReporRot', 'Unidades que chegaram', Visible='=' + stock),
+        caixa('conAleRepor', {'FillPortions': '=0', 'Height': '=52', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2',
+                              'PaddingTop': '=2', 'Visible': '=' + stock}, [
+            entrada('txtAleRepor', 'Unidades que chegaram', 'Ex.: 50', AlignInContainer='=AlignInContainer.Center', DisplayMode=ocupado, Format='=TextFormat.Number', MaxLength='=6', Width='=120'),
+            botao('btnAleRepor', '=If(locAOcupado, "A gravar…", "Repor stock")', repor, DisplayMode=ocupado, Width='=150'),
+        ], 'Horizontal'),
+        linha_sep('conAleSepAcoes'),
+        botao('btnAleAbrirSaidas', '="Abrir em Saídas e devoluções"', abrir_saidas, 'secundario', AlignInContainer='=AlignInContainer.Start',
+              Visible=f'=locAleTipo = "atraso" && {reserva}', Width='=Min(280, Parent.Width - 42)'),
+        botao('btnAleAbrirReserva', '="Abrir em Reservas"', abrir_reserva, 'secundario', AlignInContainer='=AlignInContainer.Start',
+              Visible=f'=locAleTipo in ["validar", "conflito"] && {reserva}', Width='=Min(280, Parent.Width - 42)'),
+        botao('btnAleAbrirRecurso', '="Abrir o recurso em Recursos"', abrir_recurso, 'secundario', AlignInContainer='=AlignInContainer.Start',
+              Visible='=locAleTipo in ["conflito", "stock"] && !IsBlank(locAleRec)', Width='=Min(280, Parent.Width - 42)'),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrAlertas', lista_painel, detalhe)
+    return ecra_sessao('scrAlertas', 'Alertas', conteudo, 'locFiltro: "Atrasadas", locAleTipo: "", locAleRes: Blank(), locAleRec: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='alertas', depois=ALE_CARREGAR)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2507,6 +2646,7 @@ ECRAS = {
     'scrNovoPedido.pa.yaml': ecra_novo_pedido,
     'scrPedidosClientes.pa.yaml': ecra_pedidos_clientes,
     'scrSaidas.pa.yaml': ecra_saidas,
+    'scrAlertas.pa.yaml': ecra_alertas,
 }
 
 def para_pt(formula: str) -> str:

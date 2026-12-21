@@ -14,9 +14,9 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
   carregando um ficheiro, sem escrever os dados à mão, porque a app lê-os da ficha de pedido (XLSX, DOCX, ODT ou PDF
   preenchível, até 20 MB).
 - **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e cancela as que registou e ainda estão por
-  validar. *Por fazer:* saídas e devoluções de equipamento.
-- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas.
-  *Por fazer:* alertas e estatísticas.
+  validar, e regista a saída e a devolução de equipamento (com o QR da etiqueta na app móvel).
+- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas, e os
+  alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock. *Por fazer:* estatísticas.
 
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
@@ -33,7 +33,8 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
 | Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, por testar (D1-T01 a D1-T10) |
-| Alertas e reposição de inventário, estatísticas, requisição e fatura em PDF, menu de contexto | Por fazer |
+| Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito, por testar (D2-T01 a D2-T10) |
+| Estatísticas, requisição e fatura em PDF, menu de contexto | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).

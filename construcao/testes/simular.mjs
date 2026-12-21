@@ -493,6 +493,15 @@ const fluxos9 = p9.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
 assert.deepEqual(fluxos9.map((f) => f.corpo.name), ['EvReq_Saida_Registar']);
 assert.equal(r9.log.filter((l) => l.startsWith('ativar')).length, 1);
 
+// 10 · alertas e reposição de stock: só fluxos, sem mexer no modelo
+const antes10 = pedidos.length;
+const r10 = await correr('10_alertas_stock.js');
+const p10 = pedidos.slice(antes10);
+assert.ok(!p10.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p.url)), 'o 10 não mexe no modelo');
+const fluxos10 = p10.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos10.map((f) => f.corpo.name), ['EvReq_Stock_Repor', 'EvReq_Stock_Aviso', 'EvReq_Alertas_Resumo']);
+assert.equal(r10.log.filter((l) => l.startsWith('ativar')).length, 3);
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -507,7 +516,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -536,7 +545,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9]) {
   if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
 // EvReq_Sessao_Entrar: bloqueio de 5 minutos, a app recebe a hora do fim e o tipo de falha
@@ -664,4 +673,36 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9]) {
   assert.deepEqual(d.actions.Tentar.actions.Depois_registada.runAfter, { Responder_ok: ['Succeeded'] });
   assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length} fluxos (definições em construcao/testes/saida)\n`);
+// EvReq_Stock_Repor, EvReq_Stock_Aviso e EvReq_Alertas_Resumo: só o Gestor repõe, avisos por e-mail aos Gestores Ativos
+{
+  const def10 = (n) => JSON.parse(fluxos10.find((f) => f.corpo.name === n).corpo.clientdata);
+  const rp = def10('EvReq_Stock_Repor');
+  const tr = acoesDe(rp.properties.definition.actions);
+  assert.deepEqual(Object.keys(rp.properties.connectionReferences), ['shared_commondataserviceforapps']);
+  assert.deepEqual(Object.keys(rp.properties.definition.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2']);
+  assert.ok(tr.So_gestor && tr.Qtd_invalida && tr.Sem_sessao && tr.Quem_inativo);
+  assert.deepEqual(Object.keys(tr.Validar.cases), ['tipo', 'inativo', 'maximo']);
+  assert.match(tr.Stock_novo.inputs, /^@add\(outputs\('Stock_antes'\)/);
+  assert.deepEqual(tr.Gravar_stock.runAfter, { Stock_novo: ['Succeeded'] });
+  assert.deepEqual(rp.properties.definition.actions.Tentar.actions.Depois_reposto.runAfter, { Responder_ok: ['Succeeded'] });
+  const av = def10('EvReq_Stock_Aviso');
+  const g = av.properties.definition.triggers.Ao_mudar_stock;
+  assert.equal(g.inputs.host.operationId, 'SubscribeWebhookTrigger');
+  assert.equal(g.inputs.parameters['subscriptionRequest/filteringattributes'], 'gev_stock,gev_stockminimo');
+  const ta = acoesDe(av.properties.definition.actions);
+  assert.deepEqual(Object.keys(av.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_office365']);
+  assert.match(ta.Ler_gestores.inputs.parameters.$filter, /gev_perfil eq 727270002 and gev_estadoconta eq 727270001/);
+  assert.equal(ta.Avisar.inputs.host.operationId, 'SendEmailV2');
+  assert.deepEqual(ta.Avisar.runAfter, { Sem_gestores: ['Succeeded'] });
+  const rs = def10('EvReq_Alertas_Resumo');
+  const t = rs.properties.definition.triggers.Todos_os_dias;
+  assert.equal(t.type, 'Recurrence');
+  assert.deepEqual([t.recurrence.frequency, t.recurrence.timeZone, t.recurrence.schedule.hours], ['Day', 'GMT Standard Time', ['8']]);
+  const tz = acoesDe(rs.properties.definition.actions);
+  assert.match(tz.Ler_atrasadas.inputs.parameters.$filter, /gev_estado eq 727270002 and gev_fim lt/);
+  assert.match(tz.Ler_por_validar.inputs.parameters.$filter, /gev_estado eq 727270000 and gev_inicio lt @\{addHours\(utcNow\(\),24\)\}/);
+  assert.match(tz.Ler_conflitos.inputs.parameters.$filter, /gev_Recurso\/gev_estado ne 727270000/);
+  assert.deepEqual(tz.Ler_gestores.runAfter, { Sem_alertas: ['Succeeded'] });
+  assert.deepEqual(tz.Enviar_resumo.runAfter, { Lista_conflitos: ['Succeeded'] });
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length} fluxos (definições em construcao/testes/saida)\n`);

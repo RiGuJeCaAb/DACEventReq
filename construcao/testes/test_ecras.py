@@ -1025,3 +1025,23 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     assert "createArray('bom','danos','falta')" in fluxo
     # a lista «Para sair» abre 24 horas antes, como o fluxo
     assert "'Início' <= DateAdd(Now(), 1, TimeUnit.Days)" in t and 'addHours(' in fluxo and ",-24)" in fluxo
+
+
+def test_alertas_so_para_o_gestor_e_com_as_regras_do_resumo():
+    """D2 (RF15, RF21): o ecrã dos alertas só abre ao Gestor, calcula os mesmos quatro alertas que o resumo diário por e-mail
+    e repõe o stock pelo EvReq_Stock_Repor. As ligações para Saídas, Reservas e Recursos passam pelas variáveis gblAbrir…,
+    que esses ecrãs leem e limpam depois da guarda."""
+    t = _ecra('scrAlertas')
+    assert 'gblSessao.perfil <> "Gestor", Navigate(scrPainel' in t
+    assert 'EvReq_Stock_Repor.Run(gblSessao.token, Text(locAleRec.Recurso), Trim(txtAleRepor.Text))' in t
+    assert "Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0)" in t
+    assert "'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', Fim < Now()" in t
+    assert "'Início' < DateAdd(Now(), 1, TimeUnit.Days)" in t
+    # os conflitos guardam só valores simples e o registo relê-se ao escolher
+    assert 'reservaid: a.Reserva' in t and 'LookUp(Reservas, Reserva = g)' in t
+    resumo = open(os.path.join(SAIDA_FLUXOS, 'EvReq_Alertas_Resumo.json'), encoding='utf-8').read()
+    assert 'addHours(utcNow(),24)' in resumo and 'gev_Recurso/gev_estado ne 727270000' in resumo
+    for ecra, var in [('scrSaidas', 'gblAbrirReserva'), ('scrReservas', 'gblAbrirReserva'), ('scrRecursos', 'gblAbrirRecurso')]:
+        e = _ecra(ecra)
+        assert f'If(!IsBlank({var}), UpdateContext(' in e and f'Set({var}, Blank())' in e, ecra
+    assert 'Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas' in t and 'Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos' in t

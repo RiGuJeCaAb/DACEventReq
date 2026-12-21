@@ -11,6 +11,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | Por testar (D1-T01 a D1-T10) |
+| [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | Por testar (D2-T01 a D2-T10) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -589,6 +590,66 @@ consumível (regista uma nova e valida-a como Gestor, se for preciso), e anota o
 Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica), por isso
 duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor. A saída é de todos os recursos por sair de uma vez;
 a devolução pode ser parcial.
+
+# Entrega D2 · alertas e reposição de stock
+
+O Gestor tem um ecrã novo, **Alertas**, no menu (o mosaico deixa de dizer «em breve»). Os alertas calculam-se na hora, sem
+tabela nova, e dividem-se em quatro pílulas, cada uma com a contagem:
+
+- **Atrasadas**: reservas Em uso cujo fim já passou (há recursos por devolver).
+- **Stock**: consumíveis que não estão Inativos com o Stock abaixo do Stock mínimo.
+- **Por validar**: reservas Por validar que começam nas próximas 24 horas (ou já começaram).
+- **Conflitos**: recursos de reservas Por validar ou Confirmadas, ainda por sair e por acabar, que estão Em manutenção ou
+  Inativos (por exemplo, um projetor que voltou com danos e tem outra reserva amanhã).
+
+O detalhe mostra a reserva ou o consumível e leva ao ecrã onde se resolve: **Abrir em Saídas e devoluções** (atrasadas),
+**Abrir em Reservas** (por validar e conflitos) e **Abrir o recurso em Recursos** (conflitos e stock), que abrem logo com o
+registo escolhido. No stock há o campo **Unidades que chegaram** com o botão **Repor stock**: as unidades somam-se ao stock
+pelo fluxo `EvReq_Stock_Repor` (só o Gestor, de 1 a 100 000) e ficam no registo de atividade («Reposição de stock»).
+
+Há dois avisos por e-mail para os Gestores com conta Ativa, pela ligação Outlook do 03:
+
+- `EvReq_Stock_Aviso` corre quando o stock ou o stock mínimo de um recurso muda (saídas, devoluções, reposições ou o Gestor em
+  Recursos) e avisa se um consumível ficou abaixo do mínimo (RF21).
+- `EvReq_Alertas_Resumo` corre todos os dias às 8:00 (hora de Lisboa) e envia um resumo com os quatro alertas. Sem nenhum
+  alerta não envia nada (RF15).
+
+Custos: nenhum. Os fluxos usam só os conectores Dataverse e Office 365 Outlook, como os outros. O fluxo agendado conta para
+os limites de pedidos do Power Automate como qualquer outro, e uma execução por dia está muito abaixo deles.
+
+## A1. Script `10_alertas_stock.js`
+
+Corre o 10 na consola do endereço da organização, como os outros. Cria e liga os três fluxos. Não cria tabelas nem colunas.
+
+## A2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Stock_Repor` (os outros dois não são chamados pela app).
+2. Cola o ecrã novo `scrAlertas`. Depois elimina e cola de novo `scrPainel` (o mosaico Alertas passa a abrir), `scrSaidas`,
+   `scrReservas` e `scrRecursos` (abrem a reserva ou o recurso escolhido nos Alertas). Se já tinhas inserido o leitor de QR no
+   `scrSaidas` (D1, passo S2), volta a inseri-lo depois de colar. Os outros ecrãs com sessão só mudaram na barra lateral.
+3. Guardar, Verificador de aplicações e publicar.
+
+## A3. Testes
+
+Antes dos testes, como Gestor em Recursos, põe um consumível com o Stock abaixo do Stock mínimo e um equipamento que esteja numa
+reserva Confirmada futura Em manutenção. Confirma que a tua conta de Gestor tem um e-mail que consegues ler.
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D2-T01 | Correr o 10 duas vezes | Cria e liga os três fluxos («ativar … 204»); à segunda diz «fluxo atualizado» e não cria nada em duplicado |
+| D2-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Alertas. O Gestor vê o mosaico e o item da barra lateral, e o ecrã abre em Atrasadas com as contagens nas pílulas |
+| D2-T03 | Pílula Stock, escolher o consumível | Mostra o código, o stock e o mínimo. Ao gravar o stock abaixo do mínimo em Recursos chegou o e-mail «DACEventReq: stock baixo de …» |
+| D2-T04 | Repor stock com `abc`, depois com `0` | «Escreve as unidades que chegaram: um número inteiro de 1 a 100 000.» Nada muda |
+| D2-T05 | Repor stock com unidades que não chegam ao mínimo | «Stock de … reposto: a → b. Continua abaixo do mínimo (m).» Chega outro e-mail de stock baixo |
+| D2-T06 | Repor stock até ficar acima do mínimo | O consumível sai da pílula Stock. Em Atividade há «Reposição de stock» com o código e «+n (a → b, mínimo m)» |
+| D2-T07 | Pílula Conflitos, escolher a linha do equipamento em manutenção, Abrir o recurso em Recursos | O ecrã Recursos abre com esse equipamento escolhido. Pô-lo Disponível, voltar aos Alertas e Atualizar: o conflito desaparece |
+| D2-T08 | Pílula Por validar (com uma reserva Por validar a começar amanhã), Abrir em Reservas | O ecrã Reservas abre em Por validar com a reserva escolhida |
+| D2-T09 | Pílula Atrasadas (uma reserva Em uso com o fim já passado, do D1-T10), Abrir em Saídas e devoluções | O ecrã Saídas abre em Fora com a reserva escolhida |
+| D2-T10 | Em Power Automate, abrir `EvReq_Alertas_Resumo` e **Executar** (ou esperar pelas 8:00) | Chega o e-mail «DACEventReq: n alertas de hoje» com as quatro secções que têm alertas |
+
+Fica para o relatório: o aviso de stock chega a cada mudança que deixa o consumível abaixo do mínimo (o gatilho do Dataverse não
+traz o valor anterior), por isso duas saídas seguidas dão dois avisos. Os alertas não se guardam numa tabela: calculam-se na hora,
+no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser fechados à mão.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
