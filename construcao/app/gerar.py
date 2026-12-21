@@ -2304,17 +2304,22 @@ def ecra_pedidos_clientes():
 SAI_FORA = "!IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')"
 SAI_CONSUMIVEL = "ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível'"
 SAI_VOLTA = ['Bom', 'Com danos', 'Em falta', 'Ainda não volta']
+# nos consumíveis só se escolhe se voltam agora (e quantos sobraram) ou ainda não
+SAI_VOLTA_CONS = ['Volta agora', 'Ainda não volta']
 
 
 def registar_saida(acao, linhas, vazio):
+    # linhas=None: o acertar não leva linhas (o fluxo recalcula o estado da reserva a partir das que já estão gravadas)
     q = chr(34)
+    json_linhas = '"[]"' if linhas is None else f'JSON({linhas}, JSONFormat.Compact)'
+    vazio_txt = '' if linhas is None else f'    IsEmpty({linhas}), {ERRO % (q + vazio + q)},\n'
     return (
         '=If(\n'
         f'    Now() >= gblSessao.expira, {GUARDA},\n'
-        f'    IsEmpty({linhas}), {ERRO % (q + vazio + q)},\n'
+        + vazio_txt +
         '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
         '    With(\n'
-        f'        {{r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "{acao}", JSON({linhas}, JSONFormat.Compact)), {FALHA_ID})}},\n'
+        f'        {{r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "{acao}", {json_linhas}), {FALHA_ID})}},\n'
         '        UpdateContext({locAOcupado: false});\n'
         "        IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);\n"
         '        UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});\n'
@@ -2353,7 +2358,9 @@ def ecra_saidas():
             [('ParaSair', 'Para sair', 110), ('Fora', 'Fora', 80), ('Concluidas', 'Concluídas', 120)]]
     q = chr(34)
     procurar = (
-        '=With(\n'
+        # uma procura que falha não deixa a reserva anterior escolhida
+        '=UpdateContext({locSai: Blank()});\n'
+        'With(\n'
         # o QR escreve em locCodigo e repõe o campo; o que se escreveu à mão ganha
         '    {c: Upper(Trim(Coalesce(txtSaiCodigo.Text, locCodigo)))},\n'
         '    If(\n'
@@ -2367,8 +2374,8 @@ def ecra_saidas():
         '                    {g: rc.Recurso},\n'
         # as linhas do recurso que ainda não voltaram e, delas, a reserva fora ou por sair que começa primeiro
         "                    With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),\n"
-        f"                        'Estado da reserva' = {R_EST}.'Em uso' || ('Estado da reserva' = {R_EST}.Confirmada && Fim > Now())), 'Início'))}},\n"
-        '                        If(IsBlank(a), ' + (ERRO % '"O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair nem fora."') + ', UpdateContext({locSai: a, locMsg: ""}))\n'
+        f"                        'Estado da reserva' = {R_EST}.'Em uso' || ('Estado da reserva' = {R_EST}.Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now())), 'Início'))}},\n"
+        '                        If(IsBlank(a), ' + (ERRO % '"O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."') + ', UpdateContext({locSai: a, locMsg: ""}))\n'
         '                    )\n'
         '                )\n'
         '            )\n'
@@ -2387,7 +2394,7 @@ def ecra_saidas():
             entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', Default='=locCodigo', FillPortions='=1', MaxLength='=20'),
             botao('btnSaiProcurar', '="Procurar"', procurar, 'secundario', Width='=110'),
         ], 'Horizontal'),
-        caixa('conSaiSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        caixa('conSaiSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 110 + 80 + 120 + 2 * 8 + 2, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
         etiqueta('lblSaiVazio', '=Switch(locFiltro, "Para sair", "Não há reservas Confirmadas a começar nas próximas 24 horas.", "Fora", "Não há nada fora.", "Ainda não há reservas Concluídas.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galSaiLista.AllItems)'),
         galeria,
@@ -2398,10 +2405,11 @@ def ecra_saidas():
     pode_sair = f"{ver} && (locSai.'Estado da reserva' = {R_EST}.Confirmada || {sai_em_uso})"
     n_sair = "CountIf(galSaiLinhas.AllItems, IsBlank('Saída em'))"
     n_fora = "CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em'))"
+    n_sairam = "CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em'))"
     sair_linhas = "ForAll(Filter(galSaiLinhas.AllItems, IsBlank('Saída em')), {linha: Text(ThisRecord.'Linha de reserva')})"
     volta = ('Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom")')
     devolver_linhas = ("ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && "
-                       "(Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' || drpSaiLVolta.Selected.Value <> \"Ainda não volta\")), "
+                       "drpSaiLVolta.Selected.Value <> \"Ainda não volta\"), "
                        f"{{linha: Text(ThisRecord.'Linha de reserva'), estado: {volta}, devolvida: IfError(Value(txtSaiLSobra.Text), -1)}})")
     ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
     estado_linha = ("=ThisItem.Recurso.'Código' & \"  ·  \" & If(IsBlank(ThisItem.'Saída em'), \"Por sair\", IsBlank(ThisItem.'Devolução em'), "
@@ -2420,13 +2428,14 @@ def ecra_saidas():
                  Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=30'),
         ctl('drpSaiLVolta', 'Classic/DropDown@2.3.1', dict(sorted({
             'AccessibleLabel': '="Como volta " & ThisItem.Nome', 'BorderColor': '=evBorda', 'ChevronBackground': '=evVerde', 'ChevronFill': '=Color.White', 'Color': '=evTexto',
-            'Default': '="Bom"', 'DisplayMode': ocupado, 'Height': '=44', 'HoverFill': '=evVerdeFundo', 'Items': '=[' + ', '.join(f'"{v}"' for v in SAI_VOLTA) + ']',
+            'Default': f'=If({SAI_CONSUMIVEL}, "Volta agora", "Bom")', 'DisplayMode': ocupado, 'Height': '=44', 'HoverFill': '=evVerdeFundo',
+            'Items': f'=If({SAI_CONSUMIVEL}, [' + ', '.join(f'"{v}"' for v in SAI_VOLTA_CONS) + '], [' + ', '.join(f'"{v}"' for v in SAI_VOLTA) + '])',
             'PressedColor': '=Color.White', 'PressedFill': '=evVerde', 'SelectionColor': '=Color.White', 'SelectionFill': '=evVerde', 'Size': '=evTamCorpo', 'TabIndex': '=0',
-            'Visible': f'={sai_em_uso} && {SAI_FORA} && !({SAI_CONSUMIVEL})', 'Width': '=Min(240, Parent.TemplateWidth - 40)', 'X': '=36', 'Y': '=58'}.items()))),
-        etiqueta('lblSaiLSobraRot', '="Sobraram (de " & ThisItem.Quantidade & ")"', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=44', Size='=evTamMeta',
-                 VerticalAlign='=VerticalAlign.Middle', Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL}', Width='=130', Wrap='=false', X='=36', Y='=58'),
+            'Visible': f'={sai_em_uso} && {SAI_FORA}', 'Width': f'=If({SAI_CONSUMIVEL}, 160, Min(240, Parent.TemplateWidth - 40))', 'X': '=36', 'Y': '=58'}.items()))),
         entrada('txtSaiLSobra', 'Quantos sobraram', '0', AlignInContainer=None, Default='="0"', DisplayMode=ocupado, Format='=TextFormat.Number', Height='=44', MaxLength='=6',
-                Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL}', Width='=100', X='=170', Y='=58'),
+                Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL} && drpSaiLVolta.Selected.Value <> "Ainda não volta"', Width='=72', X='=204', Y='=58'),
+        etiqueta('lblSaiLSobraRot', '="de " & ThisItem.Quantidade & " sobraram"', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=44', Size='=evTamMeta',
+                 VerticalAlign='=VerticalAlign.Middle', Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL} && drpSaiLVolta.Selected.Value <> "Ainda não volta"', Width='=Max(40, Parent.TemplateWidth - 284)', Wrap='=false', X='=284', Y='=58'),
         ctl('recSaiLLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     # entrada() põe AlignInContainer: dentro de uma galeria não há contentor automático
@@ -2450,6 +2459,11 @@ def ecra_saidas():
               AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={pode_sair} && {n_sair} > 0', Width='=Min(260, Parent.Width - 42)'),
         botao('btnSaiDevolver', '=If(locAOcupado, "A gravar…", "Registar devolução")', registar_saida('devolucao', devolver_linhas, 'Escolhe pelo menos um recurso que volta agora.'),
               'secundario', AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={ver} && {sai_em_uso} && {n_fora} > 0', Width='=Min(260, Parent.Width - 42)'),
+        # Só aparece se uma gravação a meio deixou o estado da reserva por acertar (linhas fora com a reserva Confirmada, ou tudo
+        # devolvido com a reserva Em uso): o fluxo recalcula o estado a partir das linhas
+        botao('btnSaiAcertar', '=If(locAOcupado, "A gravar…", "Acertar estado da reserva")', registar_saida('acertar', None, ''),
+              'secundario', AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Width='=Min(260, Parent.Width - 42)',
+              Visible=f"={ver} && ((locSai.'Estado da reserva' = {R_EST}.Confirmada && {n_sairam} > 0) || ({sai_em_uso} && {n_fora} = 0 && ({n_sair} = 0 || locSai.Fim < Now())))"),
         etiqueta('lblSaiNota', '="A saída regista-se a partir de 24 horas antes do início e desconta os consumíveis do stock. Um recurso que volta com danos ou em falta passa a Em manutenção. A reserva fica Concluída quando tudo voltou."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
     ])
@@ -2681,7 +2695,9 @@ def ecra_estatisticas():
         ])
 
     resumo = ('=CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " '
-              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(colEstRes, valor), "#,##0.00", "pt-PT") & " €"')
+              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"'
+              # O ForAll traz no máximo o limite de linhas de dados da app (500 de origem): avisa em vez de mostrar contas cortadas
+              '& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, "  ·  Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")')
     largura_botoes = '150 + 12 + 230 + 12 + 200 + 4'
     periodo = cartao('conEstPeriodo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
                                        'Height': f'=36 + 76 + 12 + If(conEstBotoes.Width < {largura_botoes}, 2 * 44 + 8, 44) + 4 + 12 + lblEstResumo.Height'}, [

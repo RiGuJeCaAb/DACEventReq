@@ -492,6 +492,11 @@ assert.ok(!p9.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|Relationshi
 const fluxos9 = p9.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
 assert.deepEqual(fluxos9.map((f) => f.corpo.name), ['EvReq_Saida_Registar']);
 assert.equal(r9.log.filter((l) => l.startsWith('ativar')).length, 1);
+// a ativação pede o estado Ativado (statecode 1, statuscode 2) e a resposta tem de ser 2xx
+const ativar9 = p9.filter((p) => p.metodo === 'PATCH' && /^workflows\(/.test(p.url) && p.corpo?.statecode === 1);
+assert.equal(ativar9.length, 1);
+assert.deepEqual(ativar9[0].corpo, { statecode: 1, statuscode: 2 });
+assert.match(r9.log.find((l) => l.startsWith('ativar')), /^ativar EvReq_Saida_Registar 2\d\d$/);
 
 // 10 · alertas e reposição de stock: só fluxos, sem mexer no modelo
 const antes10 = pedidos.length;
@@ -661,26 +666,42 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...
   const todas = acoesDe(d.actions);
   assert.deepEqual(Object.keys(cd.properties.connectionReferences), ['shared_commondataserviceforapps']);
   assert.deepEqual(Object.keys(d.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2', 'text_3']);
-  assert.deepEqual(Object.keys(todas.Validar.cases), ['acao', 'linhas', 'repetida', 'nao_sai', 'nao_devolve', 'cedo', 'acabou']);
+  assert.deepEqual(Object.keys(todas.Validar.cases), ['acao', 'nao_acerta', 'linhas', 'repetida', 'nao_sai', 'nao_devolve', 'cedo', 'acabou']);
   assert.ok(todas.So_equipa && todas.Sem_sessao && todas.Quem_inativo);
+  // só o Funcionário (727270001) e o Gestor (727270002): o Cliente (727270000) fica de fora
+  assert.equal(todas.So_equipa.expression.not.contains[0], '@createArray(727270001,727270002)');
+  // o acertar não revê linhas: o ciclo corre sobre uma lista vazia
+  assert.match(todas.Rever_linhas.foreach, /^@if\(equals\(toLower\(.*'acertar'\),json\('\[\]'\),outputs\('Ler_pedidas'\)\)$/);
+  // a reserva relê-se mesmo antes de gravar e outra vez antes de mudar o estado (cancelamento do Gestor entretanto)
+  assert.deepEqual(todas.Mudou_entretanto.runAfter, { Reler_reserva: ['Succeeded'] });
+  assert.deepEqual(todas.Aplicar.runAfter, { Mudou_entretanto: ['Succeeded'] });
+  assert.deepEqual(todas.Mudar_estado.runAfter, { Reler_reserva_fim: ['Succeeded'] });
+  assert.ok(JSON.stringify(todas.Mudar_estado.expression).includes("createArray(727270001,727270002)"), 'só muda reservas Confirmadas ou Em uso');
   // Nada se grava no Rever_linhas: só Query, GetItem, Compose, If e variáveis
   const rever = acoesDe(todas.Rever_linhas.actions);
   assert.ok(Object.values(rever).every((a) => ['Query', 'Compose', 'If', 'AppendToArrayVariable'].includes(a.type) || a.inputs?.host?.operationId === 'GetItem'), 'o Rever_linhas só verifica');
-  assert.deepEqual(todas.Aplicar.runAfter, { Ha_erros: ['Succeeded'] });
   assert.equal(todas.Rever_linhas.runtimeConfiguration.concurrency.repetitions, 1);
   assert.equal(todas.Aplicar.runtimeConfiguration.concurrency.repetitions, 1);
   // Saída: grava hora e quem, desconta o stock relido (nunca abaixo de 0). Devolução: repõe o que sobrou e põe em manutenção
   const ps = JSON.stringify(todas.Gravar_saida.inputs.parameters);
   assert.ok(ps.includes('gev_saidaem') && ps.includes('gev_SaidaPor@odata.bind'));
-  assert.match(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], /^@max\(0,sub\(int\(coalesce\(outputs\('Reler_stock_s'\)/);
+  assert.ok(JSON.stringify(todas.Gravar_saida_c.inputs.parameters).includes('gev_saidaem'));
+  // o stock relido tem de chegar para a quantidade, senão a linha não sai; depois desconta-se a quantidade da linha
+  assert.deepEqual(todas.Ha_stock.expression.greaterOrEquals[1], "@items('Aplicar')?['quantidade']");
+  assert.ok(todas.Juntar_sem_stock);
+  assert.equal(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], "@sub(int(coalesce(outputs('Reler_stock_s')?['body/gev_stock'],0)),items('Aplicar')?['quantidade'])");
+  assert.deepEqual(todas.Gravar_stock_s.runAfter, { Gravar_saida_c: ['Succeeded'] });
   const pd = JSON.stringify(todas.Gravar_devolucao.inputs.parameters);
   assert.ok(pd.includes('gev_devolucaoem') && pd.includes('gev_DevolucaoPor@odata.bind') && pd.includes('gev_estadoequipamento'));
-  assert.match(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], /^@add\(int\(coalesce\(outputs\('Reler_stock_d'\)/);
+  assert.equal(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], "@add(int(coalesce(outputs('Reler_stock_d')?['body/gev_stock'],0)),items('Aplicar')?['devolvida'])");
+  // devolução: primeiro Em manutenção, depois a linha, por fim o stock
+  assert.deepEqual(todas.Gravar_devolucao.runAfter, { Danificado: ['Succeeded'] });
+  assert.deepEqual(todas.Repor.runAfter, { Gravar_devolucao: ['Succeeded'] });
   assert.equal(todas.Por_em_manutencao.inputs.parameters['item/gev_estado'], 727270001);
   // Estado da reserva: Em uso na primeira saída (727270002), Concluída (727270003) quando nada está fora
-  assert.match(todas.Estado_novo.inputs, /727270002/);
-  assert.match(todas.Estado_novo.inputs, /727270003/);
-  assert.deepEqual(todas.Mudar_estado.runAfter, { Estado_novo: ['Succeeded'] });
+  // calculado das linhas: Concluída se já saiu algo, nada está fora e nada falta sair (ou o fim passou); Em uso se já saiu algo
+  assert.match(todas.Estado_novo.inputs, /^@if\(and\(greater\(sub\(length\(.*\),727270003,if\(greater\(sub\(length\(.*\),727270002,outputs\('Ler_reserva'\)\?\['body'\]\?\['gev_estado'\]\)\)$/);
+  assert.match(todas.Estado_novo.inputs, /equals\(length\(body\('Fora_depois'\)\),0\)/);
   assert.deepEqual(d.actions.Tentar.actions.Depois_registada.runAfter, { Responder_ok: ['Succeeded'] });
   assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
 }

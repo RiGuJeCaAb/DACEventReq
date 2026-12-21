@@ -13,9 +13,14 @@
 //   Devolução: reserva Em uso, só linhas que saíram e ainda não voltaram. Salas e equipamentos voltam Bom, Com danos ou Em
 //     falta: com danos ou em falta o recurso passa a Em manutenção. Nos consumíveis indica-se quantos sobraram, que voltam ao
 //     stock. A reserva fica Concluída quando nada está fora e já não há linhas por sair (ou o fim já passou).
-//   Tudo se verifica antes de gravar: se uma linha tiver um problema, nenhuma é gravada.
-// Limite (como nos outros fluxos): o Power Automate não tem gravação condicional atómica, por isso duas saídas do mesmo
-// consumível no mesmo segundo podem ler o mesmo stock. A segunda saída de uma linha é recusada (Saída em já preenchida).
+//   Tudo se verifica antes de gravar: se uma linha tiver um problema, nenhuma é gravada. Mesmo antes de gravar relê-se a
+//     reserva (o Gestor pode tê-la cancelado entretanto) e, nos consumíveis, o stock: se já não chega, essa linha não sai.
+//   Acertar (Acao acertar, sem linhas): recalcula o estado da reserva a partir das linhas, para o caso de uma gravação a
+//     meio ter falhado (linhas gravadas e a reserva ainda Confirmada, ou tudo devolvido e a reserva ainda Em uso).
+//   Ordem das gravações na devolução: primeiro Em manutenção (repetir não faz mal), depois a linha, por fim o stock.
+// Limites (como nos outros fluxos): o Power Automate não tem gravação condicional atómica nem transações, por isso duas
+// saídas do mesmo consumível no mesmo segundo podem ler o mesmo stock, e uma falha a meio pode deixar o stock por acertar
+// (o Gestor acerta-o com Repor stock, nos Alertas). A segunda saída de uma linha é recusada (Saída em já preenchida).
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
 const SOLUCAO = 'DACEventReq';
@@ -180,16 +185,22 @@ const S_DEPOIS = "outputs('Reler_linhas')?['body/value']";
 const S_FORA = "length(body('Fora_depois'))";
 const S_POR_SAIR = "length(body('Por_sair_depois'))";
 const S_PALAVRA = `if(equals(${S_ACAO},'saida'),'Saída','Devolução')`;
+const S_ACERTAR = `equals(${S_ACAO},'acertar')`;
+const S_SAIRAM = `sub(length(${S_DEPOIS}),${S_POR_SAIR})`;
+const RR_ESTADO = `outputs('Reler_reserva')?['body/${c('estado')}']`;
+const RF_ESTADO = `outputs('Reler_reserva_fim')?['body/${c('estado')}']`;
+const ESTADOS_ATIVOS = `createArray(${ESTADO_RESERVA.confirmada},${ESTADO_RESERVA.emuso})`;
 const saidaRegistar = {
   gatilho: gatilhoApp([
-    ['Token', 'Testemunho de sessão'], ['ReservaId', 'GUID da reserva'], ['Acao', 'saida ou devolucao'],
-    ['Linhas', 'JSON: na saída [{linha: GUID}], na devolução [{linha: GUID, estado: bom|danos|falta, devolvida: inteiro}], de 1 a 20'],
+    ['Token', 'Testemunho de sessão'], ['ReservaId', 'GUID da reserva'], ['Acao', 'saida, devolucao ou acertar'],
+    ['Linhas', 'JSON: na saída [{linha: GUID}], na devolução [{linha: GUID, estado: bom|danos|falta, devolvida: inteiro}], de 1 a 20. Vazio em acertar'],
   ]),
   acoes: {
     ...comVariaveis({
       Iniciar_erros: variavel('erros', 'array', []),
       Iniciar_aplicar: variavel('aplicar', 'array', []),
       Iniciar_manutencao: variavel('manutencao', 'array', []),
+      Iniciar_sem_stock: variavel('sem_stock', 'array', []),
     }, {
       ...validarSessao(0),
       So_equipa: se({ not: { contains: [`@createArray(${PERFIL.funcionario},${PERFIL.gestor})`, `@${QUEM}?['${c('perfil')}']`] } }, { Quem_inativo: ['Succeeded'] }, recusar('Só o Funcionário e o Gestor registam saídas e devoluções.', 'so_equipa')),
@@ -200,9 +211,10 @@ const saidaRegistar = {
       Ids_pedidas: escolher("@outputs('Ler_pedidas')", "@toLower(string(item()?['linha']))", { Ler_pedidas: ['Succeeded'] }),
       Validar: {
         runAfter: { Ids_pedidas: ['Succeeded'] }, type: 'Switch',
-        expression: `@if(not(contains(createArray('saida','devolucao'),${S_ACAO})),'acao',if(or(less(length(body('Ids_pedidas')),1),greater(length(body('Ids_pedidas')),20)),'linhas',if(less(length(union(body('Ids_pedidas'),body('Ids_pedidas'))),length(body('Ids_pedidas'))),'repetida',if(and(equals(${S_ACAO},'saida'),not(contains(createArray(${ESTADO_RESERVA.confirmada},${ESTADO_RESERVA.emuso}),${SV_ESTADO}))),'nao_sai',if(and(equals(${S_ACAO},'devolucao'),not(equals(${SV_ESTADO},${ESTADO_RESERVA.emuso}))),'nao_devolve',if(and(equals(${S_ACAO},'saida'),less(ticks(utcNow()),ticks(addHours(${SV}?['${c('inicio')}'],-24)))),'cedo',if(and(equals(${S_ACAO},'saida'),greater(ticks(utcNow()),ticks(${SV}?['${c('fim')}']))),'acabou','ok')))))))`,
+        expression: `@if(not(contains(createArray('saida','devolucao','acertar'),${S_ACAO})),'acao',if(and(${S_ACERTAR},not(contains(${ESTADOS_ATIVOS},${SV_ESTADO}))),'nao_acerta',if(and(not(${S_ACERTAR}),or(less(length(body('Ids_pedidas')),1),greater(length(body('Ids_pedidas')),20))),'linhas',if(less(length(union(body('Ids_pedidas'),body('Ids_pedidas'))),length(body('Ids_pedidas'))),'repetida',if(and(equals(${S_ACAO},'saida'),not(contains(createArray(${ESTADO_RESERVA.confirmada},${ESTADO_RESERVA.emuso}),${SV_ESTADO}))),'nao_sai',if(and(equals(${S_ACAO},'devolucao'),not(equals(${SV_ESTADO},${ESTADO_RESERVA.emuso}))),'nao_devolve',if(and(equals(${S_ACAO},'saida'),less(ticks(utcNow()),ticks(addHours(${SV}?['${c('inicio')}'],-24)))),'cedo',if(and(equals(${S_ACAO},'saida'),greater(ticks(utcNow()),ticks(${SV}?['${c('fim')}']))),'acabou','ok'))))))))`,
         cases: {
           acao: { case: 'acao', ...recusar('Ação desconhecida.', 'acao') },
+          nao_acerta: { case: 'nao_acerta', ...recusar('Só se acerta o estado de reservas Confirmadas ou Em uso.', 'nao_acerta') },
           linhas: { case: 'linhas', ...recusar('Escolhe entre 1 e 20 recursos da reserva.', 'linhas') },
           repetida: { case: 'repetida', ...recusar('O mesmo recurso aparece duas vezes.', 'repetida') },
           nao_sai: { case: 'nao_sai', ...recusar('Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.', 'nao_sai') },
@@ -214,7 +226,7 @@ const saidaRegistar = {
       },
       // Uma linha de cada vez (as variáveis não aguentam passagens em paralelo). Só verifica: nada se grava aqui.
       Rever_linhas: {
-        runAfter: { Validar: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_pedidas')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+        runAfter: { Validar: ['Succeeded'] }, type: 'Foreach', foreach: `@if(${S_ACERTAR},json('[]'),outputs('Ler_pedidas'))`, runtimeConfiguration: { concurrency: { repetitions: 1 } },
         actions: {
           Esta_linha: filtrar(`@${LINHAS_R}`, `@equals(toLower(string(item()?['${c('linhareservaid')}'])),toLower(string(${LP}?['linha'])))`, {}),
           Linha_existe: se({ equals: ["@length(body('Esta_linha'))", 0] }, { Esta_linha: ['Succeeded'] },
@@ -232,64 +244,85 @@ const saidaRegistar = {
         },
       },
       Ha_erros: se({ greater: ["@length(variables('erros'))", 0] }, { Rever_linhas: ['Succeeded'] }, recusar(`Não foi possível registar a @{toLower(${S_PALAVRA})}: @{join(variables('erros'),'; ')}.`, 'erros')),
-      // Grava linha a linha. Nos consumíveis o stock relê-se mesmo antes de o mudar, para a janela entre ler e gravar ser curta.
+      // O Gestor pode ter cancelado ou rejeitado a reserva enquanto se verificavam as linhas: relê-se mesmo antes de gravar
+      Reler_reserva: dv('GetItem', { entityName: RES, recordId: `@{${SV_ID}}`, $select: c('estado') }, { Ha_erros: ['Succeeded'] }),
+      Mudou_entretanto: se({ not: { equals: [`@${RR_ESTADO}`, `@${SV_ESTADO}`] } }, { Reler_reserva: ['Succeeded'] },
+        recusar(`A reserva @{${SV_NUM}} mudou de estado entretanto (está @{outputs('Reler_reserva')?['body/${c('estado')}@OData.Community.Display.V1.FormattedValue']}). Carrega em Atualizar.`, 'mudou')),
+      // Grava linha a linha. Nos consumíveis o stock relê-se mesmo antes de o mudar e, se já não chega, a linha não sai.
       Aplicar: {
-        runAfter: { Ha_erros: ['Succeeded'] }, type: 'Foreach', foreach: "@variables('aplicar')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+        runAfter: { Mudou_entretanto: ['Succeeded'] }, type: 'Foreach', foreach: "@variables('aplicar')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
         actions: {
           E_saida: se({ equals: [`@${S_ACAO}`, 'saida'] }, {}, {
             actions: {
-              Gravar_saida: atualizar(LIN, `@${SA}?['linha']`, { [c('saidaem')]: '@{utcNow()}', [`${PFX}_SaidaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }),
-              Descontar: se({ equals: [`@${SA}?['consumivel']`, true] }, { Gravar_saida: ['Succeeded'] }, {
+              Sai_consumivel: se({ equals: [`@${SA}?['consumivel']`, true] }, {}, {
                 actions: {
                   Reler_stock_s: dv('GetItem', { entityName: REC, recordId: `@{${SA}?['recurso']}`, $select: c('stock') }),
-                  Gravar_stock_s: atualizar(REC, `@${SA}?['recurso']`, { [c('stock')]: `@max(0,sub(int(coalesce(outputs('Reler_stock_s')?['body/${c('stock')}'],0)),${SA}?['quantidade']))` }, { Reler_stock_s: ['Succeeded'] }),
+                  Ha_stock: se({ greaterOrEquals: [`@int(coalesce(outputs('Reler_stock_s')?['body/${c('stock')}'],0))`, `@${SA}?['quantidade']`] }, { Reler_stock_s: ['Succeeded'] }, {
+                    actions: {
+                      Gravar_saida_c: atualizar(LIN, `@${SA}?['linha']`, { [c('saidaem')]: '@{utcNow()}', [`${PFX}_SaidaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }),
+                      Gravar_stock_s: atualizar(REC, `@${SA}?['recurso']`, { [c('stock')]: `@sub(int(coalesce(outputs('Reler_stock_s')?['body/${c('stock')}'],0)),${SA}?['quantidade'])` }, { Gravar_saida_c: ['Succeeded'] }),
+                    },
+                  }, { actions: { Juntar_sem_stock: juntar('sem_stock', `@${SA}?['nome']`) } }),
+                },
+              }, {
+                actions: {
+                  Gravar_saida: atualizar(LIN, `@${SA}?['linha']`, { [c('saidaem')]: '@{utcNow()}', [`${PFX}_SaidaPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})` }),
                 },
               }),
             },
           }, {
             actions: {
+              // Com danos ou em falta, o recurso deixa de se poder reservar até o Gestor o pôr outra vez Disponível. Vem antes de
+              // gravar a linha: se algo falhar depois, o recurso já está fora de circulação e repetir não faz mal.
+              Danificado: se({ and: [{ equals: [`@${SA}?['consumivel']`, false] }, { not: { equals: [`@${SA}?['estado']`, 'bom'] } }] }, {}, {
+                actions: {
+                  Por_em_manutencao: atualizar(REC, `@${SA}?['recurso']`, { [c('estado')]: ESTADO_RECURSO.manutencao }),
+                  Juntar_manutencao: juntar('manutencao', `@${SA}?['nome']`, { Por_em_manutencao: ['Succeeded'] }),
+                },
+              }),
               Gravar_devolucao: atualizar(LIN, `@${SA}?['linha']`, {
                 [c('devolucaoem')]: '@{utcNow()}', [`${PFX}_DevolucaoPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})`,
                 [c('estadoequipamento')]: `@if(${SA}?['consumivel'],${ESTADO_EQUIP.bom},${valorDe(ESTADO_EQUIP, `${SA}?['estado']`)})`,
-              }),
+              }, { Danificado: ['Succeeded'] }),
               Repor: se({ and: [{ equals: [`@${SA}?['consumivel']`, true] }, { greater: [`@${SA}?['devolvida']`, 0] }] }, { Gravar_devolucao: ['Succeeded'] }, {
                 actions: {
                   Reler_stock_d: dv('GetItem', { entityName: REC, recordId: `@{${SA}?['recurso']}`, $select: c('stock') }),
                   Gravar_stock_d: atualizar(REC, `@${SA}?['recurso']`, { [c('stock')]: `@add(int(coalesce(outputs('Reler_stock_d')?['body/${c('stock')}'],0)),${SA}?['devolvida'])` }, { Reler_stock_d: ['Succeeded'] }),
                 },
               }),
-              // Com danos ou em falta, o recurso deixa de se poder reservar até o Gestor o pôr outra vez Disponível
-              Danificado: se({ and: [{ equals: [`@${SA}?['consumivel']`, false] }, { not: { equals: [`@${SA}?['estado']`, 'bom'] } }] }, { Repor: ['Succeeded'] }, {
-                actions: {
-                  Por_em_manutencao: atualizar(REC, `@${SA}?['recurso']`, { [c('estado')]: ESTADO_RECURSO.manutencao }),
-                  Juntar_manutencao: juntar('manutencao', `@${SA}?['nome']`, { Por_em_manutencao: ['Succeeded'] }),
-                },
-              }),
             },
           }),
         },
       },
-      // Estado da reserva depois de gravar: a primeira saída põe-na Em uso; fica Concluída quando nada está fora e já não há
-      // linhas por sair (ou o fim já passou, e o que não saiu já não sai)
+      // Estado da reserva depois de gravar, calculado das linhas (e não da ação, para o acertar reparar uma gravação a meio):
+      // Concluída quando já saiu alguma coisa, nada está fora e já não há linhas por sair (ou o fim já passou, e o que não saiu
+      // já não sai). Em uso quando já saiu alguma coisa. Senão fica como está.
       Reler_linhas: dv('ListRecords', { entityName: LIN, $select: [c('linhareservaid'), c('saidaem'), c('devolucaoem')].join(','), $filter: `_${c('reserva')}_value eq @{${SV_ID}}` }, { Aplicar: ['Succeeded'] }),
       Fora_depois: filtrar(`@${S_DEPOIS}`, `@and(not(empty(item()?['${c('saidaem')}'])),empty(item()?['${c('devolucaoem')}']))`, { Reler_linhas: ['Succeeded'] }),
       Por_sair_depois: filtrar(`@${S_DEPOIS}`, `@empty(item()?['${c('saidaem')}'])`, { Fora_depois: ['Succeeded'] }),
       Estado_novo: {
         runAfter: { Por_sair_depois: ['Succeeded'] }, type: 'Compose',
-        inputs: `@if(equals(${S_ACAO},'saida'),if(equals(${SV_ESTADO},${ESTADO_RESERVA.confirmada}),${ESTADO_RESERVA.emuso},${SV_ESTADO}),if(and(equals(${S_FORA},0),or(equals(${S_POR_SAIR},0),greater(ticks(utcNow()),ticks(${SV}?['${c('fim')}'])))),${ESTADO_RESERVA.concluida},${SV_ESTADO}))`,
+        inputs: `@if(and(greater(${S_SAIRAM},0),equals(${S_FORA},0),or(equals(${S_POR_SAIR},0),greater(ticks(utcNow()),ticks(${SV}?['${c('fim')}'])))),${ESTADO_RESERVA.concluida},if(greater(${S_SAIRAM},0),${ESTADO_RESERVA.emuso},${SV_ESTADO}))`,
       },
-      Mudar_estado: se({ not: { equals: ["@outputs('Estado_novo')", `@${SV_ESTADO}`] } }, { Estado_novo: ['Succeeded'] }, {
+      // Relê o estado mesmo antes de o mudar: um cancelamento do Gestor entretanto não é substituído por Em uso ou Concluída
+      Reler_reserva_fim: dv('GetItem', { entityName: RES, recordId: `@{${SV_ID}}`, $select: c('estado') }, { Estado_novo: ['Succeeded'] }),
+      Mudar_estado: se({ and: [{ not: { equals: ["@outputs('Estado_novo')", `@${RF_ESTADO}`] } }, { contains: [`@${ESTADOS_ATIVOS}`, `@${RF_ESTADO}`] }] }, { Reler_reserva_fim: ['Succeeded'] }, {
         actions: { Gravar_estado: atualizar(RES, `@${SV_ID}`, { [c('estado')]: "@outputs('Estado_novo')" }) },
       }),
       Responder_ok: responder({
         resultado: 'ok', id: `@{${SV_ID}}`,
-        mensagem: `@{${S_PALAVRA}} registada na reserva @{${SV_NUM}}: @{length(variables('aplicar'))} @{if(equals(length(variables('aplicar')),1),'recurso','recursos')}.`
-          + `@{if(equals(outputs('Estado_novo'),${ESTADO_RESERVA.concluida}),' A reserva ficou Concluída.',if(equals(${S_ACAO},'saida'),concat(' A reserva está Em uso.',if(greater(${S_POR_SAIR},0),concat(' Faltam sair ',string(${S_POR_SAIR}),'.'),'')),concat(' Ficam ',string(${S_FORA}),' por devolver.')))}`
-          + `@{if(greater(length(variables('manutencao')),0),concat(' Passaram a Em manutenção: ',join(variables('manutencao'),', '),'.'),'')}`,
+        mensagem: `@{if(${S_ACERTAR},concat('Estado da reserva ',${SV_NUM},if(equals(outputs('Estado_novo'),${RF_ESTADO}),' confirmado: já estava certo.',if(equals(outputs('Estado_novo'),${ESTADO_RESERVA.concluida}),' acertado para Concluída.',' acertado para Em uso.'))),`
+          + `concat(${S_PALAVRA},' registada na reserva ',${SV_NUM},': ',string(sub(length(variables('aplicar')),length(variables('sem_stock')))),if(equals(sub(length(variables('aplicar')),length(variables('sem_stock'))),1),' recurso.',' recursos.'),`
+          + `if(equals(outputs('Estado_novo'),${ESTADO_RESERVA.concluida}),' A reserva ficou Concluída.',if(equals(${S_ACAO},'saida'),concat(' A reserva está Em uso.',if(greater(${S_POR_SAIR},0),concat(' Faltam sair ',string(${S_POR_SAIR}),'.'),'')),concat(' Ficam ',string(${S_FORA}),' por devolver.')))))}`
+          + `@{if(greater(length(variables('sem_stock')),0),concat(' Não saíram por falta de stock: ',join(variables('sem_stock'),', '),'.'),'')}`
+          + `@{if(greater(length(variables('manutencao')),0),concat(' Passaram a Em manutenção: ',join(variables('manutencao'),', '),'.'),'')}`
+          + `@{if(and(not(equals(outputs('Estado_novo'),${RF_ESTADO})),not(contains(${ESTADOS_ATIVOS},${RF_ESTADO}))),' Atenção: a reserva mudou de estado entretanto e não foi alterada.','')}`,
       }, { Mudar_estado: ['Succeeded'] }),
       ...depoisDaResposta('registada', { Responder_ok: ['Succeeded'] }, {
-        Nomes_aplicados: escolher("@variables('aplicar')", "@if(item()?['consumivel'],concat(item()?['nome'],' (',string(item()?['quantidade']),if(equals(" + `${S_ACAO}` + ",'devolucao'),concat(', sobraram ',string(item()?['devolvida'])),''),')'),if(equals(" + `${S_ACAO}` + ",'devolucao'),concat(item()?['nome'],' (',item()?['estado'],')'),item()?['nome']))", {}),
-        Atividade_registada: atividade(`@{${S_PALAVRA}} de recursos`, 'Reserva', `@{${SV_NUM}}`, "@{join(body('Nomes_aplicados'),', ')}", QUEM_ID, { Nomes_aplicados: ['Succeeded'] }),
+        // As linhas que não saíram por falta de stock não entram no registo
+        Aplicadas: filtrar("@variables('aplicar')", "@not(contains(variables('sem_stock'),item()?['nome']))", {}),
+        Nomes_aplicados: escolher("@body('Aplicadas')", "@if(item()?['consumivel'],concat(item()?['nome'],' (',string(item()?['quantidade']),if(equals(" + `${S_ACAO}` + ",'devolucao'),concat(', sobraram ',string(item()?['devolvida'])),''),')'),if(equals(" + `${S_ACAO}` + ",'devolucao'),concat(item()?['nome'],' (',item()?['estado'],')'),item()?['nome']))", { Aplicadas: ['Succeeded'] }),
+        Atividade_registada: atividade(`@{if(${S_ACERTAR},'Acerto do estado da reserva',concat(${S_PALAVRA},' de recursos'))}`, 'Reserva', `@{${SV_NUM}}`, `@{if(${S_ACERTAR},if(equals(outputs('Estado_novo'),${ESTADO_RESERVA.concluida}),'Concluída',if(equals(outputs('Estado_novo'),${ESTADO_RESERVA.emuso}),'Em uso','sem mudança')),join(body('Nomes_aplicados'),', '))}`, QUEM_ID, { Nomes_aplicados: ['Succeeded'] }),
       }),
     }),
     ...erroTecnico('Não foi possível registar. Confirma que a reserva e os recursos ainda existem e tenta de novo.'),

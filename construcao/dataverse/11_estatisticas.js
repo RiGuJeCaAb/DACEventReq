@@ -65,13 +65,17 @@ const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { 
 const AUTH = "@parameters('$authentication')";
 const host = (k, op) => ({ connectionName: REFS[k].api, operationId: op, apiId: '/providers/Microsoft.PowerApps/apis/' + REFS[k].api });
 // Variável de ambiente Site SharePoint (criada pelo 08). Nos fluxos de uma solução entra como parâmetro da definição com o nome
-// «mostra (esquema)», como no 08. Só se confirma que tem valor: o valor não se escreve aqui.
+// «mostra (esquema)», como no 08. Só se confirma que tem valor (o atual ou o predefinido) e que é um endereço https://servidor/…:
+// o valor não se escreve aqui.
 const SITE = { schema: `${PFX}_SiteSharePoint` };
 {
-  const d = (await get(`environmentvariabledefinitions?$select=environmentvariabledefinitionid,displayname&$filter=schemaname eq '${SITE.schema}'`)).value[0];
+  const d = (await get(`environmentvariabledefinitions?$select=environmentvariabledefinitionid,displayname,defaultvalue&$filter=schemaname eq '${SITE.schema}'`)).value[0];
   if (!d) throw new Error('Falta a variável de ambiente Site SharePoint: corre primeiro o 08_pedidos_cliente.js.');
   const v = (await get(`environmentvariablevalues?$select=environmentvariablevalueid,value&$filter=_environmentvariabledefinitionid_value eq ${d.environmentvariabledefinitionid}`)).value[0];
-  if (!v || !String(v.value || '').trim()) throw new Error('A variável Site SharePoint não tem valor: preenche o Valor atual (guia C1) e corre o 11 outra vez.');
+  const valor = String(v?.value || d.defaultvalue || '').trim();
+  if (!valor) throw new Error('A variável Site SharePoint não tem valor: preenche o Valor atual (guia C1) e corre o 11 outra vez.');
+  if (!/^https:\/\/[^/]+\/./i.test(valor)) throw new Error('A variável Site SharePoint não parece o endereço de um site (https://servidor/sites/…): corrige-a e corre o 11 outra vez.');
+  if (!v?.value) log.push('aviso: a variável Site SharePoint só tem o Valor predefinido');
   SITE.param = `${d.displayname || 'Site SharePoint'} (${SITE.schema})`;
 }
 const P_SITE = `parameters('${SITE.param}')`;
@@ -157,14 +161,18 @@ const sp = (op, parameters, runAfter = {}) => ({ runAfter, type: 'OpenApiConnect
 // Responde com o endereço do ficheiro (id), para a app o abrir.
 const E_LINHAS = "outputs('Ler_linhas')";
 const E_PERIODO = `${LIMPA(1)}`;
-// Uma célula CSV: entre aspas, com as aspas de dentro dobradas e sem mudanças de linha
-const celula = (e) => `concat('"',replace(replace(replace(string(coalesce(${e},'')),'"','""'),decodeUriComponent('%0D'),' '),decodeUriComponent('%0A'),' '),'"')`;
+// Uma célula CSV: entre aspas, com as aspas de dentro dobradas e sem mudanças de linha. Um texto que comece por = + - @ leva um
+// apóstrofo à frente, para o Excel não o ler como fórmula (um nome de cliente vem de fora)
+const limpo = (e) => `replace(replace(replace(string(coalesce(${e},'')),'"','""'),decodeUriComponent('%0D'),' '),decodeUriComponent('%0A'),' ')`;
+const celula = (e) => `concat('"',if(contains(createArray('=','+','-','@'),take(${limpo(e)},1)),'''',''),${limpo(e)},'"')`;
 const NL = "decodeUriComponent('%0D%0A')";
 const AGORA_PT = (f) => `convertFromUtc(utcNow(),'GMT Standard Time','${f}')`;
 const PASTA = '/Pedidos/Estatisticas';
 const FICHEIRO = "outputs('Gravar_csv')?['body']";
-// O caminho que o SharePoint devolve pode começar no site (/Pedidos/…) ou no servidor (/sites/…): o endereço faz-se nos dois casos
-const ENDERECO = `if(or(startsWith(${FICHEIRO}?['Path'],'/sites/'),startsWith(${FICHEIRO}?['Path'],'/teams/')),concat('https://',split(trim(${P_SITE}),'/')[2],${FICHEIRO}?['Path']),concat(trim(${P_SITE}),if(startsWith(string(coalesce(${FICHEIRO}?['Path'],'')),'/'),'','/'),string(coalesce(${FICHEIRO}?['Path'],''))))`;
+// O caminho que o SharePoint devolve pode já ser o endereço completo, começar no servidor (/sites/…) ou no site (/Pedidos/…):
+// o endereço faz-se nos três casos, como o ABRIR_URL da app. O split(...)[2] é o servidor: o script confirma o https://servidor/
+const CAMINHO = `string(coalesce(${FICHEIRO}?['Path'],''))`;
+const ENDERECO = `if(startsWith(${CAMINHO},'http'),${CAMINHO},if(or(startsWith(${CAMINHO},'/sites/'),startsWith(${CAMINHO},'/teams/')),concat('https://',split(trim(${P_SITE}),'/')[2],${CAMINHO}),concat(trim(${P_SITE}),if(startsWith(${CAMINHO},'/'),'','/'),${CAMINHO})))`;
 const estatisticasExportar = {
   gatilho: gatilhoApp([
     ['Token', 'Testemunho de sessão'], ['Periodo', 'Período das estatísticas, em texto'],

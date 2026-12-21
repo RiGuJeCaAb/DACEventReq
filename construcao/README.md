@@ -572,8 +572,10 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
 
 ## S3. Testes
 
-Antes dos testes, confirma que há uma reserva Confirmada a começar nas próximas 24 horas com uma sala ou um equipamento e um
-consumível (regista uma nova e valida-a como Gestor, se for preciso), e anota o stock do consumível em Recursos.
+Antes dos testes, confirma que há uma reserva Confirmada a começar nas próximas 24 horas com **um equipamento, outro recurso
+que não seja consumível (uma sala ou um segundo equipamento) e um consumível com quantidade 2 ou mais** (regista uma nova e
+valida-a como Gestor, se for preciso). Só uma sala não chega, porque o D1-T07 precisa dos três. Anota o stock do consumível
+em Recursos.
 
 | Teste | Passos | Esperado |
 |---|---|---|
@@ -583,14 +585,22 @@ consumível (regista uma nova e valida-a como Gestor, se for preciso), e anota o
 | D1-T04 | Registar saída | Mensagem «Saída registada na reserva R-…: n recursos. A reserva está Em uso.» Os recursos mostram «Fora desde» com a hora e o teu nome. Em Recursos, o stock do consumível desceu a quantidade da reserva. A reserva está em Fora |
 | D1-T05 | Numa reserva Confirmada que começa daqui a mais de 24 horas, procurar e Registar saída | «Ainda é cedo: a saída regista-se a partir de 24 horas antes do início da reserva.» Nada muda |
 | D1-T06 | Pôr o stock de um consumível abaixo da quantidade de uma reserva e Registar saída dessa reserva | «Não foi possível registar a saída: … só há n em stock.» Nenhum recurso da reserva sai |
-| D1-T07 | Na reserva do D1-T04, devolver o equipamento **Com danos**, o consumível com 2 sobras, e deixar outro recurso em **Ainda não volta** (se houver) | Mensagem com «Passaram a Em manutenção: …». O equipamento fica Em manutenção em Recursos, o stock do consumível sobe 2, e o recurso que ficou mostra-se ainda Fora |
+| D1-T07 | Na reserva do D1-T04, devolver o equipamento **Com danos**, o consumível em **Volta agora** com 2 sobras, e deixar o outro recurso em **Ainda não volta** | Mensagem com «Passaram a Em manutenção: …». O equipamento fica Em manutenção em Recursos, o stock do consumível sobe 2, e o recurso que ficou mostra-se ainda Fora |
 | D1-T08 | Devolver o que ficou, **Bom** | «A reserva ficou Concluída.» Sai de Fora e aparece em Concluídas. Todos os recursos mostram «Voltou» |
 | D1-T09 | No telemóvel, na app Power Apps publicada, Ler QR com a etiqueta de um recurso de uma reserva Fora | Abre essa reserva sem escrever nada |
 | D1-T10 | Uma reserva Em uso cujo fim já passou | Na pílula Fora aparece «Atrasada» a vermelho, e o detalhe diz «(atrasada: o fim já passou)» |
+| D1-T11 | Abrir uma reserva, depois Procurar `R-9999` | «Não há nenhuma reserva R-9999.» e o detalhe volta a «Escolhe uma reserva na lista ou procura-a» (a anterior não fica escolhida) |
+| D1-T12 | Numa devolução com um consumível fora, pôr o consumível em **Ainda não volta** e devolver só o resto | O consumível continua Fora e o stock não muda |
+| D1-T13 | Com uma reserva aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «A reserva R-… mudou de estado entretanto (está Cancelada). Carrega em Atualizar.» Nada sai |
+| D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma: só surge quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
-Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica), por isso
-duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor. A saída é de todos os recursos por sair de uma vez;
-a devolução pode ser parcial.
+Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
+transações), por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor, e duas pessoas a registar a
+mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a reserva e o stock mesmo antes de
+gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock: …»), e uma reserva que o Gestor
+cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já ficou Em manutenção (vem antes da
+linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com **Repor stock** nos Alertas. A saída é
+de todos os recursos por sair de uma vez; a devolução pode ser parcial.
 
 # Entrega D2 · alertas e reposição de stock
 

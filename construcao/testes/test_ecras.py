@@ -1025,6 +1025,13 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     assert "createArray('bom','danos','falta')" in fluxo
     # a lista «Para sair» abre 24 horas antes, como o fluxo
     assert "'Início' <= DateAdd(Now(), 1, TimeUnit.Days)" in t and 'addHours(' in fluxo and ",-24)" in fluxo
+    # o QR também só encontra reservas Confirmadas dentro das 24 horas, e uma procura que falha limpa a reserva escolhida
+    assert "Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now()" in t
+    assert '=UpdateContext({locSai: Blank()});' in t
+    # os consumíveis também podem ficar fora, e só os que voltam agora seguem para o fluxo
+    assert '["Volta agora", "Ainda não volta"]' in t and "drpSaiLVolta.Selected.Value <> \"Ainda não volta\"), {linha:" in t
+    # o acertar repara uma gravação a meio: não leva linhas e o fluxo aceita-o
+    assert 'Text(locSai.Reserva), "acertar", "[]")' in t and "'acertar'" in fluxo
 
 
 def test_alertas_so_para_o_gestor_e_com_as_regras_do_resumo():

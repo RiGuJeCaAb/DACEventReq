@@ -602,7 +602,8 @@ Screens:
                                                 HoverColor: =evTexto
                                                 HoverFill: =evSuperficie
                                                 OnSelect: |-
-                                                  =With(
+                                                  =UpdateContext({locSai: Blank()});
+                                                  With(
                                                       {c: Upper(Trim(Coalesce(txtSaiCodigo.Text, locCodigo)))},
                                                       If(
                                                           IsBlank(c), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o número da reserva (R-0001) ou o código da etiqueta (EQ-0003), ou lê o QR."}),
@@ -614,8 +615,8 @@ Screens:
                                                                   With(
                                                                       {g: rc.Recurso},
                                                                       With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),
-                                                                          'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || ('Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && Fim > Now())), 'Início'))},
-                                                                          If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair nem fora."}), UpdateContext({locSai: a, locMsg: ""}))
+                                                                          'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || ('Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now())), 'Início'))},
+                                                                          If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."}), UpdateContext({locSai: a, locMsg: ""}))
                                                                       )
                                                                   )
                                                               )
@@ -638,7 +639,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =44
+                                          Height: =If(Self.Width < 110 + 80 + 120 + 2 * 8 + 2, 92, 44)
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -1055,33 +1056,19 @@ Screens:
                                                 ChevronBackground: =evVerde
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
-                                                Default: ="Bom"
+                                                Default: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível', "Volta agora", "Bom")
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =44
                                                 HoverFill: =evVerdeFundo
-                                                Items: =["Bom", "Com danos", "Em falta", "Ainda não volta"]
+                                                Items: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível', ["Volta agora", "Ainda não volta"], ["Bom", "Com danos", "Em falta", "Ainda não volta"])
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerde
                                                 SelectionColor: =Color.White
                                                 SelectionFill: =evVerde
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && !(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível')
-                                                Width: =Min(240, Parent.TemplateWidth - 40)
-                                                X: =36
-                                                Y: =58
-                                          - lblSaiLSobraRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =0
-                                                Height: =44
-                                                Size: =evTamMeta
-                                                Text: ="Sobraram (de " & ThisItem.Quantidade & ")"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível'
-                                                Width: =130
-                                                Wrap: =false
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')
+                                                Width: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível', 160, Min(240, Parent.TemplateWidth - 40))
                                                 X: =36
                                                 Y: =58
                                           - txtSaiLSobra:
@@ -1105,9 +1092,23 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível'
-                                                Width: =100
-                                                X: =170
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' && drpSaiLVolta.Selected.Value <> "Ainda não volta"
+                                                Width: =72
+                                                X: =204
+                                                Y: =58
+                                          - lblSaiLSobraRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =0
+                                                Height: =44
+                                                Size: =evTamMeta
+                                                Text: ="de " & ThisItem.Quantidade & " sobraram"
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' && drpSaiLVolta.Selected.Value <> "Ainda não volta"
+                                                Width: =Max(40, Parent.TemplateWidth - 284)
+                                                Wrap: =false
+                                                X: =284
                                                 Y: =58
                                           - recSaiLLinha:
                                               Control: Rectangle@2.3.0
@@ -1190,10 +1191,10 @@ Screens:
                                           OnSelect: |-
                                             =If(
                                                 Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                IsEmpty(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && (Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' || drpSaiLVolta.Selected.Value <> "Ainda não volta")), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)})), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe pelo menos um recurso que volta agora."}),
+                                                IsEmpty(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && drpSaiLVolta.Selected.Value <> "Ainda não volta"), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)})), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe pelo menos um recurso que volta agora."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
                                                 With(
-                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && (Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' || drpSaiLVolta.Selected.Value <> "Ainda não volta")), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)}), JSONFormat.Compact)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && drpSaiLVolta.Selected.Value <> "Ainda não volta"), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)}), JSONFormat.Compact)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
                                                     UpdateContext({locAOcupado: false});
                                                     IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);
                                                     UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});
@@ -1214,6 +1215,49 @@ Screens:
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", "Registar devolução")
                                           Visible: =!IsBlank(locSai) && locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) > 0
+                                          Width: =Min(260, Parent.Width - 42)
+                                    - btnSaiAcertar:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Start
+                                          BorderColor: =evBorda
+                                          BorderThickness: =1
+                                          Color: =evTexto
+                                          DisabledBorderColor: =evLinha
+                                          DisabledColor: =evTextoSuave
+                                          DisabledFill: =evSuperficie
+                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                          Fill: =Color.White
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =44
+                                          HoverColor: =evTexto
+                                          HoverFill: =evSuperficie
+                                          OnSelect: |-
+                                            =If(
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                With(
+                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "acertar", "[]"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);
+                                                    UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});
+                                                    If(
+                                                        r.resultado = "ok",
+                                                        UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                        UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                    )
+                                                )
+                                            )
+                                          PressedColor: =evTexto
+                                          PressedFill: =evSuperficie
+                                          RadiusBottomLeft: =10
+                                          RadiusBottomRight: =10
+                                          RadiusTopLeft: =10
+                                          RadiusTopRight: =10
+                                          Size: =evTamCorpo
+                                          TabIndex: =0
+                                          Text: =If(locAOcupado, "A gravar…", "Acertar estado da reserva")
+                                          Visible: =!IsBlank(locSai) && ((locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em')) > 0) || (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) = 0 && (CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) = 0 || locSai.Fim < Now())))
                                           Width: =Min(260, Parent.Width - 42)
                                     - lblSaiNota:
                                         Control: Label@2.5.1

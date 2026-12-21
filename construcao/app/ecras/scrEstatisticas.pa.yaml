@@ -725,7 +725,8 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
-                                    Text: =CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " & CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(colEstRes, valor), "#,##0.00", "pt-PT") & " €"
+                                    Text: |-
+                                      =CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " & CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, "  ·  Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")
                                     VerticalAlign: =VerticalAlign.Top
                         - conEstTipo:
                             Control: GroupContainer@1.5.0
