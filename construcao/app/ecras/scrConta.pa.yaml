@@ -1076,7 +1076,7 @@ Screens:
                                           HoverFill: =evVerdeEscuro
                                           OnSelect: |-
                                             =If(
-                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                 IsBlank(txtContaAtual.Text), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve a palavra-passe atual."}),
                                                 Len(txtContaNova.Text) < evMinPassword || Len(txtContaNova.Text) > evMaxPassword, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe nova tem de ter entre " & evMinPassword & " e " & evMaxPassword & " carateres."}),
                                                 txtContaNova.Text = txtContaAtual.Text, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A palavra-passe nova tem de ser diferente da atual."}),
@@ -1107,7 +1107,7 @@ Screens:
           Properties:
             AutoStart: =true
             Duration: =60000
-            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
             Repeat: =true
             Visible: =false
       - tmrContaGuarda:
@@ -1115,7 +1115,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))}))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))}))
             Start: =locGuarda
             Visible: =false
       - conContaMensagem:

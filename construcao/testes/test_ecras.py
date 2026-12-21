@@ -469,7 +469,8 @@ def test_listas_vazias_escondem_a_galeria():
     listas = {n: c for n, c in todos() if isinstance(n, str) and re.match(r'gal\w+Lista$', n)}
     assert {'galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'} <= set(listas)
     for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
-        assert listas[nome]['Properties']['Visible'] == '=!IsEmpty(Self.AllItems)', nome
+        # pode juntar uma condição antes (Os meus pedidos mostra uma de duas listas, conforme a pílula escolhida)
+        assert listas[nome]['Properties']['Visible'].endswith('!IsEmpty(Self.AllItems)'), nome
 
 
 def test_subtitulo_do_painel_tem_altura_pelas_linhas():
@@ -977,3 +978,20 @@ def test_formulas_com_parenteses_e_chavetas_equilibrados():
     for nome in os.listdir(ECRAS):
         if nome.endswith('.pa.yaml'):
             andar(yaml.safe_load(open(os.path.join(ECRAS, nome), encoding='utf-8')), nome)
+
+
+def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
+    """Pedido do Ricardo a 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
+    reservas, e salta do pedido convertido para a reserva e da reserva para o pedido de origem."""
+    ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
+    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Reservas em curso"', '"Todas as reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
+                  'galPedPFicheiros:', 'EvReq_Pedido_Modelos.Run(', 'locFiltro: "Pedidos"'):
+        assert texto in ped, texto
+    assert "LookUp('Pedidos do cliente', Reserva.Reserva = g)" in ped
+    assert 'EvReq_Pedido_Decidir' not in ped and 'EvReq_Reserva_' not in ped  # o Cliente só lê
+
+
+def test_sessao_dura_2_horas():
+    """Pedido do Ricardo a 21/12: a sessão passa de 8 para 2 horas (o fluxo grava a hora de fim, a app lê-a da resposta)."""
+    fluxos = open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', '03_fluxos.js'), encoding='utf-8').read()
+    assert "addHours(utcNow(),2)" in fluxos and "addHours(utcNow(),8)" not in fluxos

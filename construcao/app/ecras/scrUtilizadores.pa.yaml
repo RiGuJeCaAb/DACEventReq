@@ -1122,7 +1122,7 @@ Screens:
                                                 HoverFill: =evVerdeEscuro
                                                 OnSelect: |-
                                                   =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                           UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
                                                           {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "aprovar", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
@@ -1165,7 +1165,7 @@ Screens:
                                                 HoverFill: =evFogoFundo
                                                 OnSelect: |-
                                                   =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                       IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de recusar."}),
                                                           UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
@@ -1209,7 +1209,7 @@ Screens:
                                                 HoverFill: =evSuperficie
                                                 OnSelect: |-
                                                   =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                           UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
                                                           {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "perfil", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
@@ -1252,7 +1252,7 @@ Screens:
                                                 HoverFill: =evFogoFundo
                                                 OnSelect: |-
                                                   =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                       IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de bloquear."}),
                                                           UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
@@ -1296,7 +1296,7 @@ Screens:
                                                 HoverFill: =evVerdeEscuro
                                                 OnSelect: |-
                                                   =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                           UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
                                                           {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "desbloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
@@ -1338,7 +1338,7 @@ Screens:
           Properties:
             AutoStart: =true
             Duration: =60000
-            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
             Repeat: =true
             Visible: =false
       - tmrUtilizadoresGuarda:
@@ -1346,7 +1346,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None), If(IsError(Refresh(Utilizadores)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. A lista pode estar desatualizada: volta a abrir o ecrã."})))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None), If(IsError(Refresh(Utilizadores)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. A lista pode estar desatualizada: volta a abrir o ecrã."})))
             Start: =locGuarda
             Visible: =false
       - conUtilizadoresMensagem:

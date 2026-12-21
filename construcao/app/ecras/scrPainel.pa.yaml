@@ -968,7 +968,7 @@ Screens:
           Properties:
             AutoStart: =true
             Duration: =60000
-            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
             Repeat: =true
             Visible: =false
       - tmrPainelGuarda:
@@ -976,7 +976,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", If(IsError(Refresh(Utilizadores)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. Os números podem estar desatualizados: volta a abrir o ecrã."})); UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), If(gblSessao.perfil = "Gestor", If(IsError(Refresh(Utilizadores)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não foi possível atualizar a lista de contas. Os números podem estar desatualizados: volta a abrir o ecrã."})); UpdateContext({locPendentes: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente)), locAtivas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa)), locBloqueadas: CountRows(Filter(Utilizadores, 'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada))})))
             Start: =locGuarda
             Visible: =false
       - conPainelMensagem:

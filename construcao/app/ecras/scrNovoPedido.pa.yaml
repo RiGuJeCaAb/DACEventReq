@@ -1218,7 +1218,7 @@ Screens:
                                           LayoutMinWidth: =0
                                           OnSelect: |-
                                             =If(
-                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                 !(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor."}),
                                                 locModo = "app",
                                                 If(
@@ -2015,7 +2015,7 @@ Screens:
                                           LayoutMinWidth: =0
                                           OnSelect: |-
                                             =If(
-                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                 IsEmpty(anxNovJuntar.Attachments), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe os anexos a juntar."}),
                                                 anxNovJuntar.IsUploading, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Espera que os ficheiros acabem de carregar e tenta de novo."}),
                                                 UpdateContext({locAOcupado: true, locMsg: ""});
@@ -2038,7 +2038,7 @@ Screens:
           Properties:
             AutoStart: =true
             Duration: =60000
-            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
             Repeat: =true
             Visible: =false
       - tmrNovoPedidoGuarda:
@@ -2046,7 +2046,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None), With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")})))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None), With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")})))
             Start: =locGuarda
             Visible: =false
       - conNovoPedidoMensagem:

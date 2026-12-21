@@ -9,7 +9,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
-| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Instalado a 21/12, testes C2-T01 a C2-T11 em curso |
+| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T11); retoques C8 por testar |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -21,7 +21,7 @@ a versão antiga e cola o `.pa.yaml` novo desse ecrã, como diz o passo da parte
 
 # Incremento 1 · acesso e autenticação
 
-Este é o kit para montares o incremento 1 da DACEventReq no teu ambiente: tabelas do Dataverse e relações, funções de segurança, criar conta, entrar, recuperar a palavra-passe, sessão de 8 horas, aprovação de contas e painel por perfil. No fim entras com cada perfil e vês o painel certo, como pede o plano (secção 3).
+Este é o kit para montares o incremento 1 da DACEventReq no teu ambiente: tabelas do Dataverse e relações, funções de segurança, criar conta, entrar, recuperar a palavra-passe, sessão de 2 horas, aprovação de contas e painel por perfil. No fim entras com cada perfil e vês o painel certo, como pede o plano (secção 3).
 
 O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo o que mexe no ambiente corre com a tua sessão: três scripts que colas na consola do navegador e seis ecrãs que colas no Power Apps Studio. Os scripts são idempotentes, por isso podes repetir qualquer passo depois de um erro. Conta com umas 3 horas, que dá para partir em duas sessões (passos 0 a 4 e passos 5 a 9).
 
@@ -102,7 +102,7 @@ Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de clo
 | Fluxo | Faz | Requisitos |
 |---|---|---|
 | `EvReq_Conta_Criar` | Cria a conta Pendente com o resumo PBKDF2 e avisa os Gestores por e-mail | RF01, RNF01, RNF03 |
-| `EvReq_Sessao_Entrar` | Verifica a palavra-passe, bloqueia 5 minutos à quinta falha, abre a sessão de 8 horas | RF02, RNF02, RNF15 |
+| `EvReq_Sessao_Entrar` | Verifica a palavra-passe, bloqueia 5 minutos à quinta falha, abre a sessão de 2 horas | RF02, RNF02, RNF15 |
 | `EvReq_Sessao_Terminar` | Sair | RNF15 |
 | `EvReq_Conta_Decidir` | O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil | RF19 |
 | `EvReq_Recuperar_Pedir` | Envia um código de 6 algarismos, válido 15 minutos | RF03 |
@@ -151,7 +151,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T02 | RF01 | Pedir acesso com uma de 15 ou mais carateres | Mensagem de pedido registado, conta Pendente na tabela, e-mail ao Gestor |
 | T03 | RF01 | Entrar com a conta Pendente e a palavra-passe certa | «A tua conta ainda aguarda a aprovação do Gestor» |
 | T04 | RF19 | O Gestor aprova, com perfil Cliente e um cliente escolhido | Conta Ativa, e-mail de aprovação, linha na Atividade |
-| T05 | RF02 | Entrar com cada perfil | Abre o painel do perfil, com a hora de fim da sessão (8 horas depois) |
+| T05 | RF02 | Entrar com cada perfil | Abre o painel do perfil, com a hora de fim da sessão (2 horas depois) |
 | T06 | RNF02 | Cinco palavras-passe erradas seguidas, depois a certa | À quinta, «Conta bloqueada… 5 minutos», com a hora do desbloqueio e o relógio a descer. Antes, «Tentativa falhada n de 5». A certa também é recusada até passarem 5 minutos |
 | T07 | RNF02 | Com o App Service parado (ou o URL errado na ligação), tentar entrar | «O serviço de verificação não respondeu. Esta tentativa não conta», e Tentativas falhadas não sobe |
 | T07a | RNF03 | Em Entrar, Pedir acesso, Recuperar e A minha conta, carregar no olho ao lado de cada palavra-passe | Mostra o que se escreveu; outra vez, esconde. Depois de enviar volta a esconder |
@@ -483,6 +483,31 @@ O 02 não precisa de correr outra vez: a leitura das duas tabelas dos pedidos j�
 | C2-T09 | Duas sessões de equipa no mesmo pedido Recebido: a primeira começa a tratar, a segunda (sem atualizar) também | A segunda recebe «Este pedido já foi tratado» e nada muda |
 | C2-T10 | Como Cliente, abrir Os meus pedidos depois do C2-T06; como Gestor, validar a reserva | A reserva aparece Por validar e depois Confirmada; o cliente recebe o segundo e-mail |
 | C2-T11 | Um pedido com horas 09:15 e 17:10 (ficha Excel), Criar reserva | As horas aparecem 09:00 e 17:30 |
+
+## C8. Retoques de 21/12 (pedidos do Ricardo depois do C7)
+
+**Os meus pedidos mostra os pedidos e as reservas.** Até aqui o Cliente só via o estado dos pedidos no Enviar pedido. Agora o
+ecrã Os meus pedidos abre na pílula **Pedidos** (os pedidos enviados na app, os mais recentes primeiro, com o estado na pílula,
+o que se leu da ficha e os ficheiros com o olho) e tem as pílulas **Reservas em curso** e **Todas as reservas**. Um pedido
+convertido mostra a reserva e o botão **Ver a reserva**; uma reserva que veio de um pedido mostra o **Pedido de origem** e o
+botão **Ver o pedido**. O Enviar pedido continua igual (é lá que se juntam anexos a um pedido Recebido).
+
+**A sessão dura 2 horas** (eram 8). A hora de fim é gravada pelo `EvReq_Sessao_Entrar`, e a app lê-a da resposta, por isso
+basta correr o `03_fluxos.js` outra vez. As sessões já abertas acabam à hora antiga.
+
+Passos:
+
+1. Corre o `03_fluxos.js` (atualiza os fluxos sem criar nada novo).
+2. No Studio, elimina `scrPedidos` e cola a versão nova. Os outros ecrãs com sessão só mudaram no aviso «A sessão de 2 horas
+   terminou»: cola-os quando quiseres, até lá dizem 8 horas.
+3. Guardar, Verificador de aplicações e publicar.
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| C2-T12 | Entrar como Cliente e abrir Os meus pedidos | Abre na pílula Pedidos com os pedidos do cliente, cada um com o estado. Ao escolher um, vê o que se leu, os ficheiros (o olho abre-os) e, se estiver Convertido, a reserva |
+| C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Todas as reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
+| C2-T14 | Pílulas Reservas em curso e Todas as reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
+| C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva

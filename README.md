@@ -25,13 +25,13 @@ a identidade Microsoft que abre a app pode ler.
 
 | Parte | Estado |
 |---|---|
-| Incremento 1: criar conta, entrar, recuperar palavra-passe, sessão de 8 h, aprovação de contas, painel por perfil, a minha conta | Feito e testado (T01 a T14) |
+| Incremento 1: criar conta, entrar, recuperar palavra-passe, sessão de 2 h, aprovação de contas, painel por perfil, a minha conta | Feito e testado (T01 a T14) |
 | Entrega A: recursos (códigos automáticos), clientes, disponibilidade | Feito e testado (A-T01 a A-T09) |
 | Entrega B: reservas, validação e rejeição com e-mail ao cliente, cancelamento com motivo e e-mail, os meus pedidos | Feito e testado (B-T01 a B-T10) |
 | Interface responsiva (computador, tablet, telemóvel de pé e deitado) | Feito, validado no Studio e num telemóvel |
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
-| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e instalado no ambiente, testes C2-T01 a C2-T11 em curso |
+| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T11); retoques de 21/12 por testar |
 | Saídas e devoluções, alertas, estatísticas | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
@@ -40,7 +40,7 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 ## Restrições do trabalho
 
 - Autenticação própria, sem Entra ID: as palavras-passe são verificadas por um serviço de hash no Azure App Service, com
-  sessão de 8 h.
+  sessão de 2 h.
 - Palavra-passe com mínimo de 15 carateres (NIST SP 800-63B rev. 4), bloqueio de 5 min após 5 falhas (com relógio até ao
   desbloqueio), contas novas pendentes até aprovação.
 - Sem Encodian, sem Azure Function, sem conector Aprovações.

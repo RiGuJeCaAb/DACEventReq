@@ -546,7 +546,7 @@ def ecra_recuperar():
 # ---------------------------------------------------------------------------------------------------------------------
 # Ecrãs com sessão: cabeçalho comum, guarda de sessão e temporizador de expiração (RNF15)
 GUARDA = ('If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, '
-          'Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 8 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); '
+          'Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); '
           'Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))')
 SAIR = ('IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSessao, Blank()); '
         'Set(gblAviso, "Saíste da app."); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade)')
@@ -1794,42 +1794,96 @@ def ecra_reservas():
                        guarda_extra=SO_EQUIPA, ativo='reservas', depois=do_pedido)
 
 
-# scrPedidos (Cliente): as reservas do cliente da conta, só de leitura
+# scrPedidos (Cliente): os pedidos que o cliente enviou na app e as reservas do cliente, só de leitura. Pedido do Ricardo a 21/12:
+# o estado dos pedidos estava só no Enviar pedido, pouco à mão. Agora a lista abre nos Pedidos, com pílulas para as reservas, e o
+# pedido convertido mostra a reserva (e a reserva o pedido de onde veio), com um botão para saltar de um para o outro.
+PED_VISTAS = [('Pedidos', 'Pedidos', 100), ('Curso', 'Reservas em curso', 170), ('Todas', 'Todas as reservas', 170)]
+
+
 def ecra_pedidos():
     p = 'Ped'
     cliente = 'gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid)'
+    vista_pedidos = 'locFiltro = "Pedidos"'
     meus = "Filter(Reservas, Cliente.Cliente = g"
     itens = (f'=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Switch(\n    locFiltro,\n'
-             f"    \"Em curso\", Sort({meus}, {ATIVAS_RES}), 'Início'),\n"
+             f"    \"Reservas em curso\", Sort({meus}, {ATIVAS_RES}), 'Início'),\n"
              f"    Sort({meus}), 'Início', SortOrder.Descending)\n)))")
     galeria = ctl('galPedLista', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Os meus pedidos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
-        'OnSelect': '=UpdateContext({locPed: ThisItem})',
-        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
+        'AccessibleLabel': '="As minhas reservas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': '=UpdateContext({locPed: ThisItem, locPedP: Blank()})',
+        'TabIndex': '=0', 'TemplateFill': '=If(!IsBlank(locPed) && ThisItem.Reserva = locPed.Reserva, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA,
+        'Visible': f'=!({vista_pedidos}) && !IsEmpty(Self.AllItems)',
     }, linha_reserva_galeria(p, "=ThisItem.'Número' & \"  ·  \" & Text(ThisItem.'Tipo de pedido')", 'locPed'), 'Vertical')
-    seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank()') for n, t, w in [('Curso', 'Em curso', 110), ('Todos', 'Todos', 90)]]
+    # os pedidos enviados na app, os mais recentes primeiro, com o estado na pílula (as mesmas cores da equipa)
+    fundo_p, cor_p = cores_estado_pedido("ThisItem.'Estado do pedido'")
+    escolhido_p = "!IsBlank(locPedP) && ThisItem.'Pedido do cliente' = locPedP.'Pedido do cliente'"
+    info_p = ("=With({d: ThisItem.'Dia (lido)'}, If(IsMatch(d, \"\\d{4}-\\d{2}-\\d{2}\"), Right(d, 2) & \"/\" & Mid(d, 6, 2) & \"/\" & Left(d, 4), \"Dia por ler\")) & "
+              "If(IsBlank(ThisItem.'Tipo de pedido (lido)'), \"\", \"  ·  \" & Substitute(ThisItem.'Tipo de pedido (lido)', \"Requisição de equipamento\", \"Equipamento\"))")
+    galeria_p = ctl('galPedPedidos', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Os meus pedidos"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'LayoutMinHeight': '=120',
+        'Items': f"=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))",
+        'OnSelect': '=UpdateContext({locPedP: ThisItem, locPed: Blank()})',
+        'TabIndex': '=0', 'TemplateFill': f'=If({escolhido_p}, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA,
+        'Visible': f'={vista_pedidos} && !IsEmpty(Self.AllItems)',
+    }, linha_galeria('PedP', "=ThisItem.'Número'", info_p, "=Text(ThisItem.'Estado do pedido')", '=' + fundo_p, '=' + cor_p, escolhido_p), 'Vertical')
+    seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank(), locPedP: Blank()') for n, t, w in PED_VISTAS]
+    largura_seps = sum(w for _, _, w in PED_VISTAS) + (len(PED_VISTAS) - 1) * 8 + 2
+    reler = "IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); IfError(Refresh(Reservas), false)"
+    topo_estreito = 'conPedListaTopo.Width < 180 + 110 + 150 + 2 * 8 + 4'
     lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
-        caixa('conPedListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            etiqueta('lblPedTitulo', '="Os meus pedidos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        # fila que quebra: no telemóvel o título fica em cima e os dois botões por baixo (com os três numa linha o título cortava)
+        caixa('conPedListaTopo', {'FillPortions': '=0', 'Height': f'=If({topo_estreito}, 32 + 8 + 48, 48)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'LayoutWrap': '=true',
+                                  'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            etiqueta('lblPedTitulo', '="Os meus pedidos"', esticar=False, AlignInContainer='=AlignInContainer.Start', FillPortions='=0', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao',
+                     Width=f'=If({topo_estreito}, Parent.Width - 4, Parent.Width - 4 - 110 - 150 - 2 * 8)'),
+            botao('btnPedAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locPedP: With({{g: locPedP.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g)), "
+                  "locPed: With({g: locPed.Reserva}, LookUp(Reservas, Reserva = g))})", 'secundario', Width='=110'),
             botao('btnPedNovo', '="Enviar pedido"', '=Navigate(scrNovoPedido, ScreenTransition.None)', Width='=150'),
         ], 'Horizontal'),
-        caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8'}, seps, 'Horizontal'),
-        etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Não há pedidos neste separador.")',
-                 auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPedLista.AllItems)'),
+        caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': f'=If(Self.Width < {largura_seps}, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", '
+                 f'{vista_pedidos}, "Ainda não enviaste pedidos pela app. Carrega em Enviar pedido.", "Não há reservas neste separador.")',
+                 auto=True, cor='=evTextoSuave', Height='=32', Visible=f'=If({vista_pedidos}, IsEmpty(galPedPedidos.AllItems), IsEmpty(galPedLista.AllItems))'),
+        galeria_p,
         galeria,
     ])
     ver = '!IsBlank(locPed)'
-    detalhe = painel_branco('conPedDetalhe', {'altura': 700, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
-        etiqueta('lblPedDetTitulo', "=If(IsBlank(locPed), \"Escolhe um pedido na lista\", locPed.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta('lblPedDetSub', '=If(IsBlank(locPed), "Aqui vês o estado de cada pedido do teu cliente e os recursos reservados.", "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.")',
+    ver_p = '!IsBlank(locPedP)'
+    # a reserva de onde veio um pedido, e o pedido de onde veio uma reserva (o pedido guarda a ligação, a reserva não)
+    reserva_do_pedido = "With({g: locPedP.Reserva.Reserva}, LookUp(Reservas, Reserva = g))"
+    pedido_da_reserva = "With({g: locPed.Reserva}, LookUp('Pedidos do cliente', Reserva.Reserva = g))"
+    pares_p = pares_pedido('locPedP', ver_p) + [
+        ('Reserva', 'Reserva', "=locPedP.Reserva.'Número' & \"  ·  \" & Text(locPedP.Reserva.'Estado da reserva')", f'{ver_p} && !IsBlank(locPedP.Reserva)')]
+    det_reserva = detalhe_reserva(p, 'locPed', ver, False)
+    # o pedido de origem fica com os dados da reserva, antes da lista dos recursos
+    det_reserva[-2:-2] = [
+        par_reserva(p, 'Pedido', 'Pedido de origem', f"={pedido_da_reserva}.'Número'", f"{ver} && !IsBlank({pedido_da_reserva})"),
+        botao('btnPedVerPedido', '="Ver o pedido"', f'=UpdateContext({{locFiltro: "Pedidos", locPedP: {pedido_da_reserva}, locPed: Blank()}})', 'secundario',
+              AlignInContainer='=AlignInContainer.Start', Visible=f"={ver} && !IsBlank({pedido_da_reserva})", Width='=Min(200, Parent.Width - 42)'),
+    ]
+    detalhe = painel_branco('conPedDetalhe', {'altura': 1100, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblPedDetTitulo', f"=If({ver_p}, \"Pedido \" & locPedP.'Número', {ver}, \"Reserva \" & locPed.'Número', {vista_pedidos}, \"Escolhe um pedido na lista\", \"Escolhe uma reserva na lista\")",
+                 FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta('lblPedDetSub', f'=If({ver_p}, "Recebido: chegou à GesEventos. Em análise: a equipa está a tratá-lo. Convertido em reserva: vê a reserva em baixo. Recusado: vê o motivo.", '
+                 f'{ver}, "Por validar: a GesEventos ainda vai confirmar. Confirmada: está garantida. Rejeitada ou Cancelada: vê o motivo em baixo.", '
+                 f'{vista_pedidos}, "Aqui vês o estado de cada pedido que enviaste na app e a reserva que a GesEventos criou a partir dele.", '
+                 '"Aqui vês as reservas do teu cliente e os recursos reservados.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
-    ] + detalhe_reserva(p, 'locPed', ver, False) + [
-        etiqueta('lblPedNota', '="Para um pedido novo, carrega em Enviar pedido: junta a ficha preenchida ou preenche os campos na app. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone."',
+    ] + [par_reserva('PedP', n, r, v, vis) for n, r, v, vis in pares_p] + [
+        botao('btnPedVerReserva', '="Ver a reserva"', f'=UpdateContext({{locFiltro: "Todas as reservas", locPed: {reserva_do_pedido}, locPedP: Blank()}})', 'secundario',
+              AlignInContainer='=AlignInContainer.Start', Visible=f'={ver_p} && !IsBlank(locPedP.Reserva)', Width='=Min(200, Parent.Width - 42)'),
+        etiqueta('lblPedPFicheirosTitulo', '="Ficheiros"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver_p, VerticalAlign='=VerticalAlign.Middle'),
+        ficheiros_pedido('PedP', 'locPedP', ver_p),
+    ] + det_reserva + [
+        etiqueta('lblPedNota', f'=If({ver_p} && locPedP.\'Estado do pedido\' = {P_EST}.Recebido, "Para juntar anexos a este pedido, abre Enviar pedido e escolhe-o na lista.", '
+                 '"Para um pedido novo, carrega em Enviar pedido: junta a ficha preenchida ou preenche os campos na app. Para mudar um pedido que já tem reserva, contacta a GesEventos por e-mail ou telefone.")',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrPedidos', lista_painel, detalhe)
-    return ecra_sessao('scrPedidos', 'Os meus pedidos', conteudo, 'locFiltro: "Em curso", locPed: Blank()', voltar='scrPainel',
-                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos')
+    # o endereço do site (para o olho que abre cada ficheiro) vem do mesmo fluxo da ficha em branco, depois de a guarda confirmar a sessão
+    modelos = 'With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), ' + FALHA_ID + ')}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")}))'
+    return ecra_sessao('scrPedidos', 'Os meus pedidos', conteudo, 'locFiltro: "Pedidos", locPed: Blank(), locPedP: Blank()', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos', depois=modelos)
 
 
 # scrNovoPedido (Cliente): enviar a ficha de pedido e até 4 anexos, e acompanhar os pedidos enviados (a leitura da ficha e os
@@ -1840,6 +1894,13 @@ TIPOS_FICHEIRO = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'heic', 'we
 CAMPOS_FICHA_NOMES = ('Substitute(Substitute(Substitute(Substitute(Substitute({}, "tipo_pedido", "Tipo de pedido"), "hora_inicio", "Início"), '
                       '"hora_fim", "Fim"), "recurso", "Recurso"), "data", "Data")')
 MAX_MB = 20  # como o fluxo e o serviço de leitura (1 MB = 1 000 000 bytes, como o controlo Anexos)
+
+
+def cores_estado_pedido(x):
+    """Cores da pílula do estado de um pedido do cliente (sem o «=»): Recebido terra, Em análise água, Convertido verde, Recusado fogo."""
+    fundo = f"Switch({x}, {P_EST}.Recebido, evTerraFundo, {P_EST}.'Em análise', evAguaFundo, {P_EST}.'Convertido em reserva', evVerdeFundo, {P_EST}.Recusado, evFogoFundo, evSuperficie)"
+    cor = f"Switch({x}, {P_EST}.Recebido, evTerraTexto, {P_EST}.'Em análise', evAgua, {P_EST}.'Convertido em reserva', evVerdeEscuro, {P_EST}.Recusado, evFogoTexto, evMetalTexto)"
+    return fundo, cor
 
 
 def anexos(nome, rotulo_acessivel, maximo, altura, **o):
@@ -2045,8 +2106,7 @@ def ecra_novo_pedido():
         etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece à direita como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
-    cores_fundo = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraFundo, {P_EST}.'Em análise', evAguaFundo, {P_EST}.'Convertido em reserva', evVerdeFundo, {P_EST}.Recusado, evFogoFundo, evSuperficie)"
-    cores_texto = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraTexto, {P_EST}.'Em análise', evAgua, {P_EST}.'Convertido em reserva', evVerdeEscuro, {P_EST}.Recusado, evFogoTexto, evMetalTexto)"
+    cores_fundo, cores_texto = cores_estado_pedido("ThisItem.'Estado do pedido'")
     escolhido = "!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente'"
     # curto em vez de cortado (pedido do Ricardo a 18/12): na lista estreita «Preenchido na app · Reserva de sala» não cabia
     info = ("=\"Leitura: \" & With({l: Text(ThisItem.'Estado da leitura')}, If(l = \"Preenchido na app\", \"Na app\", l)) & "
@@ -2135,8 +2195,7 @@ def ecra_pedidos_clientes():
              f"    \"Convertidos\", Sort(Filter('Pedidos do cliente', 'Estado do pedido' = {P_EST}.'Convertido em reserva', {procura}), 'Número', SortOrder.Descending),\n"
              f"    \"Recusados\", Sort(Filter('Pedidos do cliente', 'Estado do pedido' = {P_EST}.Recusado, {procura}), 'Número', SortOrder.Descending),\n"
              f"    Sort(Filter('Pedidos do cliente', {procura}), 'Número', SortOrder.Descending)\n))")
-    cores_fundo = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraFundo, {P_EST}.'Em análise', evAguaFundo, {P_EST}.'Convertido em reserva', evVerdeFundo, {P_EST}.Recusado, evFogoFundo, evSuperficie)"
-    cores_texto = f"Switch(ThisItem.'Estado do pedido', {P_EST}.Recebido, evTerraTexto, {P_EST}.'Em análise', evAgua, {P_EST}.'Convertido em reserva', evVerdeEscuro, {P_EST}.Recusado, evFogoTexto, evMetalTexto)"
+    cores_fundo, cores_texto = cores_estado_pedido("ThisItem.'Estado do pedido'")
     escolhido = "!IsBlank(locPcl) && ThisItem.'Pedido do cliente' = locPcl.'Pedido do cliente'"
     info = ("=With({d: ThisItem.'Dia (lido)'}, If(IsMatch(d, \"\\d{4}-\\d{2}-\\d{2}\"), Right(d, 2) & \"/\" & Mid(d, 6, 2), \"Sem dia\")) & \"  ·  \" & "
             "With({l: Text(ThisItem.'Estado da leitura')}, If(l = \"Preenchido na app\", \"Na app\", l))")

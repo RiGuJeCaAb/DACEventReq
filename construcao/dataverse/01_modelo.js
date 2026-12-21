@@ -118,7 +118,7 @@ const TABELAS = [
     chaves: [['ChaveEmail', 'E-mail único', ['Email']]],
   },
   {
-    n: 'Sessao', plural: 'Sessões', desc: 'Sessões abertas pelo fluxo de entrada. Valem 8 horas. O testemunho só é lido pelos fluxos (segurança de coluna).',
+    n: 'Sessao', plural: 'Sessões', desc: 'Sessões abertas pelo fluxo de entrada. Valem 2 horas (eram 8 até 21/12). O testemunho só é lido pelos fluxos (segurança de coluna).',
     primaria: texto('Nome', 'Nome', 200, { obrig: true }),
     colunas: [
       texto('Testemunho', 'Testemunho', 64, { secured: true, desc: 'Testemunho aleatório de 64 carateres hexadecimais devolvido à app' }),
