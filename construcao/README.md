@@ -9,7 +9,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
-| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Por testar (C2-T01 a C2-T11) |
+| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Instalado a 21/12, testes C2-T01 a C2-T11 em curso |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
