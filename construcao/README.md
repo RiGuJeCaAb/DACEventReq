@@ -12,6 +12,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | Por testar (D1-T01 a D1-T10) |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | Por testar (D2-T01 a D2-T10) |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | Por testar (D3-T01 a D3-T08) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -650,6 +651,53 @@ reserva Confirmada futura Em manutenção. Confirma que a tua conta de Gestor te
 Fica para o relatório: o aviso de stock chega a cada mudança que deixa o consumível abaixo do mínimo (o gatilho do Dataverse não
 traz o valor anterior), por isso duas saídas seguidas dão dois avisos. Os alertas não se guardam numa tabela: calculam-se na hora,
 no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser fechados à mão.
+
+# Entrega D3 · estatísticas
+
+O Gestor tem um ecrã novo, **Estatísticas**, no menu (o mosaico deixa de dizer «em breve»). Escolhe o período (**De** e
+**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra o resumo do período (reservas, pedidos dos
+clientes, ficheiros e valor estimado) e seis cartões com barras:
+
+- Reservas por **tipo de pedido**, por **origem**, por **estado** e por **cliente** (os 10 com mais reservas). As reservas
+  contam pelo dia de início.
+- **Pedidos dos clientes** por estado e **ficheiros dos pedidos por tipo** (extensão). Contam pelo dia em que chegaram.
+
+**Exportar para Excel (CSV)** manda as linhas das barras ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
+`Estatisticas_AAAAMMDD-HHmmss.csv` na pasta **Estatisticas** da biblioteca **Pedidos** do SharePoint (a pasta cria-se na
+primeira exportação). O botão **Descarregar o CSV** abre o ficheiro. O CSV leva ponto e vírgula entre colunas e a marca UTF-8,
+por isso o Excel em português abre as colunas Dimensão, Valor e Quantidade e os acentos sem passos extra. A exportação fica no
+registo de atividade.
+
+Custos: nenhum. O fluxo usa os conectores Dataverse e SharePoint, como os do 08.
+
+## E1. Script `11_estatisticas.js`
+
+Corre o 11 na consola do endereço da organização, depois do 08 (usa a referência do SharePoint e a variável Site SharePoint).
+Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
+
+## E2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Estatisticas_Exportar`.
+2. Cola o ecrã novo `scrEstatisticas` e cola de novo o `scrPainel` (o mosaico Estatísticas passa a abrir).
+3. Guardar, Verificador de aplicações e publicar. Os avisos de delegação nos `ForAll` sobre `Filter` são esperados: o filtro do
+   período é delegável e o ForAll só trabalha as linhas que vieram (até ao limite de linhas da app, 500 por omissão).
+
+## E3. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D3-T01 | Correr o 11 duas vezes | Cria e liga o `EvReq_Estatisticas_Exportar`; à segunda diz «fluxo atualizado» |
+| D3-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Estatísticas. O Gestor vê o mosaico e o ecrã abre com o mês em curso já calculado |
+| D3-T03 | Período de 01/12/2026 a hoje | O resumo conta as reservas que começam no período. A soma das barras de cada cartão de reservas dá o número de reservas do resumo (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
+| D3-T04 | Comparar o cartão Reservas por estado com o ecrã Reservas, pílula Todas | Os números batem com as reservas desse período |
+| D3-T05 | Cartão Ficheiros por tipo | As extensões dos ficheiros enviados no período (por exemplo xlsx, pdf, docx), com a contagem |
+| D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
+| D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
+| D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | Os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
+
+Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
+omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
+ou um relatório Power BI.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 

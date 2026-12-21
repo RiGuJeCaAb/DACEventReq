@@ -16,7 +16,7 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 - **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e cancela as que registou e ainda estão por
   validar, e regista a saída e a devolução de equipamento (com o QR da etiqueta na app móvel).
 - **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas, e os
-  alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock. *Por fazer:* estatísticas.
+  alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock, e as estatísticas.
 
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
@@ -34,7 +34,8 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
 | Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, por testar (D1-T01 a D1-T10) |
 | Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito, por testar (D2-T01 a D2-T10) |
-| Estatísticas, requisição e fatura em PDF, menu de contexto | Por fazer |
+| Entrega D3: estatísticas por período (tipo de pedido, origem, estado, cliente, pedidos e tipo de ficheiro) com exportação CSV para o Excel | Feito, por testar (D3-T01 a D3-T08) |
+| Requisição e fatura em PDF, menu de contexto | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).

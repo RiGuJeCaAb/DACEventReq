@@ -1045,3 +1045,17 @@ def test_alertas_so_para_o_gestor_e_com_as_regras_do_resumo():
         e = _ecra(ecra)
         assert f'If(!IsBlank({var}), UpdateContext(' in e and f'Set({var}, Blank())' in e, ecra
     assert 'Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas' in t and 'Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos' in t
+
+
+def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
+    """D3 (RF18): o ecrã só abre ao Gestor, conta as seis dimensões do período e manda ao EvReq_Estatisticas_Exportar as
+    mesmas linhas que desenham as barras. Pedidos e ficheiros filtram-se por createdon (nome lógico, igual em qualquer língua)."""
+    t = _ecra('scrEstatisticas')
+    assert 'gblSessao.perfil <> "Gestor", Navigate(scrPainel' in t
+    for dim in ['Tipo de pedido', 'Origem', 'Estado da reserva', 'Cliente', 'Estado do pedido', 'Tipo de ficheiro']:
+        assert f'{{dimensao: "{dim}", valor: x.' in t and f'Filter(colEstGrupos, dimensao = "{dim}")' in t, dim
+    assert 'FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10)' in t
+    assert "createdon >= d1, createdon < d2" in t and "'Início' >= d1, 'Início' < d2" in t
+    assert 'EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact))' in t
+    fluxo = json.dumps(_acoes('EvReq_Estatisticas_Exportar'), ensure_ascii=False)
+    assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo

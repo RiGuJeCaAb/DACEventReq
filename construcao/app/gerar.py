@@ -635,11 +635,11 @@ MOSAICOS = [
     ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
     ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', True),
     ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', True),
-    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', False),
+    ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', True),
 ]
 ECRA_DA_AREA = {'inicio': 'scrPainel', 'utilizadores': 'scrUtilizadores', 'conta': 'scrConta', 'disponibilidade': 'scrDisponibilidade',
                 'recursos': 'scrRecursos', 'clientes': 'scrClientes', 'reservas': 'scrReservas', 'pedidos': 'scrPedidos', 'pedidoscli': 'scrPedidosClientes',
-                'saidas': 'scrSaidas', 'alertas': 'scrAlertas'}
+                'saidas': 'scrSaidas', 'alertas': 'scrAlertas', 'estatisticas': 'scrEstatisticas'}
 ABRIR_AREA = 'Switch(ThisItem.id, ' + ', '.join(f'"{i}", Navigate({e}, ScreenTransition.None)' for i, e in ECRA_DA_AREA.items()) + ')'
 
 
@@ -2591,6 +2591,122 @@ def ecra_alertas():
                        guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='alertas', depois=ALE_CARREGAR)
 
 
+# scrEstatisticas (só o Gestor, D3, RF18): estatísticas de um período, calculadas na app. As reservas contam pelo início, os
+# pedidos e os ficheiros pela data de criação (createdon, o nome lógico da coluna do sistema: o nome a mostrar muda com a língua
+# do Studio). As linhas contadas vão para colEstGrupos {dimensao, valor, n}, que desenha as barras e segue tal e qual para o
+# EvReq_Estatisticas_Exportar (script 11), que grava o CSV no SharePoint.
+EST_DIMENSOES = [
+    # sufixo, título do cartão, dimensão, coleção, coluna, só os 10 primeiros
+    ('Tipo', 'Reservas por tipo de pedido', 'Tipo de pedido', 'colEstRes', 'tipo', False),
+    ('Origem', 'Reservas por origem', 'Origem', 'colEstRes', 'origem', False),
+    ('Estado', 'Reservas por estado', 'Estado da reserva', 'colEstRes', 'estado', False),
+    ('Cliente', 'Reservas por cliente (os 10 com mais)', 'Cliente', 'colEstRes', 'cliente', True),
+    ('Pedidos', 'Pedidos dos clientes por estado', 'Estado do pedido', 'colEstPed', 'estado', False),
+    ('Ficheiros', 'Ficheiros dos pedidos por tipo', 'Tipo de ficheiro', 'colEstFic', 'tipo', False),
+]
+
+
+def _est_grupo(dim, col, coluna, dez):
+    t = f'Sort(AddColumns(GroupBy({col}, {coluna}, g), n, CountRows(g)), n, SortOrder.Descending)'
+    if dez:
+        t = f'FirstN({t}, 10)'
+    return f'ForAll({t} As x, {{dimensao: "{dim}", valor: x.{coluna}, n: x.n}})'
+
+
+EST_CALCULAR = (
+    'If(\n'
+    '    dpkEstAte.SelectedDate < dpkEstDe.SelectedDate, ' + ERRO % '"A data final é anterior à data inicial."' + ',\n'
+    '    UpdateContext({locAOcupado: true, locMsg: "", locEstFicheiro: ""});\n'
+    '    With({d1: dpkEstDe.SelectedDate, d2: DateAdd(dpkEstAte.SelectedDate, 1, TimeUnit.Days)},\n'
+    "        ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), "
+    "estado: Text(r.'Estado da reserva'), cliente: Coalesce(r.Cliente.Nome, \"Sem cliente\"), valor: Coalesce(r.'Valor estimado (€)', 0)}));\n"
+    "        ClearCollect(colEstPed, ForAll(Filter('Pedidos do cliente', createdon >= d1, createdon < d2) As q, {estado: Text(q.'Estado do pedido')}));\n"
+    "        ClearCollect(colEstFic, ForAll(Filter('Ficheiros dos pedidos', createdon >= d1, createdon < d2) As f, {tipo: Lower(Coalesce(f.'Extensão', \"sem extensão\"))}))\n"
+    '    );\n'
+    '    ClearCollect(colEstGrupos,\n        ' + ',\n        '.join(_est_grupo(d, c, k, dez) for _, _, d, c, k, dez in EST_DIMENSOES) + '\n    );\n'
+    '    UpdateContext({locAOcupado: false, locEstPeriodo: Text(dpkEstDe.SelectedDate, "dd/mm/yyyy") & " a " & Text(dpkEstAte.SelectedDate, "dd/mm/yyyy")})\n'
+    ')'
+)
+
+
+def ecra_estatisticas():
+    q = chr(34)
+    ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+
+    def data(nome, rotulo_txt, defeito):
+        return caixa(f'conEst{nome}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48', 'LayoutGap': '=4', 'LayoutMinWidth': '=140'}, [
+            rotulo(f'lblEst{nome}Rot', rotulo_txt),
+            ctl(f'dpkEst{nome}', 'Classic/DatePicker@2.6.0', dict(sorted({
+                'AccessibleLabel': f'="{rotulo_txt}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': defeito,
+                'DisplayMode': ocupado, 'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'Size': '=evTamCorpo', 'TabIndex': '=0'}.items()))),
+        ])
+
+    exportar = (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    IsEmpty(colEstGrupos), {ERRO % (q + "Não há estatísticas para exportar neste período." + q)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: "", locEstFicheiro: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact)), {FALHA_ID})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        '            UpdateContext({locEstFicheiro: r.id});\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+
+    def barras(suf, titulo, dim):
+        itens = f'Filter(colEstGrupos, dimensao = "{dim}")'
+        rot = 'Min(220, Parent.TemplateWidth * 0.4)'
+        largura = f'Max(4, (Parent.TemplateWidth - {rot} - 12 - 60) * ThisItem.n / Max(1, Max({itens}, n)))'
+        galeria = ctl(f'galEst{suf}', 'Gallery@2.15.0', {
+            'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, CountRows({itens})) * 36',
+            'Items': '=' + itens, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=36', 'Visible': f'=!IsEmpty({itens})',
+        }, [
+            etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=36', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Middle',
+                     Width=f'={rot}', Wrap='=false', X='=0', Y='=0'),
+            ctl(f'recEst{suf}Barra', 'Rectangle@2.3.0', {'Fill': '=evVerde', 'Height': '=18',
+                                                     'Width': f'={largura}', 'X': f'={rot} + 8', 'Y': '=9'}),
+            etiqueta(f'lblEst{suf}N', '=ThisItem.n', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=36', Size='=evTamMeta',
+                     VerticalAlign='=VerticalAlign.Middle', Width='=56', Wrap='=false', X=f'={rot} + 8 + recEst{suf}Barra.Width + 6', Y='=0'),
+        ], 'Vertical')
+        return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=36 + 32 + 8 + If(IsEmpty({itens}), 28, galEst{suf}.Height)', 'LayoutGap': '=8'}, [
+            etiqueta(f'lblEst{suf}Titulo', f'="{titulo}"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            etiqueta(f'lblEst{suf}Vazio', '="Sem dados neste período."', cor='=evTextoSuave', Height='=28', Size='=evTamMeta', Visible=f'=IsEmpty({itens})'),
+            galeria,
+        ])
+
+    resumo = ('=CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " '
+              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(colEstRes, valor), "#,##0.00", "pt-PT") & " €"')
+    largura_botoes = '150 + 12 + 230 + 12 + 200 + 4'
+    periodo = cartao('conEstPeriodo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
+                                       'Height': f'=36 + 76 + 12 + If(conEstBotoes.Width < {largura_botoes}, 2 * 44 + 8, 44) + 4 + 12 + lblEstResumo.Height'}, [
+        caixa('conEstDatas', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=76', 'LayoutGap': '=12', 'PaddingRight': '=2'},
+              [data('De', 'De', '=Date(Year(Today()), Month(Today()), 1)'), data('Ate', 'Até', '=Today()')], 'Horizontal'),
+        caixa('conEstBotoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If(Self.Width < {largura_botoes}, 2 * 44 + 8, 44) + 4',
+                               'LayoutGap': '=8', 'LayoutWrap': '=true', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            botao('btnEstCalcular', '=If(locAOcupado, "A calcular…", "Calcular")', '=' + EST_CALCULAR, DisplayMode=ocupado, Height='=40', Width='=150'),
+            botao('btnEstExportar', '="Exportar para Excel (CSV)"', exportar, 'secundario', DisplayMode=ocupado, Height='=40', Width='=230'),
+            botao('btnEstAbrir', '="Descarregar o CSV"', '=Launch(locEstFicheiro & "?download=1")', 'secundario', Height='=40', Visible='=!IsBlank(locEstFicheiro)', Width='=200'),
+        ], 'Horizontal'),
+        etiqueta('lblEstResumo', resumo, auto=True, FontWeight='=FontWeight.Semibold', Height='=28'),
+    ])
+    conteudo = caixa('conEstatisticasConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1000)}, [
+        caixa('conEstTitulo', {'FillPortions': '=0', 'Height': '=40 + lblEstSub.Height + 6'}, [
+            etiqueta('lblEstTitulo', '="Estatísticas"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+            etiqueta('lblEstSub', '="Reservas pelo dia de início, pedidos e ficheiros pelo dia em que chegaram. A exportação grava um CSV (abre no Excel) na pasta Estatisticas da biblioteca Pedidos."',
+                     auto=True, cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
+        ]),
+        periodo,
+    ] + [barras(suf, titulo, dim) for suf, titulo, dim, _, _, _ in EST_DIMENSOES])
+    return ecra_sessao('scrEstatisticas', 'Estatísticas', conteudo, 'locEstFicheiro: "", locEstPeriodo: ""', voltar='scrPainel',
+                       guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='estatisticas', depois=EST_CALCULAR)
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # YAML com o aspeto do Studio
 SIMPLES = re.compile(r'^[^\n]*$')
@@ -2647,6 +2763,7 @@ ECRAS = {
     'scrPedidosClientes.pa.yaml': ecra_pedidos_clientes,
     'scrSaidas.pa.yaml': ecra_saidas,
     'scrAlertas.pa.yaml': ecra_alertas,
+    'scrEstatisticas.pa.yaml': ecra_estatisticas,
 }
 
 def para_pt(formula: str) -> str:

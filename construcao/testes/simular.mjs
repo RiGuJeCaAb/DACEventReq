@@ -52,7 +52,7 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
     if (u.includes('environmentvariabledefinitions?')) {
-      if (!estado.fase08) return json({ value: [] });
+      if (!estado.fase08 && !estado.fase11) return json({ value: [] });
       if (decodeURIComponent(u).includes('defaultvalue ne null')) return json({ value: estado.predefinido && decodeURIComponent(u).includes(estado.predefinido) ? [{ environmentvariabledefinitionid: estado.predefinido }] : [] });
       if (u.includes("'gev_SiteSharePoint'")) return json({ value: [{ environmentvariabledefinitionid: guid(950), displayname: 'Site SharePoint' }] });
       if (u.includes("'gev_BibliotecaModelos'") && estado.comExcel) return json({ value: [{ environmentvariabledefinitionid: guid(952), displayname: 'Biblioteca Modelos (id)' }] });
@@ -502,6 +502,17 @@ const fluxos10 = p10.filter((p) => p.url === 'workflows' && p.metodo === 'POST')
 assert.deepEqual(fluxos10.map((f) => f.corpo.name), ['EvReq_Stock_Repor', 'EvReq_Stock_Aviso', 'EvReq_Alertas_Resumo']);
 assert.equal(r10.log.filter((l) => l.startsWith('ativar')).length, 3);
 
+// 11 · estatísticas: só o fluxo da exportação, sem mexer no modelo
+const antes11 = pedidos.length;
+estado.fase11 = true; // a variável Site SharePoint e a referência do SharePoint já existem (08)
+const r11 = await correr('11_estatisticas.js');
+estado.fase11 = false;
+const p11 = pedidos.slice(antes11);
+assert.ok(!p11.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions|environmentvariable)/.test(p.url)), 'o 11 não mexe no modelo nem nas variáveis');
+const fluxos11 = p11.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos11.map((f) => f.corpo.name), ['EvReq_Estatisticas_Exportar']);
+assert.equal(r11.log.filter((l) => l.startsWith('ativar')).length, 1);
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -516,7 +527,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...fluxos11]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -545,7 +556,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10]) {
   if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) || fluxos11.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
 // EvReq_Sessao_Entrar: bloqueio de 5 minutos, a app recebe a hora do fim e o tipo de falha
@@ -705,4 +716,21 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10]) {
   assert.deepEqual(tz.Ler_gestores.runAfter, { Sem_alertas: ['Succeeded'] });
   assert.deepEqual(tz.Enviar_resumo.runAfter, { Lista_conflitos: ['Succeeded'] });
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length} fluxos (definições em construcao/testes/saida)\n`);
+// EvReq_Estatisticas_Exportar: só o Gestor, CSV com ; e marca UTF-8, gravado no SharePoint pelo parâmetro do site
+{
+  const cd = JSON.parse(fluxos11[0].corpo.clientdata);
+  const d = cd.properties.definition;
+  const t = acoesDe(d.actions);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_sharepointonline']);
+  assert.ok(d.parameters['Site SharePoint (gev_SiteSharePoint)'], 'o site vem da variável de ambiente');
+  assert.deepEqual(Object.keys(d.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2']);
+  assert.ok(t.So_gestor && t.Linhas_validas && t.Sem_sessao);
+  assert.equal(t.Gravar_csv.inputs.host.operationId, 'CreateFile');
+  assert.equal(t.Gravar_csv.inputs.parameters.dataset, "@parameters('Site SharePoint (gev_SiteSharePoint)')");
+  assert.equal(t.Gravar_csv.inputs.parameters.folderPath, '/Pedidos/Estatisticas');
+  assert.match(t.Conteudo_csv.inputs, /^@concat\(decodeUriComponent\('%EF%BB%BF'\),'Estatísticas DACEventReq;'/);
+  assert.match(t.Conteudo_csv.inputs, /'Dimensão;Valor;Quantidade'/);
+  assert.ok(!JSON.stringify(d).includes('contoso'), 'nenhum endereço escrito no fluxo');
+  assert.deepEqual(d.actions.Tentar.actions.Depois_exportadas.runAfter, { Responder_ok: ['Succeeded'] });
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length + fluxos11.length} fluxos (definições em construcao/testes/saida)\n`);

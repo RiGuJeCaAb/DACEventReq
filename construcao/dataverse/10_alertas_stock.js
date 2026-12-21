@@ -12,7 +12,8 @@
 //   Devoluções em atraso: reservas Em uso cujo fim já passou.
 //   Consumíveis abaixo do mínimo: consumíveis que não estão Inativos com Stock abaixo do Stock mínimo.
 //   Por validar: reservas Por validar que começam nas próximas 24 horas (ou já começaram).
-//   Conflitos: recursos de reservas Por validar ou Confirmadas, por sair e ainda por acabar, que estão Em manutenção ou Inativos.
+//   Conflitos: salas e equipamentos de reservas Por validar ou Confirmadas, por sair e ainda por acabar, que estão Em manutenção
+//     ou Inativos (os consumíveis contam pelo stock, não pelo estado).
 // Os e-mails vão para os Gestores com conta Ativa (e-mail da tabela Utilizador), pela ligação Outlook do 03.
 // Limite: o aviso de stock chega a cada mudança que deixa o consumível abaixo do mínimo (o gatilho do Dataverse não traz o
 // valor anterior), por isso duas saídas seguidas do mesmo consumível dão dois avisos.
@@ -222,7 +223,7 @@ const stockAviso = {
         ...lerGestores({}),
         Avisar: enviarEmail(PARA_GESTORES, `DACEventReq: stock baixo de @{${TB('nome')}}`,
           `<p>O consumível <b>@{${html(TB('nome'))}}</b> (@{${html(TB('codigo'))}}) ficou com <b>@{${A_STOCK}}</b> unidades, abaixo do mínimo de @{${A_MIN}}.</p>`
-          + '<p>Para repor: Alertas › Consumíveis › escolhe o consumível › Repor stock.</p>' + RODAPE, { Sem_gestores: ['Succeeded'] }),
+          + '<p>Para repor: Alertas › Stock › escolhe o consumível › Repor stock.</p>' + RODAPE, { Sem_gestores: ['Succeeded'] }),
       } },
       { actions: { Terminar_sem_aviso: terminar({}) } }),
   },
@@ -247,8 +248,8 @@ const alertasResumo = {
       $filter: `${c('tipo')} eq ${TIPO_RECURSO.consumivel} and ${c('estado')} ne ${ESTADO_RECURSO.inativo}` }, { Ler_por_validar: ['Succeeded'] }),
     Abaixo_minimo: filtrar(`@${AG('Ler_consumiveis')}`, `@less(int(coalesce(item()?['${c('stock')}'],0)),int(coalesce(item()?['${c('stockminimo')}'],0)))`, { Ler_consumiveis: ['Succeeded'] }),
     // Filtro pelas tabelas ligadas (propriedade de navegação/coluna, Microsoft Learn «Filter rows by using OData»)
-    Ler_conflitos: dv('ListRecords', { entityName: LIN, $select: `${c('nome')},${c('inicio')}`, $orderby: `${c('inicio')} asc`, $top: 50,
-      $filter: `${c('fim')} gt @{utcNow()} and ${c('saidaem')} eq null and ${PFX}_Recurso/${c('estado')} ne ${DISP}`
+    Ler_conflitos: dv('ListRecords', { entityName: LIN, $select: `${c('nome')},${c('inicio')},_${c('reserva')}_value`, $orderby: `${c('inicio')} asc`, $top: 50,
+      $filter: `${c('fim')} gt @{utcNow()} and ${c('saidaem')} eq null and ${PFX}_Recurso/${c('tipo')} ne ${TIPO_RECURSO.consumivel} and ${PFX}_Recurso/${c('estado')} ne ${DISP}`
         + ` and (${PFX}_Reserva/${c('estado')} eq ${ESTADO_RESERVA.porvalidar} or ${PFX}_Reserva/${c('estado')} eq ${ESTADO_RESERVA.confirmada})` }, { Abaixo_minimo: ['Succeeded'] }),
     Total: { runAfter: { Ler_conflitos: ['Succeeded'] }, type: 'Compose',
       inputs: `@add(add(add(length(${AG('Ler_atrasadas')}),length(body('Abaixo_minimo'))),length(${AG('Ler_por_validar')})),length(${AG('Ler_conflitos')}))` },
@@ -257,7 +258,7 @@ const alertasResumo = {
     Lista_atrasadas: lista(AG('Ler_atrasadas'), `${html(`item()?['${c('numero')}']`)},' · o fim foi a ',${horaPT(`item()?['${c('fim')}']`)}`, { Sem_gestores: ['Succeeded'] }),
     Lista_stock: lista("body('Abaixo_minimo')", `${html(`item()?['${c('nome')}']`)},' (',${html(`item()?['${c('codigo')}']`)},'): ',string(int(coalesce(item()?['${c('stock')}'],0))),' de mínimo ',string(int(coalesce(item()?['${c('stockminimo')}'],0)))`, { Lista_atrasadas: ['Succeeded'] }),
     Lista_por_validar: lista(AG('Ler_por_validar'), `${html(`item()?['${c('numero')}']`)},' · começa a ',${horaPT(`item()?['${c('inicio')}']`)}`, { Lista_stock: ['Succeeded'] }),
-    Lista_conflitos: lista(AG('Ler_conflitos'), `${html(`item()?['${c('nome')}']`)},' · reservado a partir de ',${horaPT(`item()?['${c('inicio')}']`)},', mas está em manutenção ou inativo'`, { Lista_por_validar: ['Succeeded'] }),
+    Lista_conflitos: lista(AG('Ler_conflitos'), `${html(`coalesce(item()?['_${c('reserva')}_value@OData.Community.Display.V1.FormattedValue'],'reserva')`)},' · ',${html(`item()?['${c('nome')}']`)},' · a partir de ',${horaPT(`item()?['${c('inicio')}']`)},', mas está em manutenção ou inativo'`, { Lista_por_validar: ['Succeeded'] }),
     Enviar_resumo: enviarEmail(PARA_GESTORES, "DACEventReq: @{outputs('Total')} @{if(equals(outputs('Total'),1),'alerta','alertas')} de hoje",
       '<p>Bom dia. Estes são os alertas da app DACEventReq às 8:00.</p>'
       + bloco('Devoluções em atraso', 'Lista_atrasadas') + bloco('Consumíveis abaixo do mínimo', 'Lista_stock')
