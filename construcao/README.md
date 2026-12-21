@@ -3,13 +3,14 @@
 Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
 passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
 
-| Parte | Scripts | Ecrãs | Estado (16/12/2026) |
+| Parte | Scripts | Ecrãs | Estado (21/12/2026) |
 |---|---|---|---|
 | [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
+| [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | Por testar (D1-T01 a D1-T10) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -513,6 +514,81 @@ Fica para o relatório: o registo da reserva e a ligação do pedido são duas c
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva
 R-… criada à mão», em vez de criar outra. Como no `EvReq_Reserva_Decidir`, duas pessoas a decidir o mesmo pedido no mesmo
 segundo podem passar as duas (o Power Automate não tem gravação condicional atómica).
+
+# Entrega D1 · saídas e devoluções
+
+O Funcionário e o Gestor têm um ecrã novo, **Saídas e devoluções**, no menu (o mosaico deixa de dizer «em breve»). A lista
+tem três pílulas: **Para sair** (reservas Confirmadas que começam nas próximas 24 horas), **Fora** (reservas Em uso, com as
+que já passaram do fim marcadas **Atrasada** a vermelho) e **Concluídas**. Por cima há o campo **Número da reserva ou código
+da etiqueta** com o botão **Procurar**: com R-0001 abre essa reserva, com EQ-0003 abre a reserva por sair ou fora em que o
+recurso está. Na app Power Apps do telemóvel, o botão **Ler QR** (que inseres à mão, passo S2) lê a etiqueta e procura logo.
+
+O detalhe mostra o cliente, o período, o estado e os recursos, cada um com o seu ponto: Por sair, Fora desde (hora e quem) ou
+Voltou (hora e estado). Há duas ações:
+
+- **Registar saída**: saem todos os recursos da reserva que ainda não saíram. A saída regista-se a partir de 24 horas antes
+  do início e até ao fim. Salas e equipamentos têm de estar Disponíveis. Os consumíveis **descontam-se do stock aqui** (e não
+  ao criar a reserva, decisão de 21/12) e só saem se houver stock. A primeira saída põe a reserva **Em uso**.
+- **Registar devolução** (reservas Em uso): em cada recurso que está fora escolhes como volta (**Bom**, **Com danos**, **Em
+  falta** ou **Ainda não volta**, que o deixa fora). Nos consumíveis indicas quantos sobraram, que voltam ao stock. Um recurso
+  que volta com danos ou em falta passa a **Em manutenção** e deixa de se poder reservar até o Gestor o pôr Disponível. A
+  reserva fica **Concluída** quando nada está fora e já não há recursos por sair (ou o fim já passou).
+
+Tudo passa pelo fluxo novo `EvReq_Saida_Registar`, que confirma a sessão, o perfil e o estado da reserva e verifica todas as
+linhas antes de gravar: se uma tiver um problema (já saiu, sem stock, em manutenção), nenhuma é gravada e a mensagem diz qual.
+Grava a hora e quem fez (colunas Saída em, Saída por, Devolução em, Devolução por e Estado do equipamento, que a Linha de
+reserva tem desde o 01, por isso não há colunas novas) e deixa uma linha no registo de atividade.
+
+O leitor de QR é o controlo **Leitor de código de barras** (Barcode reader) do Power Apps, que só lê na app móvel Power Apps
+(iOS, Android e Windows), não no navegador ([Microsoft Learn](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader),
+[limitações dos controlos](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations)). Por isso o campo
+aceita sempre o código escrito à mão. O controlo não vem no YAML colado (a versão dele no Studio não está confirmada) e
+insere-se à mão no passo S2.
+
+Custos: nenhum. O fluxo usa só o conector Dataverse, como os outros.
+
+## S1. Script `09_saidas_devolucoes.js`
+
+Corre o 09 na consola do endereço da organização, como os outros. Cria o fluxo `EvReq_Saida_Registar` e liga-o. Não cria
+tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode ler e escrever as linhas de reserva).
+
+## S2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Saida_Registar`.
+2. Cola o ecrã novo `scrSaidas`. Depois elimina `scrPainel` e cola a versão nova (o mosaico Saídas e devoluções passa a abrir).
+   Os outros ecrãs com sessão só mudaram na barra lateral (o item Saídas e devoluções): cola-os quando quiseres.
+3. **Leitor de QR.** Na Vista de árvore, escolhe o contentor `conSaiProcura` (no `conSaiLista`). **Inserir › Multimédia ›
+   Leitor de código de barras**. Confirma que ficou dentro do `conSaiProcura`, à direita do Procurar, e muda:
+   - nome: `bcrSaiLer`
+   - **Text**: `"Ler QR"`
+   - **Width**: `110` e **Height**: `44`
+   - **BarcodeType**: QR code (no painel de propriedades)
+   - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
+   - **Fill** `evVerde` e **Color** `Color.White`, como os outros botões principais.
+   No Studio aparece o aviso de que o controlo só funciona em dispositivos móveis: é esperado.
+4. Guardar, Verificador de aplicações e publicar. O leitor só se testa no telemóvel, na app Power Apps (a versão publicada).
+
+## S3. Testes
+
+Antes dos testes, confirma que há uma reserva Confirmada a começar nas próximas 24 horas com uma sala ou um equipamento e um
+consumível (regista uma nova e valida-a como Gestor, se for preciso), e anota o stock do consumível em Recursos.
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D1-T01 | Correr o 09 duas vezes | Cria e liga o `EvReq_Saida_Registar` («ativar … 204»); à segunda diz «fluxo atualizado» e não cria nada em duplicado |
+| D1-T02 | Entrar como Cliente, depois como Funcionário | O Cliente não vê Saídas e devoluções. O Funcionário vê o mosaico e o item da barra lateral, e o ecrã abre em Para sair |
+| D1-T03 | Escrever o número da reserva e Procurar; depois o código de um recurso dela; depois `XX-9999` | Os dois primeiros abrem a reserva. O terceiro diz «Não há nenhum recurso com o código XX-9999.» |
+| D1-T04 | Registar saída | Mensagem «Saída registada na reserva R-…: n recursos. A reserva está Em uso.» Os recursos mostram «Fora desde» com a hora e o teu nome. Em Recursos, o stock do consumível desceu a quantidade da reserva. A reserva está em Fora |
+| D1-T05 | Numa reserva Confirmada que começa daqui a mais de 24 horas, procurar e Registar saída | «Ainda é cedo: a saída regista-se a partir de 24 horas antes do início da reserva.» Nada muda |
+| D1-T06 | Pôr o stock de um consumível abaixo da quantidade de uma reserva e Registar saída dessa reserva | «Não foi possível registar a saída: … só há n em stock.» Nenhum recurso da reserva sai |
+| D1-T07 | Na reserva do D1-T04, devolver o equipamento **Com danos**, o consumível com 2 sobras, e deixar outro recurso em **Ainda não volta** (se houver) | Mensagem com «Passaram a Em manutenção: …». O equipamento fica Em manutenção em Recursos, o stock do consumível sobe 2, e o recurso que ficou mostra-se ainda Fora |
+| D1-T08 | Devolver o que ficou, **Bom** | «A reserva ficou Concluída.» Sai de Fora e aparece em Concluídas. Todos os recursos mostram «Voltou» |
+| D1-T09 | No telemóvel, na app Power Apps publicada, Ler QR com a etiqueta de um recurso de uma reserva Fora | Abre essa reserva sem escrever nada |
+| D1-T10 | Uma reserva Em uso cujo fim já passou | Na pílula Fora aparece «Atrasada» a vermelho, e o detalhe diz «(atrasada: o fim já passou)» |
+
+Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica), por isso
+duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor. A saída é de todos os recursos por sair de uma vez;
+a devolução pode ser parcial.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 

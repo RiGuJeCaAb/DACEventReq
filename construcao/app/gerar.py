@@ -633,12 +633,13 @@ MOSAICOS = [
     ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', True),
     ('pedidoscli', 'Pedidos dos clientes', 'Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.', 'Funcionário,Gestor', 2, 'DocumentWithContent', True),
     ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
-    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', False),
+    ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', True),
     ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', False),
     ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', False),
 ]
 ECRA_DA_AREA = {'inicio': 'scrPainel', 'utilizadores': 'scrUtilizadores', 'conta': 'scrConta', 'disponibilidade': 'scrDisponibilidade',
-                'recursos': 'scrRecursos', 'clientes': 'scrClientes', 'reservas': 'scrReservas', 'pedidos': 'scrPedidos', 'pedidoscli': 'scrPedidosClientes'}
+                'recursos': 'scrRecursos', 'clientes': 'scrClientes', 'reservas': 'scrReservas', 'pedidos': 'scrPedidos', 'pedidoscli': 'scrPedidosClientes',
+                'saidas': 'scrSaidas'}
 ABRIR_AREA = 'Switch(ThisItem.id, ' + ', '.join(f'"{i}", Navigate({e}, ScreenTransition.None)' for i, e in ECRA_DA_AREA.items()) + ')'
 
 
@@ -2290,6 +2291,167 @@ def ecra_pedidos_clientes():
                        guarda_extra=SO_EQUIPA, ativo='pedidoscli', depois=modelos)
 
 
+# scrSaidas (Funcionário e Gestor, D1, RF12): saída e devolução dos recursos de uma reserva. Encontra-se a reserva pela lista
+# (Para sair, Fora, Concluídas) ou pelo número da reserva ou o código da etiqueta, escrito ou lido com o QR. O leitor de QR
+# (Barcode reader) não vem neste YAML: só lê na app móvel Power Apps e o Ricardo insere-o à mão (guia D1), com o OnScan a gravar
+# locCodigo e a carregar em Procurar. O EvReq_Saida_Registar grava as horas, o stock dos consumíveis e o estado da reserva.
+SAI_FORA = "!IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')"
+SAI_CONSUMIVEL = "ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível'"
+SAI_VOLTA = ['Bom', 'Com danos', 'Em falta', 'Ainda não volta']
+
+
+def registar_saida(acao, linhas, vazio):
+    q = chr(34)
+    return (
+        '=If(\n'
+        f'    Now() >= gblSessao.expira, {GUARDA},\n'
+        f'    IsEmpty({linhas}), {ERRO % (q + vazio + q)},\n'
+        '    UpdateContext({locAOcupado: true, locMsg: ""});\n'
+        '    With(\n'
+        f'        {{r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "{acao}", JSON({linhas}, JSONFormat.Compact)), {FALHA_ID})}},\n'
+        '        UpdateContext({locAOcupado: false});\n'
+        "        IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);\n"
+        '        UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});\n'
+        '        If(\n'
+        '            r.resultado = "ok",\n'
+        f'            {OK % "r.mensagem"},\n'
+        f'            {ERRO % "r.mensagem"}\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+
+
+def ecra_saidas():
+    p = 'Sai'
+    reler = "IfError(Refresh(Reservas), false); IfError(Refresh('Linhas de reserva'), false)"
+    em_uso = f"ThisItem.'Estado da reserva' = {R_EST}.'Em uso'"
+    atrasada = f'{em_uso} && ThisItem.Fim < Now()'
+    itens = (f'=If({EQUIPA}, Switch(\n    locFiltro,\n'
+             # a saída abre 24 horas antes do início (regra do EvReq_Saida_Registar)
+             f"    \"Para sair\", Sort(Filter(Reservas, 'Estado da reserva' = {R_EST}.Confirmada, 'Início' <= DateAdd(Now(), 1, TimeUnit.Days), Fim > Now()), 'Início'),\n"
+             f"    \"Fora\", Sort(Filter(Reservas, 'Estado da reserva' = {R_EST}.'Em uso'), Fim),\n"
+             f"    Sort(Filter(Reservas, 'Estado da reserva' = {R_EST}.'Concluída'), Fim, SortOrder.Descending)\n))")
+    fundo, cor = cores_estado_reserva("ThisItem.'Estado da reserva'")
+    fundo = f'=If({atrasada}, evFogoFundo, {fundo[1:]})'
+    cor = f'=If({atrasada}, evFogoTexto, {cor[1:]})'
+    escolhido = '!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva'
+    tipo = "If(Text(ThisItem.'Tipo de pedido') = \"Reserva de sala\", \"Sala\", \"Equipamento\")"
+    galeria = ctl('galSaiLista', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Reservas para saída e devolução"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
+        'OnSelect': '=UpdateContext({locSai: ThisItem, locMsg: ""})',
+        'TabIndex': '=0', 'TemplateFill': f'=If({escolhido}, evVerdeFundo, Color.White)', 'TemplatePadding': '=0', 'TemplateSize': ALTURA_LINHA_LISTA, 'Visible': '=!IsEmpty(Self.AllItems)',
+    }, linha_galeria(p, "=ThisItem.'Número' & \"  ·  \" & ThisItem.Cliente.Nome", '=' + periodo_reserva('ThisItem', ano=False) + f' & "  ·  " & {tipo}',
+                     f"=If({atrasada}, \"Atrasada\", Text(ThisItem.'Estado da reserva'))", fundo, cor, escolhido), 'Vertical')
+    seps = [separador(f'btnSaiSep{n}', t, 'locFiltro', t, w, ', locSai: Blank()') for n, t, w in
+            [('ParaSair', 'Para sair', 110), ('Fora', 'Fora', 80), ('Concluidas', 'Concluídas', 120)]]
+    q = chr(34)
+    procurar = (
+        '=With(\n'
+        # o QR escreve em locCodigo e repõe o campo; o que se escreveu à mão ganha
+        '    {c: Upper(Trim(Coalesce(txtSaiCodigo.Text, locCodigo)))},\n'
+        '    If(\n'
+        f'        IsBlank(c), {ERRO % (q + "Escreve o número da reserva (R-0001) ou o código da etiqueta (EQ-0003), ou lê o QR." + q)},\n'
+        '        StartsWith(c, "R-"),\n'
+        "        With({a: LookUp(Reservas, 'Número' = c)}, If(IsBlank(a), " + (ERRO % '"Não há nenhuma reserva " & c & "."') + ', UpdateContext({locSai: a, locMsg: ""}))),\n'
+        "        With({rc: LookUp(Recursos, 'Código' = c)},\n"
+        '            If(\n'
+        '                IsBlank(rc), ' + (ERRO % '"Não há nenhum recurso com o código " & c & "."') + ',\n'
+        '                With(\n'
+        '                    {g: rc.Recurso},\n'
+        # as linhas do recurso que ainda não voltaram e, delas, a reserva fora ou por sair que começa primeiro
+        "                    With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),\n"
+        f"                        'Estado da reserva' = {R_EST}.'Em uso' || ('Estado da reserva' = {R_EST}.Confirmada && Fim > Now())), 'Início'))}},\n"
+        '                        If(IsBlank(a), ' + (ERRO % '"O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair nem fora."') + ', UpdateContext({locSai: a, locMsg: ""}))\n'
+        '                    )\n'
+        '                )\n'
+        '            )\n'
+        '        )\n'
+        '    )\n'
+        ')'
+    )
+    lista_painel = painel_branco('conSaiLista', {'LayoutGap': '=12'}, [
+        caixa('conSaiListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+            botao('btnSaiAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locSai: With({{g: locSai.Reserva}}, LookUp(Reservas, Reserva = g))}})", 'secundario', Width='=110'),
+        ], 'Horizontal'),
+        rotulo('lblSaiCodigoRot', 'Número da reserva ou código da etiqueta'),
+        # O leitor de QR entra nesta fila, à direita do Procurar (guia D1). 2 px à volta para o contorno dos botões não cortar.
+        caixa('conSaiProcura', {'FillPortions': '=0', 'Height': '=52', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', Default='=locCodigo', FillPortions='=1', MaxLength='=20'),
+            botao('btnSaiProcurar', '="Procurar"', procurar, 'secundario', Width='=110'),
+        ], 'Horizontal'),
+        caixa('conSaiSeparadores', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        etiqueta('lblSaiVazio', '=Switch(locFiltro, "Para sair", "Não há reservas Confirmadas a começar nas próximas 24 horas.", "Fora", "Não há nada fora.", "Ainda não há reservas Concluídas.")',
+                 auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galSaiLista.AllItems)'),
+        galeria,
+    ])
+
+    ver = '!IsBlank(locSai)'
+    sai_em_uso = f"locSai.'Estado da reserva' = {R_EST}.'Em uso'"
+    pode_sair = f"{ver} && (locSai.'Estado da reserva' = {R_EST}.Confirmada || {sai_em_uso})"
+    n_sair = "CountIf(galSaiLinhas.AllItems, IsBlank('Saída em'))"
+    n_fora = "CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em'))"
+    sair_linhas = "ForAll(Filter(galSaiLinhas.AllItems, IsBlank('Saída em')), {linha: Text(ThisRecord.'Linha de reserva')})"
+    volta = ('Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom")')
+    devolver_linhas = ("ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && "
+                       "(Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' || drpSaiLVolta.Selected.Value <> \"Ainda não volta\")), "
+                       f"{{linha: Text(ThisRecord.'Linha de reserva'), estado: {volta}, devolvida: IfError(Value(txtSaiLSobra.Text), -1)}})")
+    ocupado = '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)'
+    estado_linha = ("=ThisItem.Recurso.'Código' & \"  ·  \" & If(IsBlank(ThisItem.'Saída em'), \"Por sair\", IsBlank(ThisItem.'Devolução em'), "
+                    "\"Fora desde \" & Text(ThisItem.'Saída em', \"dd/mm hh:mm\") & If(IsBlank(ThisItem.'Saída por'), \"\", \" (\" & ThisItem.'Saída por'.Nome & \")\"), "
+                    "\"Voltou \" & Text(ThisItem.'Devolução em', \"dd/mm hh:mm\") & \" · \" & Text(ThisItem.'Estado do equipamento'))")
+    linhas = ctl('galSaiLinhas', 'Gallery@2.15.0', {
+        'AccessibleLabel': '="Recursos da reserva"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
+        'Height': f'=Max(1, galSaiLinhas.AllItemsCount) * If({sai_em_uso}, 112, 60)',
+        'Items': "=With({g: locSai.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))",
+        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'=If({sai_em_uso}, 112, 60)', 'Visible': '=' + ver,
+    }, [
+        ctl('icoSaiLIcone', 'Classic/Icon@2.5.0', {'Color': f'=If({SAI_FORA}, evAgua, evVerde)', 'Height': '=20', 'Icon': "=If(IsBlank(ThisItem.'Saída em'), Icon.Clock, IsBlank(ThisItem.'Devolução em'), Icon.Reload, Icon.Check)",
+                                                  'Width': '=20', 'X': '=4', 'Y': '=10'}),
+        etiqueta('lblSaiLNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=4'),
+        etiqueta('lblSaiLEstado', estado_linha, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
+                 Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=30'),
+        ctl('drpSaiLVolta', 'Classic/DropDown@2.3.1', dict(sorted({
+            'AccessibleLabel': '="Como volta " & ThisItem.Nome', 'BorderColor': '=evBorda', 'ChevronBackground': '=evVerde', 'ChevronFill': '=Color.White', 'Color': '=evTexto',
+            'Default': '="Bom"', 'DisplayMode': ocupado, 'Height': '=44', 'HoverFill': '=evVerdeFundo', 'Items': '=[' + ', '.join(f'"{v}"' for v in SAI_VOLTA) + ']',
+            'PressedColor': '=Color.White', 'PressedFill': '=evVerde', 'SelectionColor': '=Color.White', 'SelectionFill': '=evVerde', 'Size': '=evTamCorpo', 'TabIndex': '=0',
+            'Visible': f'={sai_em_uso} && {SAI_FORA} && !({SAI_CONSUMIVEL})', 'Width': '=Min(240, Parent.TemplateWidth - 40)', 'X': '=36', 'Y': '=58'}.items()))),
+        etiqueta('lblSaiLSobraRot', '="Sobraram (de " & ThisItem.Quantidade & ")"', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=44', Size='=evTamMeta',
+                 VerticalAlign='=VerticalAlign.Middle', Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL}', Width='=130', Wrap='=false', X='=36', Y='=58'),
+        entrada('txtSaiLSobra', 'Quantos sobraram', '0', AlignInContainer=None, Default='="0"', DisplayMode=ocupado, Format='=TextFormat.Number', Height='=44', MaxLength='=6',
+                Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL}', Width='=100', X='=170', Y='=58'),
+        ctl('recSaiLLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
+    ], 'Vertical')
+    # entrada() põe AlignInContainer: dentro de uma galeria não há contentor automático
+    (corpo_txt,) = [c for c in linhas['galSaiLinhas']['Children'] if 'txtSaiLSobra' in c]
+    corpo_txt['txtSaiLSobra']['Properties'].pop('AlignInContainer')
+    pares = [
+        ('Cliente', 'Cliente', '=locSai.Cliente.Nome', ver),
+        ('Periodo', 'Período', '=' + periodo_reserva('locSai'), ver),
+        ('Estado', 'Estado', f"=Text(locSai.'Estado da reserva') & If({sai_em_uso} && locSai.Fim < Now(), \" (atrasada: o fim já passou)\", \"\")", ver),
+        ('Obs', 'Observações', "=locSai.'Observações'", f"{ver} && !IsBlank(locSai.'Observações')"),
+    ]
+    detalhe = painel_branco('conSaiDetalhe', {'altura': 1100, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+        etiqueta('lblSaiDetTitulo', "=If(IsBlank(locSai), \"Escolhe uma reserva na lista ou procura-a\", \"Reserva \" & locSai.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta('lblSaiDetSub', f"=If(IsBlank(locSai), \"Para sair: reservas Confirmadas que começam nas próximas 24 horas. Fora: reservas Em uso, as atrasadas a vermelho.\", {sai_em_uso}, \"Escolhe como volta cada recurso. Nos consumíveis indica quantos sobraram (voltam ao stock). Ainda não volta deixa-o fora.\", \"\")",
+                 auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+    ] + [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares] + [
+        etiqueta('lblSaiLinhasTitulo', '="Recursos"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver, VerticalAlign='=VerticalAlign.Middle'),
+        linhas,
+        linha_sep('conSaiSepAcoes'),
+        botao('btnSaiSair', f'=If(locAOcupado, "A gravar…", "Registar saída (" & {n_sair} & ")")', registar_saida('saida', sair_linhas, 'Já saiu tudo desta reserva.'),
+              AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={pode_sair} && {n_sair} > 0', Width='=Min(260, Parent.Width - 42)'),
+        botao('btnSaiDevolver', '=If(locAOcupado, "A gravar…", "Registar devolução")', registar_saida('devolucao', devolver_linhas, 'Escolhe pelo menos um recurso que volta agora.'),
+              'secundario', AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={ver} && {sai_em_uso} && {n_fora} > 0', Width='=Min(260, Parent.Width - 42)'),
+        etiqueta('lblSaiNota', '="A saída regista-se a partir de 24 horas antes do início e desconta os consumíveis do stock. Um recurso que volta com danos ou em falta passa a Em manutenção. A reserva fica Concluída quando tudo voltou."',
+                 auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
+    ])
+    conteudo = conteudo_lista_detalhe(p, 'scrSaidas', lista_painel, detalhe)
+    return ecra_sessao('scrSaidas', 'Saídas e devoluções', conteudo, 'locFiltro: "Para sair", locSai: Blank(), locCodigo: ""', voltar='scrPainel',
+                       guarda_extra=SO_EQUIPA, ativo='saidas')
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # YAML com o aspeto do Studio
 SIMPLES = re.compile(r'^[^\n]*$')
@@ -2344,6 +2506,7 @@ ECRAS = {
     'scrPedidos.pa.yaml': ecra_pedidos,
     'scrNovoPedido.pa.yaml': ecra_novo_pedido,
     'scrPedidosClientes.pa.yaml': ecra_pedidos_clientes,
+    'scrSaidas.pa.yaml': ecra_saidas,
 }
 
 def para_pt(formula: str) -> str:

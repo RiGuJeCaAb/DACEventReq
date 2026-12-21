@@ -433,7 +433,9 @@ def test_campos_dentro_de_contentores_podem_encolher():
             for nome, corpo in item.items():
                 if corpo['Control'].startswith(('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')) and dentro and 'LayoutMinWidth' not in corpo['Properties']:
                     erros.append(nome)
-                andar(corpo.get('Children'), dentro or corpo['Control'].startswith('GroupContainer'), erros)
+                # o modelo de uma galeria não é um contentor automático: lá dentro os campos têm X, Y e largura próprios
+                galeria = corpo['Control'].startswith('Gallery')
+                andar(corpo.get('Children'), not galeria and (dentro or corpo['Control'].startswith('GroupContainer')), erros)
         return erros
     erros = []
     for d in ficheiros().values():
@@ -1006,3 +1008,20 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     assert 'Este pedido já foi tratado por outra pessoa' in res
     assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
 
+
+
+def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
+    """D1 (RF12): o ecrã das saídas só abre à equipa, chama o EvReq_Saida_Registar nas duas ações e procura pelo número ou
+    pelo código. O leitor de QR não vem no YAML (o Ricardo insere-o à mão): o ecrã só lê locCodigo, que o OnScan grava."""
+    t = _ecra('scrSaidas')
+    assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
+    assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
+    assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
+    assert 'Barcode' not in t and 'Default: =locCodigo' in t
+    assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
+    # as opções da devolução batem com os estados que o fluxo aceita
+    assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
+    fluxo = json.dumps(_acoes('EvReq_Saida_Registar'), ensure_ascii=False)
+    assert "createArray('bom','danos','falta')" in fluxo
+    # a lista «Para sair» abre 24 horas antes, como o fluxo
+    assert "'Início' <= DateAdd(Now(), 1, TimeUnit.Days)" in t and 'addHours(' in fluxo and ",-24)" in fluxo

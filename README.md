@@ -32,7 +32,8 @@ a identidade Microsoft que abre a app pode ler.
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
-| Saídas e devoluções, alertas, estatísticas | Por fazer |
+| Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, por testar (D1-T01 a D1-T10) |
+| Alertas e reposição de inventário, estatísticas, requisição e fatura em PDF, menu de contexto | Por fazer |
 | Solução exportada e desempacotada em `src/` | No fim |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).

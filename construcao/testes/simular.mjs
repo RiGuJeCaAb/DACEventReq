@@ -484,6 +484,15 @@ assert.equal(JSON.parse(fluxoXlM.corpo.clientdata).properties.connectionReferenc
 assert.deepEqual(inseridas.map((p) => [p.corpo.AttributeLogicalName, p.corpo.Value, p.corpo.Label.LocalizedLabels[0].Label]), [['gev_estadoleitura', opcLeitura[0].Value + 5, 'Preenchido na app']]);
 estado.fase08 = false;
 
+// 09 · saídas e devoluções: só o fluxo, sem mexer no modelo
+const antes9 = pedidos.length;
+const r9 = await correr('09_saidas_devolucoes.js');
+const p9 = pedidos.slice(antes9);
+assert.ok(!p9.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p.url)), 'o 09 não mexe no modelo');
+const fluxos9 = p9.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos9.map((f) => f.corpo.name), ['EvReq_Saida_Registar']);
+assert.equal(r9.log.filter((l) => l.startsWith('ativar')).length, 1);
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -498,7 +507,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -527,7 +536,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-  const esquema = fluxos4.includes(f) || fluxos8.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
 // EvReq_Sessao_Entrar: bloqueio de 5 minutos, a app recebe a hora do fim e o tipo de falha
@@ -625,4 +634,34 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   assert.equal(todas.Email_cliente_d.inputs.host.operationId, 'SendEmailV2');
   assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length} fluxos (definições em construcao/testes/saida)\n`);
+// EvReq_Saida_Registar: só a equipa, verifica tudo antes de gravar, stock na saída, manutenção com danos, estado da reserva
+{
+  const cd = JSON.parse(fluxos9[0].corpo.clientdata);
+  const d = cd.properties.definition;
+  const todas = acoesDe(d.actions);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences), ['shared_commondataserviceforapps']);
+  assert.deepEqual(Object.keys(d.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2', 'text_3']);
+  assert.deepEqual(Object.keys(todas.Validar.cases), ['acao', 'linhas', 'repetida', 'nao_sai', 'nao_devolve', 'cedo', 'acabou']);
+  assert.ok(todas.So_equipa && todas.Sem_sessao && todas.Quem_inativo);
+  // Nada se grava no Rever_linhas: só Query, GetItem, Compose, If e variáveis
+  const rever = acoesDe(todas.Rever_linhas.actions);
+  assert.ok(Object.values(rever).every((a) => ['Query', 'Compose', 'If', 'AppendToArrayVariable'].includes(a.type) || a.inputs?.host?.operationId === 'GetItem'), 'o Rever_linhas só verifica');
+  assert.deepEqual(todas.Aplicar.runAfter, { Ha_erros: ['Succeeded'] });
+  assert.equal(todas.Rever_linhas.runtimeConfiguration.concurrency.repetitions, 1);
+  assert.equal(todas.Aplicar.runtimeConfiguration.concurrency.repetitions, 1);
+  // Saída: grava hora e quem, desconta o stock relido (nunca abaixo de 0). Devolução: repõe o que sobrou e põe em manutenção
+  const ps = JSON.stringify(todas.Gravar_saida.inputs.parameters);
+  assert.ok(ps.includes('gev_saidaem') && ps.includes('gev_SaidaPor@odata.bind'));
+  assert.match(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], /^@max\(0,sub\(int\(coalesce\(outputs\('Reler_stock_s'\)/);
+  const pd = JSON.stringify(todas.Gravar_devolucao.inputs.parameters);
+  assert.ok(pd.includes('gev_devolucaoem') && pd.includes('gev_DevolucaoPor@odata.bind') && pd.includes('gev_estadoequipamento'));
+  assert.match(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], /^@add\(int\(coalesce\(outputs\('Reler_stock_d'\)/);
+  assert.equal(todas.Por_em_manutencao.inputs.parameters['item/gev_estado'], 727270001);
+  // Estado da reserva: Em uso na primeira saída (727270002), Concluída (727270003) quando nada está fora
+  assert.match(todas.Estado_novo.inputs, /727270002/);
+  assert.match(todas.Estado_novo.inputs, /727270003/);
+  assert.deepEqual(todas.Mudar_estado.runAfter, { Estado_novo: ['Succeeded'] });
+  assert.deepEqual(d.actions.Tentar.actions.Depois_registada.runAfter, { Responder_ok: ['Succeeded'] });
+  assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length} fluxos (definições em construcao/testes/saida)\n`);
