@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Por validar", locRes: Blank(), locNovo: false, locConfirmar: ""}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Por validar", locRes: Blank(), locNovo: false, locConfirmar: "", locMenu: Blank()}); UpdateContext({locGuarda: true})
     Children:
       - conReservasEcra:
           Control: GroupContainer@1.5.0
@@ -682,7 +682,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
-                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48)
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48 - 48)
                                                 Wrap: =false
                                                 X: =16
                                                 Y: =If(Parent.TemplateWidth < 520, 12, 8)
@@ -695,7 +695,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
-                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48)
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48 - 48)
                                                 Wrap: =false
                                                 X: =16
                                                 Y: =If(Parent.TemplateWidth < 520, 42, 38)
@@ -720,8 +720,39 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Estado da reserva')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - 48 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
+                                          - btnResGMenu:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =Color.Transparent
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =Color.Transparent
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: |-
+                                                  =UpdateContext({locRes: ThisItem, locMenu: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Set(gblDoPedido, Blank()); Reset(txtResMotivo)
+                                                PaddingLeft: =0
+                                                PaddingRight: =0
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamSeccao
+                                                TabIndex: =0
+                                                Text: ="⋯"
+                                                Tooltip: ="Ações desta reserva"
+                                                Width: =44
+                                                X: =Parent.TemplateWidth - 8 - 44
+                                                Y: =If(Parent.TemplateWidth < 520, 64, (Parent.TemplateHeight - 44) / 2)
                                           - recResGLinha:
                                               Control: Rectangle@2.3.0
                                               Properties:
@@ -1109,6 +1140,72 @@ Screens:
                                                 Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
                                                 Text: =locRes.'Validada por'.Nome
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - conResDetFatura:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblResDetFaturaRot.Height, lblResDetFatura.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!locNovo && !IsBlank(locRes) && !IsBlank(locRes.'Estado da fatura')
+                                        Children:
+                                          - lblResDetFaturaRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Fatura"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblResDetFatura:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: =Text(locRes.'Estado da fatura') & If(IsBlank(locRes.'Total da fatura (€)'), "", "  ·  " & Text(locRes.'Total da fatura (€)', "#,##0.00", "pt-PT") & " € com IVA")
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - conResDetFatPrep:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblResDetFatPrepRot.Height, lblResDetFatPrep.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!locNovo && !IsBlank(locRes) && !IsBlank(locRes.'Fatura preparada por')
+                                        Children:
+                                          - lblResDetFatPrepRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Fatura preparada por"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblResDetFatPrep:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: =locRes.'Fatura preparada por'.Nome
                                                 VerticalAlign: =VerticalAlign.Top
                                     - lblResLinhasTitulo:
                                         Control: Label@2.5.1
@@ -1727,7 +1824,7 @@ Screens:
                                                       CountRows(colResLinhas) >= 20, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Uma reserva tem no máximo 20 recursos."}),
                                                       drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível' && (!IsMatch(Trim(txtResQtd.Text), "\d{1,6}") || Value(Trim(txtResQtd.Text)) < 1), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a quantidade (número inteiro, 1 ou mais)."}),
                                                       drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível' && Value(Trim(txtResQtd.Text)) > Coalesce(drpResRecurso.Selected.Stock, 0), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Só há " & Coalesce(drpResRecurso.Selected.Stock, 0) & " em stock."}),
-                                                      Collect(colResLinhas, {recurso: drpResRecurso.Selected.Recurso, nome: drpResRecurso.Selected.Nome, codigo: drpResRecurso.Selected.'Código', consumivel: drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', quantidade: If(drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', Value(Trim(txtResQtd.Text)), 1), preco: If(drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', 0, Coalesce(drpResRecurso.Selected.'Preço por hora (€)', 0))});
+                                                      Collect(colResLinhas, {recurso: drpResRecurso.Selected.Recurso, nome: drpResRecurso.Selected.Nome, codigo: drpResRecurso.Selected.'Código', consumivel: drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', quantidade: If(drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', Value(Trim(txtResQtd.Text)), 1), preco: If(drpResRecurso.Selected.Tipo = 'Tipo (Recursos)'.'Consumível', Coalesce(drpResRecurso.Selected.'Preço por unidade (€)', 0), Coalesce(drpResRecurso.Selected.'Preço por hora (€)', 0))});
                                                       Reset(drpResRecurso); Reset(txtResQtd); UpdateContext({locMsg: ""})
                                                   )
                                                 PressedColor: =evTexto
@@ -1787,7 +1884,7 @@ Screens:
                                                 FocusedBorderThickness: =0
                                                 Height: =22
                                                 Size: =evTamMeta
-                                                Text: =ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades", If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))
+                                                Text: =ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades" & If(ThisItem.preco > 0, " a " & Text(ThisItem.preco, "#,##0.00", "pt-PT") & " €", ""), If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))
                                                 Width: =Parent.TemplateWidth - 56
                                                 Wrap: =false
                                                 X: =4
@@ -1836,7 +1933,7 @@ Screens:
                                           Height: =24
                                           Size: =evTamMeta
                                           Text: |-
-                                            ="Valor estimado: " & Text(Sum(colResLinhas, preco) * Max(0, (((Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))) - (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2)))) / 60)), "#,##0.00", "pt-PT") & " € (" & With({h: Max(0, (((Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))) - (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2)))) / 60))}, If(Mod(h, 1) = 0, Text(h, "0"), Text(h, "0.0", "pt-PT"))) & " h × preço por hora das salas e equipamentos; os consumíveis não entram)"
+                                            ="Valor estimado: " & Text(Sum(Filter(colResLinhas, !consumivel), preco) * Max(0, (((Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))) - (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2)))) / 60)) + Sum(Filter(colResLinhas, consumivel), preco * quantidade), "#,##0.00", "pt-PT") & " € (" & With({h: Max(0, (((Value(Left(drpResFim.Selected.Value, 2)) * 60 + Value(Right(drpResFim.Selected.Value, 2))) - (Value(Left(drpResInicio.Selected.Value, 2)) * 60 + Value(Right(drpResInicio.Selected.Value, 2)))) / 60))}, If(Mod(h, 1) = 0, Text(h, "0"), Text(h, "0.0", "pt-PT"))) & " h × preço por hora das salas e equipamentos, mais os consumíveis por unidade; sem IVA)"
                                           VerticalAlign: =VerticalAlign.Top
                                           Visible: =locNovo
                                     - conResCampoObs:
@@ -1985,6 +2082,174 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Cancelar"
                                                 Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)
+      - recResMenuVeu:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =evVeu
+            Height: =Parent.Height
+            OnSelect: |-
+              =UpdateContext({locMenu: Blank()})
+            Visible: =!IsBlank(locMenu)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+      - conResMenu:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =evLinha
+            BorderThickness: =1
+            DropShadow: =DropShadow.Bold
+            Fill: =Color.White
+            Height: =18 + lblResMenuTitulo.Height + 8 + 24 + 8 + galResMenu.Height + 8 + 44 + 18 + 2
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =8
+            PaddingBottom: =18
+            PaddingLeft: =18
+            PaddingRight: =18
+            PaddingTop: =18
+            RadiusBottomLeft: =28
+            RadiusBottomRight: =28
+            RadiusTopLeft: =28
+            RadiusTopRight: =28
+            Visible: =!IsBlank(locMenu)
+            Width: =Min(400, Parent.Width - 32)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =Max(16, (Parent.Height - Self.Height) / 2)
+          Children:
+            - lblResMenuTitulo:
+                Control: Label@2.5.1
+                Properties:
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Color: =evTexto
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Bold
+                  Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                  Size: =evTamSeccao
+                  Text: =locMenu.'Número' & "  ·  " & locMenu.Cliente.Nome
+                  VerticalAlign: =VerticalAlign.Top
+            - lblResMenuEstado:
+                Control: Label@2.5.1
+                Properties:
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Color: =evTextoSuave
+                  FocusedBorderThickness: =2
+                  Height: =24
+                  Size: =evTamMeta
+                  Text: =Text(locRes.'Estado da reserva') & If(IsBlank(locRes.'Estado da fatura'), "", "  ·  fatura " & Lower(Text(locRes.'Estado da fatura')))
+            - galResMenu:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  AccessibleLabel: ="Ações da reserva"
+                  AlignInContainer: =AlignInContainer.Stretch
+                  FillPortions: =0
+                  FocusedBorderColor: =evVerde
+                  FocusedBorderThickness: =1
+                  Height: =Min(Max(1, galResMenu.AllItemsCount) * 48, Max(96, App.Height - 16 * 2 - 18 * 2 - lblResMenuTitulo.Height - 24 - 44 - 3 * 8 - 2))
+                  Items: |-
+                    =Filter(Table(
+                        {a: "ver", t: "Ver o detalhe", v: true},
+                        {a: "validar", t: "Validar a reserva", v: !locNovo && !IsBlank(locRes) && gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar'},
+                        {a: "rejeitar", t: "Rejeitar a reserva…", v: !locNovo && !IsBlank(locRes) && gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar'},
+                        {a: "cancelar", t: "Cancelar a reserva…", v: !locNovo && !IsBlank(locRes) && ((gblSessao.perfil = "Gestor" && (locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada)) || (gblSessao.perfil = "Funcionário" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' && Text(locRes.'Registada por'.Utilizador) = gblSessao.utilizadorid))},
+                        {a: "saida", t: "Registar a saída ou a devolução", v: locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'},
+                        {a: "requisicao", t: "Emitir a requisição em PDF", v: locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Concluída' || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Faturada},
+                        {a: "abrir_req", t: "Abrir a última requisição", v: !IsBlank(locRes.'Requisição em PDF')},
+                        {a: "fatura", t: If(gblSessao.perfil = "Gestor" && locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar', "Preparar de novo e emitir", gblSessao.perfil = "Gestor", "Preparar e emitir a fatura", locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar', "Preparar de novo a fatura", "Preparar a fatura (vai ao Gestor)"), v: locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Concluída' && (IsBlank(locRes.'Estado da fatura') || locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar')},
+                        {a: "validar_fatura", t: "Validar e emitir a fatura", v: gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Concluída' && locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar'},
+                        {a: "abrir_fat", t: If(locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar', "Abrir a fatura por validar", "Abrir a fatura em PDF"), v: !IsBlank(locRes.'Fatura em PDF')},
+                        {a: "abrir_csv", t: "Abrir o ficheiro para o ERP (CSV)", v: !IsBlank(locRes.'Fatura para o ERP (CSV)')}
+                    ), v)
+                  TabIndex: =0
+                  TemplatePadding: =0
+                  TemplateSize: =48
+                Children:
+                  - btnResMenuAcao:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Align: =Align.Left
+                        BorderColor: =Color.Transparent
+                        BorderThickness: =1
+                        Color: =If(ThisItem.a in ["rejeitar", "cancelar"], evFogo, evTexto)
+                        DisabledBorderColor: =evLinha
+                        DisabledColor: =evTextoSuave
+                        DisabledFill: =evSuperficie
+                        DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                        Fill: =Color.White
+                        FontWeight: =FontWeight.Normal
+                        Height: =44
+                        HoverColor: =If(ThisItem.a in ["rejeitar", "cancelar"], evFogoTexto, evTexto)
+                        HoverFill: =evSuperficie
+                        OnSelect: |-
+                          =Switch(
+                              ThisItem.a,
+                              "ver", UpdateContext({locMenu: Blank()}),
+                              "validar", UpdateContext({locMenu: Blank()}); If(
+                              Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                              UpdateContext({locAOcupado: true, locMsg: ""});
+                              With(
+                                  {r: IfError(EvReq_Reserva_Decidir.Run(gblSessao.token, Text(locRes.Reserva), "validar", Trim(txtResMotivo.Text), Text(locRes.'Estado da reserva')), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                  UpdateContext({locAOcupado: false, locConfirmar: ""});
+                                  IfError(Refresh(Reservas), false);
+                                  UpdateContext({locRes: With({g: locRes.Reserva}, LookUp(Reservas, Reserva = g))});
+                                  If(
+                                      r.resultado = "ok",
+                                      Reset(txtResMotivo);
+                                      UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                      UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                  )
+                              )
+                          ),
+                              "rejeitar", UpdateContext({locMenu: Blank()}); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Escreve o motivo no detalhe da reserva e carrega em Rejeitar."}),
+                              "cancelar", UpdateContext({locMenu: Blank()}); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Escreve o motivo no detalhe da reserva e carrega em Cancelar reserva."}),
+                              "saida", UpdateContext({locMenu: Blank()}); Set(gblAbrirReserva, locRes); Navigate(scrSaidas, ScreenTransition.None),
+                              "requisicao", If(Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)), With({m: locRes}, UpdateContext({locMenu: Blank(), locAOcupado: true, locMsgTipo: "ok", locMsgTempo: false, locMsg: "A criar a requisição em PDF. Demora uns segundos…"}); With({r: IfError(EvReq_Requisicao_Emitir.Run(gblSessao.token, Text(m.Reserva)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locAOcupado: false}); IfError(Refresh(Reservas), false); UpdateContext({locRes: With({g: m.Reserva}, LookUp(Reservas, Reserva = g))}); If(r.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}); Launch(r.id), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}))))),
+                              "fatura", If(Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)), With({m: locRes}, UpdateContext({locMenu: Blank(), locAOcupado: true, locMsgTipo: "ok", locMsgTempo: false, locMsg: "A preparar a fatura em PDF. Demora uns segundos…"}); With({r: IfError(EvReq_Fatura_Preparar.Run(gblSessao.token, Text(m.Reserva), "preparar"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locAOcupado: false}); IfError(Refresh(Reservas), false); UpdateContext({locRes: With({g: m.Reserva}, LookUp(Reservas, Reserva = g))}); If(r.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}); Launch(r.id), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}))))),
+                              "validar_fatura", If(Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)), With({m: locRes}, UpdateContext({locMenu: Blank(), locAOcupado: true, locMsgTipo: "ok", locMsgTempo: false, locMsg: "A emitir a fatura e o ficheiro para o ERP. Demora uns segundos…"}); With({r: IfError(EvReq_Fatura_Preparar.Run(gblSessao.token, Text(m.Reserva), "validar"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locAOcupado: false}); IfError(Refresh(Reservas), false); UpdateContext({locRes: With({g: m.Reserva}, LookUp(Reservas, Reserva = g))}); If(r.resultado = "ok", UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}); Launch(r.id), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}))))),
+                              "abrir_req", UpdateContext({locMenu: Blank()}); Launch(locRes.'Requisição em PDF'),
+                              "abrir_fat", UpdateContext({locMenu: Blank()}); Launch(locRes.'Fatura em PDF'),
+                              "abrir_csv", UpdateContext({locMenu: Blank()}); Launch(locRes.'Fatura para o ERP (CSV)' & "?download=1")
+                          )
+                        PaddingLeft: =12
+                        PressedColor: =If(ThisItem.a in ["rejeitar", "cancelar"], evFogoTexto, evTexto)
+                        PressedFill: =evSuperficie
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =evTamCorpo
+                        TabIndex: =0
+                        Text: =ThisItem.t
+                        Width: =Parent.TemplateWidth
+                        X: =0
+                        Y: =2
+            - btnResMenuFechar:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  AlignInContainer: =AlignInContainer.Stretch
+                  BorderColor: =evBorda
+                  BorderThickness: =1
+                  Color: =evTexto
+                  DisabledBorderColor: =evLinha
+                  DisabledColor: =evTextoSuave
+                  DisabledFill: =evSuperficie
+                  Fill: =Color.White
+                  FontWeight: =FontWeight.Semibold
+                  Height: =44
+                  HoverColor: =evTexto
+                  HoverFill: =evSuperficie
+                  OnSelect: |-
+                    =UpdateContext({locMenu: Blank()})
+                  PressedColor: =evTexto
+                  PressedFill: =evSuperficie
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  Size: =evTamCorpo
+                  TabIndex: =0
+                  Text: ="Fechar"
       - tmrReservasSessao:
           Control: Timer@2.1.1
           Properties:
@@ -1998,7 +2263,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), Clear(colResLinhas); If(!IsBlank(gblDoPedido), UpdateContext({locNovo: true, locRes: Blank(), locConfirmar: ""}); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo); With({x: LookUp(Recursos, Nome = gblDoPedido.recurso && 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível')}, If(!IsBlank(x), Collect(colResLinhas, {recurso: x.Recurso, nome: x.Nome, codigo: x.'Código', consumivel: x.Tipo = 'Tipo (Recursos)'.'Consumível', quantidade: 1, preco: If(x.Tipo = 'Tipo (Recursos)'.'Consumível', 0, Coalesce(x.'Preço por hora (€)', 0))})))); If(!IsBlank(gblAbrirReserva), UpdateContext({locRes: gblAbrirReserva, locNovo: false, locConfirmar: "", locFiltro: Switch(gblAbrirReserva.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', "Por validar", 'Estado da reserva (Reservas)'.Confirmada, "Confirmadas", "Todas")}); Set(gblAbrirReserva, Blank())))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), Clear(colResLinhas); If(!IsBlank(gblDoPedido), UpdateContext({locNovo: true, locRes: Blank(), locConfirmar: ""}); Reset(drpResCliente); Reset(drpResOrigem); Reset(dpkResData); Reset(drpResInicio); Reset(drpResFim); Reset(drpResRecurso); Reset(txtResQtd); Reset(txtResObs); Reset(txtResMotivo); With({x: LookUp(Recursos, Nome = gblDoPedido.recurso && 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível')}, If(!IsBlank(x), Collect(colResLinhas, {recurso: x.Recurso, nome: x.Nome, codigo: x.'Código', consumivel: x.Tipo = 'Tipo (Recursos)'.'Consumível', quantidade: 1, preco: If(x.Tipo = 'Tipo (Recursos)'.'Consumível', Coalesce(x.'Preço por unidade (€)', 0), Coalesce(x.'Preço por hora (€)', 0))})))); If(!IsBlank(gblAbrirReserva), UpdateContext({locRes: gblAbrirReserva, locNovo: false, locConfirmar: "", locFiltro: Switch(gblAbrirReserva.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', "Por validar", 'Estado da reserva (Reservas)'.Confirmada, "Confirmadas", "Todas")}); Set(gblAbrirReserva, Blank())))
             Start: =locGuarda
             Visible: =false
       - conReservasMensagem:

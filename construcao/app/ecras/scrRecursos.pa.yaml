@@ -1021,7 +1021,7 @@ Screens:
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value <> "Consumível")
+                                          Visible: =(locNovo || !IsBlank(locRec))
                                         Children:
                                           - lblRecursoPrecoRot:
                                               Control: Label@2.5.1
@@ -1032,15 +1032,15 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
                                                 Size: =evTamCorpo
-                                                Text: ="Preço por hora (€)"
+                                                Text: =If(drpRecursoTipo.Selected.Value = "Consumível", "Preço por unidade (€)", "Preço por hora (€)")
                                           - txtRecursoPreco:
                                               Control: Classic/TextInput@2.3.2
                                               Properties:
-                                                AccessibleLabel: ="Preço por hora em euros"
+                                                AccessibleLabel: ="Preço em euros"
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
-                                                Default: =Text(locRec.'Preço por hora (€)')
+                                                Default: =Text(If(drpRecursoTipo.Selected.Value = "Consumível", locRec.'Preço por unidade (€)', locRec.'Preço por hora (€)'))
                                                 DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =2
@@ -1217,7 +1217,7 @@ Screens:
                                                       Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                       Len(Trim(txtRecursoNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do recurso (pelo menos 2 carateres)."}),
                                                       drpRecursoTipo.Selected.Value = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a capacidade da sala em lugares (número inteiro)."}),
-                                                      drpRecursoTipo.Selected.Value <> "Consumível" && !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço por hora é um número com até duas casas decimais (ex.: 25,50)."}),
+                                                      !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço é um número com até duas casas decimais (ex.: 25,50)."}),
                                                       drpRecursoTipo.Selected.Value = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\d{1,6}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\d{1,6}")), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica o stock e o stock mínimo em unidades (números inteiros)."}),
                                                       UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
