@@ -566,7 +566,7 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
    - **Width**: `110` e **Height**: `44`
    - **BarcodeType**: QR code (no painel de propriedades)
    - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
-   - **Fill** `evVerde` e **Color** `Color.White`, como os outros botões principais.
+   - **BorderColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color.
    No Studio aparece o aviso de que o controlo só funciona em dispositivos móveis: é esperado.
 4. Guardar, Verificador de aplicações e publicar. O leitor só se testa no telemóvel, na app Power Apps (a versão publicada).
 
