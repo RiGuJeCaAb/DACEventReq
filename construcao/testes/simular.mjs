@@ -518,6 +518,22 @@ const fluxos11 = p11.filter((p) => p.url === 'workflows' && p.metodo === 'POST')
 assert.deepEqual(fluxos11.map((f) => f.corpo.name), ['EvReq_Estatisticas_Exportar']);
 assert.equal(r11.log.filter((l) => l.startsWith('ativar')).length, 1);
 
+// 12 · requisição e fatura: colunas novas, referência do OneDrive e dois fluxos
+const antes12 = pedidos.length;
+estado.fase11 = true;
+const r12 = await correr('12_requisicao_fatura.js');
+estado.fase11 = false;
+const p12 = pedidos.slice(antes12);
+const colunas12 = p12.filter((p) => p.metodo === 'POST' && /\/Attributes$/.test(p.url)).map((p) => p.corpo.SchemaName);
+assert.deepEqual(colunas12, ['gev_EstadoFatura', 'gev_FaturaSubtotal', 'gev_FaturaIva', 'gev_FaturaTotal', 'gev_FaturaPdf', 'gev_FaturaCsv', 'gev_RequisicaoPdf', 'gev_FaturaEmitidaEm', 'gev_PrecoUnidade', 'gev_QuantidadeDevolvida']);
+assert.deepEqual(p12.filter((p) => p.metodo === 'POST' && p.url === 'RelationshipDefinitions').map((p) => p.corpo.Lookup.SchemaName), ['gev_FaturaPreparadaPor', 'gev_FaturaEmitidaPor']);
+assert.ok(p12.some((p) => p.url === 'PublishXml'), 'o 12 publica as colunas');
+const ef12 = p12.find((p) => p.corpo?.SchemaName === 'gev_EstadoFatura').corpo.OptionSet.Options.map((o) => o.Value);
+assert.deepEqual(ef12, [727270000, 727270001]);
+const fluxos12 = p12.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos12.map((f) => f.corpo.name), ['EvReq_Requisicao_Emitir', 'EvReq_Fatura_Preparar']);
+assert.equal(r12.log.filter((l) => /^ativar .* 2\d\d$/.test(l)).length, 2);
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -532,7 +548,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...fluxos11]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...fluxos11, ...fluxos12]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -561,7 +577,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...
   if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) || fluxos11.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) || fluxos11.includes(f) || fluxos12.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
 // EvReq_Sessao_Entrar: bloqueio de 5 minutos, a app recebe a hora do fim e o tipo de falha
@@ -754,4 +770,4 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...
   assert.ok(!JSON.stringify(d).includes('contoso'), 'nenhum endereço escrito no fluxo');
   assert.deepEqual(d.actions.Tentar.actions.Depois_exportadas.runAfter, { Responder_ok: ['Succeeded'] });
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length + fluxos11.length} fluxos (definições em construcao/testes/saida)\n`);
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length + fluxos11.length + fluxos12.length} fluxos (definições em construcao/testes/saida)\n`);

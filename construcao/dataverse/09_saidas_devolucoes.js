@@ -282,6 +282,8 @@ const saidaRegistar = {
               }),
               Gravar_devolucao: atualizar(LIN, `@${SA}?['linha']`, {
                 [c('devolucaoem')]: '@{utcNow()}', [`${PFX}_DevolucaoPor@odata.bind`]: `/${UT}(@{${QUEM_ID}})`,
+                // quantos sobraram (consumíveis): a fatura cobra a quantidade menos estes. Coluna do 12_requisicao_fatura.js
+                [c('quantidadedevolvida')]: `@if(${SA}?['consumivel'],${SA}?['devolvida'],null)`,
                 [c('estadoequipamento')]: `@if(${SA}?['consumivel'],${ESTADO_EQUIP.bom},${valorDe(ESTADO_EQUIP, `${SA}?['estado']`)})`,
               }, { Danificado: ['Succeeded'] }),
               Repor: se({ and: [{ equals: [`@${SA}?['consumivel']`, true] }, { greater: [`@${SA}?['devolvida']`, 0] }] }, { Gravar_devolucao: ['Succeeded'] }, {

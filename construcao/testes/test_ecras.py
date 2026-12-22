@@ -402,7 +402,7 @@ def test_reservas_so_para_a_equipa_e_pedidos_so_do_cliente():
 
 def test_fluxos_so_usam_funcoes_que_existem():
     """O simulador não avalia expressões. Uma função que não existe (como round) só falharia ao ativar o fluxo."""
-    wdl = set('''add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
+    wdl = set('''actions add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
         convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
         float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
         join json last lastIndexOf length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
