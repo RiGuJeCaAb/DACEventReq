@@ -13,6 +13,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | Por testar (D1-T01 a D1-T10) |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | Por testar (D2-T01 a D2-T10) |
 | [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | Por testar (D3-T01 a D3-T08) |
+| [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | Por testar (D4-T01 a D4-T12) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
@@ -708,6 +709,98 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
 omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
 ou um relatório Power BI.
+
+# Entrega D4 · requisição, fatura e menu das reservas
+
+Cada reserva da lista do ecrã **Reservas** ganha um botão **⋯** à direita (RF14). Abre um cartão por cima do ecrã com as ações
+que o teu perfil pode fazer no estado dessa reserva. O que não se pode fazer não aparece:
+
+| Ação | Quem | Quando |
+|---|---|---|
+| Ver o detalhe | Funcionário e Gestor | Sempre |
+| Validar a reserva, Rejeitar a reserva… | Gestor | Por validar |
+| Cancelar a reserva… | Gestor (Por validar e Confirmada), Funcionário (Por validar que registou) | Como o botão do detalhe |
+| Registar a saída ou a devolução | Funcionário e Gestor | Confirmada ou Em uso (abre as Saídas nessa reserva) |
+| Emitir a requisição em PDF | Funcionário e Gestor | Confirmada, Em uso, Concluída ou Faturada |
+| Preparar a fatura (vai ao Gestor) | Funcionário | Concluída e ainda sem fatura, ou com a fatura por validar (refaz-se) |
+| Preparar e emitir a fatura | Gestor | Concluída e ainda sem fatura, ou com a fatura por validar («Preparar de novo e emitir») |
+| Validar e emitir a fatura | Gestor | Concluída com a fatura por validar |
+| Abrir a última requisição, Abrir a fatura, Abrir o ficheiro para o ERP | Funcionário e Gestor | Quando o ficheiro existe |
+
+Rejeitar e cancelar fecham o menu e pedem o motivo no campo do detalhe (no telemóvel, por baixo da lista), porque o motivo vai
+no e-mail ao cliente.
+
+Os PDF fazem-se sem Encodian: o fluxo escreve a requisição ou a fatura em HTML, cria o ficheiro numa pasta temporária
+`DACEventReq` do teu OneDrive, converte-o para PDF com a ação **Converter ficheiro** do conector OneDrive for Business, grava o
+PDF na biblioteca **Pedidos** do SharePoint (pastas **Requisicoes** e **Faturas**). O HTML apaga-se logo depois da conversão,
+corra ela bem ou mal. A app abre o PDF logo a seguir.
+
+A fatura (RF13) só se faz numa reserva **Concluída** (todos os recursos devolvidos). Salas e equipamentos: preço por hora ×
+horas da reserva × quantidade, sempre, mesmo sem saída registada (as salas muitas vezes não a têm). Consumíveis: preço por
+unidade × (quantidade que saiu − quantidade devolvida), e um consumível que não chegou a sair não se cobra. Soma-se o IVA à
+taxa normal de 23 % (artigo 18.º do Código do IVA). A preparada pelo Funcionário fica **Por validar**: o PDF diz «Fatura por
+validar» e o Gestor valida-a no menu. Na validação o fluxo volta a calcular e recusa se o total mudou entretanto (por exemplo,
+um preço alterado), para o Gestor nunca emitir um valor que não viu. Emitida, a reserva fica **Faturada** e grava-se também
+um CSV para o ERP (ponto e vírgula, vírgula decimal, marca UTF-8, como o das estatísticas). A referência da fatura é o número
+da reserva: o número legal da fatura atribui-o o ERP, que é o programa certificado.
+
+Colunas novas: na Reserva, Estado da fatura (Por validar, Emitida), Fatura sem IVA, IVA da fatura, Total da fatura, Fatura em
+PDF, Fatura para o ERP (CSV), Requisição em PDF, Fatura emitida em, Fatura preparada por e Fatura emitida por. No Recurso,
+Preço por unidade (€), só para os consumíveis. Na Linha de reserva, Quantidade devolvida.
+
+Custos: nenhum. O OneDrive for Business é um conector padrão, incluído na licença do Microsoft 365, como o SharePoint e o
+Dataverse que já usas.
+
+## F1. Referência de ligação do OneDrive
+
+Antes do 12: em **make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação**, escolhe o conector
+**OneDrive for Business**, em Ligação carrega em **Nova ligação**, entra com a tua conta da escola e grava (o nome da referência
+pode ser qualquer um). O 12 aproveita a ligação dessa referência e cria a sua, `DACEventReq · OneDrive for Business`. Sem
+nenhuma, o 12 para logo no início com esta mesma instrução e não mexe em nada.
+
+## F2. Scripts
+
+Na consola do endereço da organização, por esta ordem (num ambiente novo, monta primeiro tudo até à D3 e só depois
+esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
+
+1. **12** (`12_requisicao_fatura.js`): cria as colunas, as duas relações, publica, cria e liga os fluxos
+   `EvReq_Requisicao_Emitir` e `EvReq_Fatura_Preparar`. Precisa do 08 (referência do SharePoint e variável Site SharePoint).
+2. **04** outra vez: o `EvReq_Recurso_Guardar` passa a gravar o preço dos consumíveis em Preço por unidade, e o
+   `EvReq_Reserva_Criar` passa a calcular o valor estimado dos consumíveis por unidade.
+3. **09** outra vez: a devolução passa a gravar a quantidade devolvida dos consumíveis (a fatura precisa dela).
+
+## F3. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Requisicao_Emitir` e `EvReq_Fatura_Preparar`.
+2. **Dados**: atualiza as tabelas Reservas, Recursos e Linhas de reserva (os três pontos › Atualizar), para a app ver as
+   colunas novas.
+3. Cola o `App.Formulas.pt.txt` na propriedade Formulas do objeto App (há um token novo, `evVeu`, a cor do véu por trás do
+   menu).
+4. Elimina e cola de novo `scrReservas` e `scrRecursos`.
+5. Guardar, Verificador de aplicações e publicar.
+6. Em **Recursos**, abre cada consumível e preenche o **Preço por unidade (€)**. Sem preço, a linha da fatura sai a 0,00 € e
+   o fluxo avisa na mensagem.
+
+## F4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D4-T01 | Correr o 12 duas vezes | Na primeira cria 10 colunas, 2 relações e os 2 fluxos ligados. Na segunda diz que já existem e «fluxo atualizado» |
+| D4-T02 | Em Recursos, abrir um consumível e depois uma sala | O campo diz «Preço por unidade (€)» no consumível e «Preço por hora (€)» na sala |
+| D4-T03 | Como Funcionário, ⋯ numa reserva Por validar que registou | Vê «Ver o detalhe» e «Cancelar a reserva…». Não vê Validar nem Rejeitar |
+| D4-T04 | Como Gestor, ⋯ numa reserva Por validar, depois «Validar a reserva» | O menu fecha, a reserva fica Confirmada e o cliente recebe o e-mail, como no botão do detalhe |
+| D4-T05 | ⋯ numa Confirmada, «Registar a saída ou a devolução» | Abre as Saídas com essa reserva escolhida |
+| D4-T06 | ⋯ numa Confirmada, «Emitir a requisição em PDF» | «A criar a requisição…», depois a mensagem com o nome do ficheiro e o PDF abre, com o cliente, o período e os recursos. Está em Pedidos › Requisicoes. O ⋯ passa a ter «Abrir a última requisição» |
+| D4-T07 | ⋯ numa Por validar | Não há «Emitir a requisição» |
+| D4-T08 | Como Funcionário, ⋯ numa Concluída, «Preparar a fatura (vai ao Gestor)» | O PDF diz «Fatura por validar», com as linhas, o subtotal, o IVA de 23 % e o total. O detalhe mostra «Fatura: Por validar · … € com IVA» e «Fatura preparada por» |
+| D4-T09 | Como Gestor, ⋯ nessa reserva, «Validar e emitir a fatura» | A reserva fica Faturada, o PDF diz «Fatura», e há «Abrir o ficheiro para o ERP (CSV)». O CSV abre no Excel com as colunas e o total certos |
+| D4-T10 | Preparar como Funcionário, mudar o preço de um recurso da reserva, validar como Gestor | O Gestor recebe a recusa a dizer que os valores mudaram. Com «Preparar de novo e emitir», emite com o preço novo |
+| D4-T11 | Como Gestor, ⋯ noutra Concluída, «Preparar e emitir a fatura» | Emite logo: Faturada, PDF e CSV |
+| D4-T12 | Contas de um consumível: sair 10, devolver 3, preço 2,00 € | A linha da fatura diz 7 unidades e 14,00 € |
+
+Fica para o relatório: a conversão para PDF passa pelo OneDrive de quem é dono da ligação (a pasta temporária esvazia-se a cada
+PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e
+tenta até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
