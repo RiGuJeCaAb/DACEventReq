@@ -512,10 +512,11 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =44
+                                    Height: =RoundUp(2 / Max(1, Min(2, RoundDown((Self.Width - 2 + 8) / (120 + 8), 0))), 0) * 48 - 4
                                     LayoutAlignItems: =LayoutAlignItems.Center
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
+                                    LayoutWrap: =true
                                   Children:
                                     - btnDispSepSalas:
                                         Control: Classic/Button@2.2.0
@@ -538,7 +539,8 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Salas"
-                                          Width: =120
+                                          Width: |-
+                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
                                     - btnDispSepEquip:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -560,7 +562,8 @@ Screens:
                                           Size: =evTamMeta
                                           TabIndex: =0
                                           Text: ="Equipamentos"
-                                          Width: =140
+                                          Width: |-
+                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
                               - conDispRotulos:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout

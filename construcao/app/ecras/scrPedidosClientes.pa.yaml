@@ -496,7 +496,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =Max(48, lblPclTitulo.Height + 4)
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
@@ -511,10 +511,11 @@ Screens:
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
-                                                Height: =32
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Pedidos dos clientes"
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - btnPclAtualizar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -547,7 +548,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 110 + 120 + 110 + 80 + 3 * 8 + 2, 92, 44)
+                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (112 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -573,7 +574,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Por tratar"
-                                                Width: =110
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepConvertidos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -595,7 +597,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Convertidos"
-                                                Width: =120
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepRecusados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -617,7 +620,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Recusados"
-                                                Width: =110
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepTodos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -639,7 +643,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todos"
-                                                Width: =80
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                     - txtPclPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:

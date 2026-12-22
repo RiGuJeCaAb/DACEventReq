@@ -557,7 +557,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 336, 92, 44)
+                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (88 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -583,7 +583,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todos"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (88 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnCliSepInternos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -605,7 +606,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Internos"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (88 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnCliSepExternos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -627,7 +629,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Externos"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (88 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                     - txtCliPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:

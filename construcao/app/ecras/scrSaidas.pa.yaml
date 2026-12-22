@@ -496,7 +496,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =Max(48, lblSaiTitulo.Height + 4)
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
@@ -511,10 +511,11 @@ Screens:
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
-                                                Height: =32
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Saídas e devoluções"
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - btnSaiAtualizar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -548,19 +549,21 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =24
+                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamCorpo
-                                          Text: ="Número da reserva ou código da etiqueta"
+                                          Text: ="Reserva ou código da etiqueta"
+                                          VerticalAlign: =VerticalAlign.Top
                                     - conSaiProcura:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =52
+                                          Height: =If(Self.Width < 200 + 8 + 110 + 8 + 120 + 2, 48 + 8 + 44 + 4, 52)
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          LayoutWrap: =true
                                           PaddingBottom: =2
                                           PaddingRight: =2
                                           PaddingTop: =2
@@ -569,11 +572,11 @@ Screens:
                                               Control: Classic/TextInput@2.3.2
                                               Properties:
                                                 AccessibleLabel: ="Número da reserva ou código da etiqueta"
-                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AlignInContainer: =AlignInContainer.Center
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
                                                 Default: =locCodigo
-                                                FillPortions: =1
+                                                FillPortions: =0
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =2
                                                 Height: =48
@@ -587,6 +590,7 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
+                                                Width: =If(Parent.Width < 200 + 8 + 110 + 8 + 120 + 2, Parent.Width - 4, Parent.Width - 2 - 110 - 8 - 120 - 8 - 2)
                                           - btnSaiProcurar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -639,7 +643,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 110 + 80 + 120 + 2 * 8 + 2, 92, 44)
+                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (96 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -665,7 +669,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Para sair"
-                                                Width: =110
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnSaiSepFora:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -687,7 +692,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Fora"
-                                                Width: =80
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnSaiSepConcluidas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -709,7 +715,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Concluídas"
-                                                Width: =120
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                     - lblSaiVazio:
                                         Control: Label@2.5.1
                                         Properties:

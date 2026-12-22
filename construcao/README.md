@@ -563,7 +563,7 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
    Leitor de código de barras**. Confirma que ficou dentro do `conSaiProcura`, à direita do Procurar, e muda:
    - nome: `bcrSaiLer`
    - **Text**: `"Ler QR"`
-   - **Width**: `110` e **Height**: `44`
+   - **Width**: `120` (o campo do código conta com 120) e **Height**: `44`
    - **BarcodeType**: QR code (no painel de propriedades)
    - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
    - **BorderColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color.

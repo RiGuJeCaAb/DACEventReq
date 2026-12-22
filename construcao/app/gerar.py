@@ -905,7 +905,7 @@ def ecra_utilizadores():
     lista_painel = painel_branco('conUtilLista', {'altura': 600, 'LayoutGap': '=12'}, [
         etiqueta('lblUtilTitulo', '="Contas"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         # 5 separadores de 104 com 8 de intervalo: as filas contam-se pela largura (com 140 fixos sobrava uma fila vazia, visto a 15/12)
-        caixa('conUtilSeparadores', {'FillPortions': '=0', 'Height': '=RoundUp(5 / Max(1, RoundDown((Self.Width + 8) / 112, 0)), 0) * 48 - 4', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, separadores, 'Horizontal'),
+        grelha_separadores('conUtilSeparadores', separadores, 104),
         entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar nome', DelayOutput='=true'),
         etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
         galeria,
@@ -1056,6 +1056,25 @@ def separador(nome, texto, var, valor, largura, extra='', sim=None, depois=''):
         'Size': '=evTamMeta', 'TabIndex': '=0', 'Text': f'="{texto}"', 'Width': f'={largura}'})
 
 
+def grelha_separadores(nome, seps, minimo, props=None):
+    """Separadores (pílulas de filtro) todos com a mesma largura, numa grelha que quebra pela largura do contentor.
+    Com larguras próprias por texto, no iPhone ficavam pílulas de tamanhos diferentes e uma sozinha na segunda fila (visto a 22/12
+    em Saídas e devoluções). As filas equilibram-se: 4 pílulas que não cabem numa fila ficam 2 + 2 e não 3 + 1.
+    minimo: largura mínima que o texto mais comprido precisa (8 px por letra mais 24 de margem). No máximo 180 px cada."""
+    n = len(seps)
+    def filas(w):
+        maximo = f'Max(1, Min({n}, RoundDown(({w} - 2 + 8) / ({minimo} + 8), 0)))'
+        return f'RoundUp({n} / {maximo}, 0)'
+    colunas = f'RoundUp({n} / {filas("Parent.Width")}, 0)'
+    for sep in seps:
+        (corpo,) = sep.values()
+        # o limite de 180 só numa fila: com várias filas um limite deixava caber mais uma pílula na primeira e partia 3 + 1
+        corpo['Properties']['Width'] = f'=With({{c: {colunas}}}, With({{w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}}, If(c = {n}, Min(180, w), w)))'
+    o = {'FillPortions': '=0', 'Height': f'={filas("Self.Width")} * 48 - 4', 'LayoutGap': '=8', 'LayoutWrap': '=true'}
+    o.update(props or {})
+    return caixa(nome, o, seps, 'Horizontal')
+
+
 def painel_branco(nome, props, filhos):
     p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
          'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
@@ -1189,7 +1208,7 @@ def ecra_recursos():
             etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
-        caixa('conRecursoSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 452, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conRecursoSeparadores', seps, 120),
         entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar nome ou código', DelayOutput='=true'),
         etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
         galeria,
@@ -1274,7 +1293,7 @@ def ecra_clientes():
         ], 'Horizontal'),
         etiqueta('lblCliAjuda', '="Cliente é a entidade para quem se reserva (departamento ou empresa). Quem entra na app é um Utilizador: o perfil Cliente fica ligado a um destes clientes."',
                  auto=True, cor='=evTextoSuave', FillPortions='=0', Height='=40', Size='=evTamMeta'),
-        caixa('conCliSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 336, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conCliSeparadores', seps, 88),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar nome ou NIF', DelayOutput='=true'),
         etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
         galeria,
@@ -1450,8 +1469,9 @@ def ecra_disponibilidade():
                      Visible='=' + estreito, FillPortions='=0')
     filtros = cartao('conDispFiltros', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
                                         'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, lblDispAjuda.Height + 12 + {empilhados}, 28 + 12 + 48)'}, [
-        caixa('conDispSeparadores', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
-            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 'Horizontal'),
+        grelha_separadores('conDispSeparadores', [
+            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 120,
+            {'AlignInContainer': '=AlignInContainer.Stretch', 'LayoutAlignItems': '=LayoutAlignItems.Center'}),
         rotulos, ajuda, campos,
     ])
     # Resumo do período: contagens por estado (a manutenção conta antes da ocupação, como no cartão)
@@ -1557,7 +1577,8 @@ def detalhe_reserva(p, var, ver, equipa):
     ]
     if equipa:
         pares.insert(0, ('Cliente', 'Cliente', f'={var}.Cliente.Nome', ver))
-        pares.append(('Registada', 'Registada por', f"={var}.'Registada por'.Nome", ver))
+        # as reservas de exemplo (script 06) não têm quem as registou: o rótulo ficava sozinho, sem valor (iPhone, 22/12)
+        pares.append(('Registada', 'Registada por', f"={var}.'Registada por'.Nome", f"{ver} && !IsBlank({var}.'Registada por')"))
         pares.append(('Validada', 'Decidida por', f"={var}.'Validada por'.Nome", f"{ver} && !IsBlank({var}.'Validada por')"))
     filhos = [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares]
     galeria = ctl(f'gal{p}Linhas', 'Gallery@2.15.0', {
@@ -1642,7 +1663,7 @@ def ecra_reservas():
             etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
         ], 'Horizontal'),
-        caixa('conResSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 356, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conResSeparadores', seps, 96),
         entrada('txtResPesquisa', 'Pesquisar pelo início do número', 'Pesquisar número (R-0001)', DelayOutput='=true'),
         etiqueta('lblResVazio', '="Não há reservas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galResLista.AllItems)'),
         galeria,
@@ -1673,7 +1694,9 @@ def ecra_reservas():
                   Width='=If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)'),
         ], 'Horizontal'),
         botao('btnResCancelarReserva', '=If(locConfirmar = "cancelar", "Confirmar o cancelamento", "Cancelar reserva")', cancelar, 'perigo',
-              AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible='=' + cancela, Width='=Min(240, Parent.Width - 42)'),
+              AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible='=' + cancela,
+              # a mesma largura do Validar e do Rejeitar: no telemóvel a toda a largura, no ecrã largo a dos dois juntos (iPhone, 22/12)
+              Width='=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'),
         etiqueta('lblResNotaVer', f'=If({decide}, "Validar confirma a reserva e avisa o cliente por e-mail. Rejeitar e cancelar também avisam, com o motivo. Os conflitos voltam a verificar-se ao validar.", "Só o Gestor valida e rejeita. O Funcionário cancela as reservas Por validar que registou. Cancelar avisa o cliente por e-mail, com o motivo.")',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
     ]
@@ -1845,7 +1868,6 @@ def ecra_pedidos():
         'Visible': f'={vista_pedidos} && !IsEmpty(Self.AllItems)',
     }, linha_galeria('PedP', "=ThisItem.'Número'", info_p, "=Text(ThisItem.'Estado do pedido')", '=' + fundo_p, '=' + cor_p, escolhido_p), 'Vertical')
     seps = [separador(f'btnPedSep{n}', t, 'locFiltro', t, w, ', locPed: Blank(), locPedP: Blank()') for n, t, w in PED_VISTAS]
-    largura_seps = sum(w for _, _, w in PED_VISTAS) + (len(PED_VISTAS) - 1) * 8 + 2
     reler = "IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); IfError(Refresh(Reservas), false)"
     topo_estreito = 'conPedListaTopo.Width < 180 + 110 + 150 + 2 * 8 + 4'
     lista_painel = painel_branco('conPedLista', {'LayoutGap': '=12'}, [
@@ -1858,7 +1880,7 @@ def ecra_pedidos():
                   "locPed: With({g: locPed.Reserva}, LookUp(Reservas, Reserva = g))})", 'secundario', Width='=110'),
             botao('btnPedNovo', '="Enviar pedido"', '=Navigate(scrNovoPedido, ScreenTransition.None)', Width='=150'),
         ], 'Horizontal'),
-        caixa('conPedSeparadores', {'FillPortions': '=0', 'Height': f'=If(Self.Width < {largura_seps}, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conPedSeparadores', seps, 160),
         etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", '
                  f'{vista_pedidos}, "Ainda não enviaste pedidos pela app. Carrega em Enviar pedido.", "Não há reservas neste separador.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible=f'=If({vista_pedidos}, IsEmpty(galPedPedidos.AllItems), IsEmpty(galPedLista.AllItems))'),
@@ -2229,11 +2251,11 @@ def ecra_pedidos_clientes():
             [('PorTratar', 'Por tratar', 110), ('Convertidos', 'Convertidos', 120), ('Recusados', 'Recusados', 110), ('Todos', 'Todos', 80)]]
     lista_painel = painel_branco('conPclLista', {'LayoutGap': '=12'}, [
         # 2 px à volta: com a fila da altura do botão o contorno do Atualizar ficava cortado (visto a 18/12 no Enviar pedido)
-        caixa('conPclListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            etiqueta('lblPclTitulo', '="Pedidos dos clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        caixa('conPclListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblPclTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            etiqueta('lblPclTitulo', '="Pedidos dos clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnPclAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locPcl: With({{g: locPcl.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
-        caixa('conPclSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 110 + 120 + 110 + 80 + 3 * 8 + 2, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conPclSeparadores', seps, 112),
         entrada('txtPclPesquisa', 'Pesquisar pelo número ou pelo cliente', 'Número ou cliente', DelayOutput='=true'),
         etiqueta('lblPclVazio', '="Não há pedidos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPclLista.AllItems)'),
         galeria,
@@ -2333,6 +2355,10 @@ def registar_saida(acao, linhas, vazio):
     )
 
 
+# Largura a partir da qual o campo do código, o Procurar (110) e o leitor de QR (120) cabem numa só fila
+SAI_PROCURA = '200 + 8 + 110 + 8 + 120 + 2'
+
+
 def ecra_saidas():
     p = 'Sai'
     reler = "IfError(Refresh(Reservas), false); IfError(Refresh('Linhas de reserva'), false)"
@@ -2384,17 +2410,22 @@ def ecra_saidas():
         ')'
     )
     lista_painel = painel_branco('conSaiLista', {'LayoutGap': '=12'}, [
-        caixa('conSaiListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
+        caixa('conSaiListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblSaiTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnSaiAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locSai: With({{g: locSai.Reserva}}, LookUp(Reservas, Reserva = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
-        rotulo('lblSaiCodigoRot', 'Número da reserva ou código da etiqueta'),
+        # texto curto: «Número da reserva ou código da etiqueta» partia em duas linhas no iPhone e a segunda ficava cortada (22/12)
+        rotulo('lblSaiCodigoRot', 'Reserva ou código da etiqueta', Height=f'=Max(24, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top'),
         # O leitor de QR entra nesta fila, à direita do Procurar (guia D1). 2 px à volta para o contorno dos botões não cortar.
-        caixa('conSaiProcura', {'FillPortions': '=0', 'Height': '=52', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', Default='=locCodigo', FillPortions='=1', MaxLength='=20'),
+        # Fila que quebra: num telemóvel o campo fica sozinho na primeira linha, com a largura toda, e o Procurar e o leitor (120 de
+        # largura, guia D1) descem. Com FillPortions o campo ficava com 80 px entre os dois botões e a dica cortada (iPhone, 22/12).
+        caixa('conSaiProcura', {'FillPortions': '=0', 'Height': f'=If(Self.Width < {SAI_PROCURA}, 48 + 8 + 44 + 4, 52)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8',
+                                'LayoutWrap': '=true', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
+            entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', AlignInContainer='=AlignInContainer.Center', Default='=locCodigo', FillPortions='=0', MaxLength='=20',
+                    Width=f'=If(Parent.Width < {SAI_PROCURA}, Parent.Width - 4, Parent.Width - 2 - 110 - 8 - 120 - 8 - 2)'),
             botao('btnSaiProcurar', '="Procurar"', procurar, 'secundario', Width='=110'),
         ], 'Horizontal'),
-        caixa('conSaiSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 110 + 80 + 120 + 2 * 8 + 2, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conSaiSeparadores', seps, 96),
         etiqueta('lblSaiVazio', '=Switch(locFiltro, "Para sair", "Não há reservas Confirmadas a começar nas próximas 24 horas.", "Fora", "Não há nada fora.", "Ainda não há reservas Concluídas.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galSaiLista.AllItems)'),
         galeria,
@@ -2537,7 +2568,7 @@ def ecra_alertas():
             etiqueta('lblAleTitulo', '="Alertas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnAleAtualizar', '="Atualizar"', f'={ALE_CARREGAR}; UpdateContext({{locAleTipo: "", locAleRes: Blank(), locAleRec: Blank()}})', 'secundario', Width='=110'),
         ], 'Horizontal'),
-        caixa('conAleSeparadores', {'FillPortions': '=0', 'Height': '=If(Self.Width < 4 * 150 + 3 * 8, 92, 44)', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, seps, 'Horizontal'),
+        grelha_separadores('conAleSeparadores', seps, 136),
         etiqueta('lblAleVazio', '=Switch(locFiltro, "Atrasadas", "Não há devoluções em atraso.", "Stock", "Nenhum consumível está abaixo do mínimo.", '
                  '"Por validar", "Não há reservas por validar nas próximas 24 horas.", "Não há conflitos: os recursos reservados estão todos Disponíveis.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=' + vazio),

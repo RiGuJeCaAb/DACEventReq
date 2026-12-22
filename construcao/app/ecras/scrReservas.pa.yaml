@@ -544,7 +544,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 356, 92, 44)
+                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (96 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -570,7 +570,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Por validar"
-                                                Width: =120
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnResSepConfirmadas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -592,7 +593,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Confirmadas"
-                                                Width: =130
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnResSepTodas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -614,7 +616,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todas"
-                                                Width: =90
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                     - txtResPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:
@@ -1051,7 +1054,7 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =12
                                           PaddingRight: =2
-                                          Visible: =!locNovo && !IsBlank(locRes)
+                                          Visible: =!locNovo && !IsBlank(locRes) && !IsBlank(locRes.'Registada por')
                                         Children:
                                           - lblResDetRegistadaRot:
                                               Control: Label@2.5.1
@@ -1359,7 +1362,7 @@ Screens:
                                           TabIndex: =0
                                           Text: =If(locConfirmar = "cancelar", "Confirmar o cancelamento", "Cancelar reserva")
                                           Visible: =!locNovo && !IsBlank(locRes) && ((gblSessao.perfil = "Gestor" && (locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada)) || (gblSessao.perfil = "Funcionário" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' && Text(locRes.'Registada por'.Utilizador) = gblSessao.utilizadorid))
-                                          Width: =Min(240, Parent.Width - 42)
+                                          Width: =If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)
                                     - lblResNotaVer:
                                         Control: Label@2.5.1
                                         Properties:

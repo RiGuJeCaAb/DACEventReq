@@ -1066,3 +1066,31 @@ def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
     assert 'EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact))' in t
     fluxo = json.dumps(_acoes('EvReq_Estatisticas_Exportar'), ensure_ascii=False)
     assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
+
+
+def test_separadores_do_mesmo_grupo_com_a_mesma_largura():
+    """No iPhone (22/12) as pílulas de filtro tinham larguras diferentes e uma ficava sozinha na segunda fila. Agora cada grupo
+    é uma grelha: todas com a mesma largura, calculada pela largura do contentor, e a altura pelas filas."""
+    grupos = {}
+    for nome, corpo in todos():
+        if corpo and re.match(r'^con\w+Separadores$', nome) and 'Children' in corpo:
+            larguras = {list(f.values())[0]['Properties']['Width'] for f in corpo['Children']}
+            grupos[nome] = (larguras, corpo['Properties']['Height'])
+    assert len(grupos) >= 8, sorted(grupos)
+    for nome, (larguras, altura) in grupos.items():
+        assert len(larguras) == 1, (nome, larguras)
+        assert next(iter(larguras)).startswith('=With({c: RoundUp('), nome
+        assert altura.endswith('* 48 - 4'), (nome, altura)
+
+
+def test_saidas_no_telemovel_sem_textos_cortados():
+    """iPhone (22/12): o título e o rótulo do código partiam em duas linhas com altura de uma, e o campo do código ficava com
+    80 px entre o Procurar e o leitor de QR."""
+    t = {n: c for n, c in todos() if c}
+    assert t['lblSaiTitulo']['Properties']['Height'].startswith('=Max(32, 4 + 26 * RoundUp(')
+    assert t['conSaiListaTopo']['Properties']['Height'] == '=Max(48, lblSaiTitulo.Height + 4)'
+    assert t['lblSaiCodigoRot']['Properties']['Text'] == '="Reserva ou código da etiqueta"'
+    assert t['conSaiProcura']['Properties']['LayoutWrap'] == '=true'
+    assert t['txtSaiCodigo']['Properties']['FillPortions'] == '=0'
+    assert 'Parent.Width - 4' in t['txtSaiCodigo']['Properties']['Width']
+    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'

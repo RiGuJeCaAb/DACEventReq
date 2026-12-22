@@ -506,7 +506,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =RoundUp(5 / Max(1, RoundDown((Self.Width + 8) / 112, 0)), 0) * 48 - 4
+                                          Height: =RoundUp(5 / Max(1, Min(5, RoundDown((Self.Width - 2 + 8) / (104 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -532,7 +532,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Pendentes"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(5 / RoundUp(5 / Max(1, Min(5, RoundDown((Parent.Width - 2 + 8) / (104 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 5, Min(180, w), w)))
                                           - btnUtilSepAtivas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -554,7 +555,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Ativas"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(5 / RoundUp(5 / Max(1, Min(5, RoundDown((Parent.Width - 2 + 8) / (104 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 5, Min(180, w), w)))
                                           - btnUtilSepBloqueadas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -576,7 +578,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Bloqueadas"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(5 / RoundUp(5 / Max(1, Min(5, RoundDown((Parent.Width - 2 + 8) / (104 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 5, Min(180, w), w)))
                                           - btnUtilSepRecusadas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -598,7 +601,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Recusadas"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(5 / RoundUp(5 / Max(1, Min(5, RoundDown((Parent.Width - 2 + 8) / (104 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 5, Min(180, w), w)))
                                           - btnUtilSepTodas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -620,7 +624,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todas"
-                                                Width: =104
+                                                Width: |-
+                                                  =With({c: RoundUp(5 / RoundUp(5 / Max(1, Min(5, RoundDown((Parent.Width - 2 + 8) / (104 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 5, Min(180, w), w)))
                                     - txtUtilPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:

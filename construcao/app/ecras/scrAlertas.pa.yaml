@@ -547,7 +547,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 4 * 150 + 3 * 8, 92, 44)
+                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (136 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -573,7 +573,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Atrasadas (" & CountRows(Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', Fim < Now()), Fim)) & ")"
-                                                Width: =150
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (136 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnAleSepStock:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -595,7 +596,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Stock (" & CountRows(Filter(colAleStock, Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0))) & ")"
-                                                Width: =120
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (136 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnAleSepValidar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -617,7 +619,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Por validar (" & CountRows(Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar', 'Início' < DateAdd(Now(), 1, TimeUnit.Days)), 'Início')) & ")"
-                                                Width: =160
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (136 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnAleSepConflitos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -639,7 +642,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Conflitos (" & CountRows(colAleConflitos) & ")"
-                                                Width: =150
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (136 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                     - lblAleVazio:
                                         Control: Label@2.5.1
                                         Properties:
