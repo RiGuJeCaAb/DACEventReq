@@ -986,7 +986,7 @@ def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
     """Pedido de 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
     reservas, e salta do pedido convertido para a reserva e da reserva para o pedido de origem."""
     ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
-    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Reservas em curso"', '"Todas as reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
+    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Em curso"', '"Reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
                   'galPedPFicheiros:', 'EvReq_Pedido_Modelos.Run(', 'locFiltro: "Pedidos"'):
         assert texto in ped, texto
     assert "LookUp('Pedidos do cliente', Reserva.Reserva = g)" in ped

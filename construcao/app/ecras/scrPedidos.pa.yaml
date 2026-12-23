@@ -575,7 +575,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (160 + 8), 0))), 0) * 48 - 4
+                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (96 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -602,19 +602,19 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Pedidos"
                                                 Width: |-
-                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (160 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnPedSepCurso:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderColor: =If(locFiltro = "Reservas em curso", evVerde, evLinha)
+                                                BorderColor: =If(locFiltro = "Em curso", evVerde, evLinha)
                                                 BorderThickness: =1
-                                                Color: =If(locFiltro = "Reservas em curso", Color.White, evTexto)
-                                                Fill: =If(locFiltro = "Reservas em curso", evVerde, Color.White)
+                                                Color: =If(locFiltro = "Em curso", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Em curso", evVerde, Color.White)
                                                 Height: =40
-                                                HoverColor: =If(locFiltro = "Reservas em curso", Color.White, evTexto)
-                                                HoverFill: =If(locFiltro = "Reservas em curso", evVerdeEscuro, evSuperficie)
+                                                HoverColor: =If(locFiltro = "Em curso", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Em curso", evVerdeEscuro, evSuperficie)
                                                 OnSelect: |-
-                                                  =UpdateContext({locFiltro: "Reservas em curso", locPed: Blank(), locPedP: Blank()})
+                                                  =UpdateContext({locFiltro: "Em curso", locPed: Blank(), locPedP: Blank()})
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerdeEscuro
                                                 RadiusTopLeft: =10
@@ -623,21 +623,21 @@ Screens:
                                                 RadiusBottomRight: =10
                                                 Size: =evTamMeta
                                                 TabIndex: =0
-                                                Text: ="Reservas em curso"
+                                                Text: ="Em curso"
                                                 Width: |-
-                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (160 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                           - btnPedSepTodas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderColor: =If(locFiltro = "Todas as reservas", evVerde, evLinha)
+                                                BorderColor: =If(locFiltro = "Reservas", evVerde, evLinha)
                                                 BorderThickness: =1
-                                                Color: =If(locFiltro = "Todas as reservas", Color.White, evTexto)
-                                                Fill: =If(locFiltro = "Todas as reservas", evVerde, Color.White)
+                                                Color: =If(locFiltro = "Reservas", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Reservas", evVerde, Color.White)
                                                 Height: =40
-                                                HoverColor: =If(locFiltro = "Todas as reservas", Color.White, evTexto)
-                                                HoverFill: =If(locFiltro = "Todas as reservas", evVerdeEscuro, evSuperficie)
+                                                HoverColor: =If(locFiltro = "Reservas", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Reservas", evVerdeEscuro, evSuperficie)
                                                 OnSelect: |-
-                                                  =UpdateContext({locFiltro: "Todas as reservas", locPed: Blank(), locPedP: Blank()})
+                                                  =UpdateContext({locFiltro: "Reservas", locPed: Blank(), locPedP: Blank()})
                                                 PressedColor: =Color.White
                                                 PressedFill: =evVerdeEscuro
                                                 RadiusTopLeft: =10
@@ -646,9 +646,9 @@ Screens:
                                                 RadiusBottomRight: =10
                                                 Size: =evTamMeta
                                                 TabIndex: =0
-                                                Text: ="Todas as reservas"
+                                                Text: ="Reservas"
                                                 Width: |-
-                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (160 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
                                     - lblPedVazio:
                                         Control: Label@2.5.1
                                         Properties:
@@ -751,7 +751,7 @@ Screens:
                                           Items: |-
                                             =If(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid), With({g: GUID(gblSessao.clienteid)}, Switch(
                                                 locFiltro,
-                                                "Reservas em curso", Sort(Filter(Reservas, Cliente.Cliente = g, ('Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso')), 'Início'),
+                                                "Em curso", Sort(Filter(Reservas, Cliente.Cliente = g, ('Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso')), 'Início'),
                                                 Sort(Filter(Reservas, Cliente.Cliente = g), 'Início', SortOrder.Descending)
                                             )))
                                           LayoutMinHeight: =120
@@ -1316,7 +1316,7 @@ Screens:
                                           HoverColor: =evTexto
                                           HoverFill: =evSuperficie
                                           OnSelect: |-
-                                            =UpdateContext({locFiltro: "Todas as reservas", locPed: With({g: locPedP.Reserva.Reserva}, LookUp(Reservas, Reserva = g)), locPedP: Blank()})
+                                            =UpdateContext({locFiltro: "Reservas", locPed: With({g: locPedP.Reserva.Reserva}, LookUp(Reservas, Reserva = g)), locPedP: Blank()})
                                           PressedColor: =evTexto
                                           PressedFill: =evSuperficie
                                           RadiusBottomLeft: =10

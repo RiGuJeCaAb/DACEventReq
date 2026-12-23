@@ -1952,7 +1952,7 @@ def menu_reserva(gestor, decide, cancela, pv, conf):
 # scrPedidos (Cliente): os pedidos que o cliente enviou na app e as reservas do cliente, só de leitura. pedido de 21/12:
 # o estado dos pedidos estava só no Enviar pedido, pouco à mão. Agora a lista abre nos Pedidos, com pílulas para as reservas, e o
 # pedido convertido mostra a reserva (e a reserva o pedido de onde veio), com um botão para saltar de um para o outro.
-PED_VISTAS = [('Pedidos', 'Pedidos', 100), ('Curso', 'Reservas em curso', 170), ('Todas', 'Todas as reservas', 170)]
+PED_VISTAS = [('Pedidos', 'Pedidos', 100), ('Curso', 'Em curso', 100), ('Todas', 'Reservas', 100)]
 
 
 def ecra_pedidos():
@@ -1961,7 +1961,7 @@ def ecra_pedidos():
     vista_pedidos = 'locFiltro = "Pedidos"'
     meus = "Filter(Reservas, Cliente.Cliente = g"
     itens = (f'=If({cliente}, With({{g: GUID(gblSessao.clienteid)}}, Switch(\n    locFiltro,\n'
-             f"    \"Reservas em curso\", Sort({meus}, {ATIVAS_RES}), 'Início'),\n"
+             f"    \"Em curso\", Sort({meus}, {ATIVAS_RES}), 'Início'),\n"
              f"    Sort({meus}), 'Início', SortOrder.Descending)\n)))")
     galeria = ctl('galPedLista', 'Gallery@2.15.0', {
         'AccessibleLabel': '="As minhas reservas"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': itens, 'LayoutMinHeight': '=120',
@@ -1994,7 +1994,7 @@ def ecra_pedidos():
                   "locPed: With({g: locPed.Reserva}, LookUp(Reservas, Reserva = g))})", 'secundario', Width='=110'),
             botao('btnPedNovo', '="Enviar pedido"', '=Navigate(scrNovoPedido, ScreenTransition.None)', Width='=150'),
         ], 'Horizontal'),
-        grelha_separadores('conPedSeparadores', seps, 160),
+        grelha_separadores('conPedSeparadores', seps, 96),
         etiqueta('lblPedVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", '
                  f'{vista_pedidos}, "Ainda não enviaste pedidos pela app. Carrega em Enviar pedido.", "Não há reservas neste separador.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible=f'=If({vista_pedidos}, IsEmpty(galPedPedidos.AllItems), IsEmpty(galPedLista.AllItems))'),
@@ -2024,7 +2024,7 @@ def ecra_pedidos():
                  '"Aqui vês as reservas do teu cliente e os recursos reservados.")',
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + [par_reserva('PedP', n, r, v, vis) for n, r, v, vis in pares_p] + [
-        botao('btnPedVerReserva', '="Ver a reserva"', f'=UpdateContext({{locFiltro: "Todas as reservas", locPed: {reserva_do_pedido}, locPedP: Blank()}})', 'secundario',
+        botao('btnPedVerReserva', '="Ver a reserva"', f'=UpdateContext({{locFiltro: "Reservas", locPed: {reserva_do_pedido}, locPedP: Blank()}})', 'secundario',
               AlignInContainer='=AlignInContainer.Start', Visible=f'={ver_p} && !IsBlank(locPedP.Reserva)', Width='=Min(200, Parent.Width - 42)'),
         etiqueta('lblPedPFicheirosTitulo', '="Ficheiros"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver_p, VerticalAlign='=VerticalAlign.Middle'),
         ficheiros_pedido('PedP', 'locPedP', ver_p),

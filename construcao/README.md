@@ -492,7 +492,7 @@ O 02 não precisa de correr outra vez: a leitura das duas tabelas dos pedidos j�
 
 **Os meus pedidos mostra os pedidos e as reservas.** Até aqui o Cliente só via o estado dos pedidos no Enviar pedido. Agora o
 ecrã Os meus pedidos abre na pílula **Pedidos** (os pedidos enviados na app, os mais recentes primeiro, com o estado na pílula,
-o que se leu da ficha e os ficheiros com o olho) e tem as pílulas **Reservas em curso** e **Todas as reservas**. Um pedido
+o que se leu da ficha e os ficheiros com o olho) e tem as pílulas **Em curso** e **Reservas**. Um pedido
 convertido mostra a reserva e o botão **Ver a reserva**; uma reserva que veio de um pedido mostra o **Pedido de origem** e o
 botão **Ver o pedido**. O Enviar pedido continua igual (é lá que se juntam anexos a um pedido Recebido).
 
@@ -509,8 +509,8 @@ Passos:
 | Teste | Passos | Esperado |
 |---|---|---|
 | C2-T12 | Entrar como Cliente e abrir Os meus pedidos | Abre na pílula Pedidos com os pedidos do cliente, cada um com o estado. Ao escolher um, vê o que se leu, os ficheiros (o olho abre-os) e, se estiver Convertido, a reserva |
-| C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Todas as reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
-| C2-T14 | Pílulas Reservas em curso e Todas as reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
+| C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
+| C2-T14 | Pílulas Em curso e Reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
 | C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
