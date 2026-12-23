@@ -617,11 +617,10 @@ Screens:
                                                               If(
                                                                   IsBlank(rc), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não há nenhum recurso com o código " & c & "."}),
                                                                   With(
-                                                                      {g: rc.Recurso, agora: Now(), limite: DateAdd(Now(), 1, TimeUnit.Days)},
-                                                                      With({l: First(Sort(Filter('Linhas de reserva', Recurso.Recurso = g, 'Devolução em' = Blank(),
-                                                                          Reserva.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || (Reserva.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && 'Início' <= limite && Fim > agora)), 'Início'))},
-                                                                          With({a: LookUp(Reservas, Reserva = l.Reserva.Reserva)},
-                                                                              If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."}), UpdateContext({locSai: a, locMsg: ""})))
+                                                                      {g: rc.Recurso},
+                                                                      With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),
+                                                                          'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || ('Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now())), 'Início'))},
+                                                                          If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."}), UpdateContext({locSai: a, locMsg: ""}))
                                                                       )
                                                                   )
                                                               )
@@ -1265,7 +1264,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", "Acertar estado da reserva")
-                                          Visible: =!IsBlank(locSai) && (!IsBlank(LookUp(Recursos, 'Reserva pendente' = Text(locSai.Reserva), Recurso)) || (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em')) > 0) || (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) = 0 && (CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) = 0 || locSai.Fim < Now())))
+                                          Visible: =!IsBlank(locSai) && ((locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em')) > 0) || (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) = 0 && (CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) = 0 || locSai.Fim < Now())))
                                           Width: =Min(260, Parent.Width - 42)
                                     - lblSaiNota:
                                         Control: Label@2.5.1

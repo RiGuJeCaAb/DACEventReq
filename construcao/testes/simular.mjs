@@ -170,7 +170,7 @@ const tabelas = p1.filter((p) => p.metodo === 'POST' && p.url === 'EntityDefinit
 assert.deepEqual(tabelas, ['gev_Utilizador', 'gev_Sessao', 'gev_Atividade', 'gev_Cliente', 'gev_Recurso', 'gev_Reserva', 'gev_LinhaReserva']);
 const colunas = p1.filter((p) => p.metodo === 'POST' && /\/Attributes$/.test(p.url));
 const protegidas = colunas.filter((p) => p.corpo.IsSecured).map((p) => p.corpo.SchemaName).sort();
-assert.deepEqual(protegidas, ['gev_CodigoRecuperacao', 'gev_MovimentoPendente', 'gev_ResumoPassword', 'gev_SalPassword', 'gev_Testemunho']);
+assert.deepEqual(protegidas, ['gev_CodigoRecuperacao', 'gev_ResumoPassword', 'gev_SalPassword', 'gev_Testemunho']);
 assert.equal(p1.filter((p) => p.url === 'RelationshipDefinitions').length, 10);
 assert.equal(p1.filter((p) => /\/Keys$/.test(p.url)).length, 3);
 for (const p of p1.filter((x) => x.metodo === 'POST' && x.url !== 'publishers' && x.url !== 'solutions' && x.url !== 'PublishXml')) assert.equal(p.cabecalhos['MSCRM.SolutionUniqueName'], 'DACEventReq', p.url);
@@ -705,25 +705,14 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...
   // o stock relido tem de chegar para a quantidade, senão a linha não sai; depois desconta-se a quantidade da linha
   assert.deepEqual(todas.Ha_stock.expression.greaterOrEquals[1], "@items('Aplicar')?['quantidade']");
   assert.ok(todas.Juntar_sem_stock);
-  assert.equal(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], "@sub(int(coalesce(outputs('Reler_stock')?['body/gev_stock'],0)),items('Aplicar')?['quantidade'])");
-  // O mesmo pedido grava o stock e os dados de retoma. Acertar salta Aplicar e retoma sem tocar no stock.
-  for (const a of [todas.Gravar_stock_s, todas.Gravar_stock_d]) {
-    assert.match(a.inputs.parameters['item/gev_movimentopendente'], /reservaid.*linha.*utcNow.*utilizadorid.*devolvida/);
-    assert.ok(a.inputs.parameters['item/gev_reservapendente']);
-  }
-  assert.match(todas.Ler_pendentes.inputs.parameters.$filter, /startswith.*gev_movimentopendente.*gev_reservaid/);
-  assert.deepEqual(todas.Ler_pendentes.runAfter, { Aplicar: ['Succeeded'] });
-  assert.deepEqual(todas.Concluir_movimentos.runAfter, { Ler_pendentes: ['Succeeded'] });
-  assert.deepEqual(todas.Limpar_movimento.runAfter, { Saida_pendente: ['Succeeded'] });
-  assert.deepEqual(todas.Reler_linhas.runAfter, { Concluir_movimentos: ['Succeeded'] });
-  assert.equal(todas.Gravar_devolucao_c.inputs.parameters['item/gev_quantidadedevolvida'], "@int(outputs('Movimento')[5])");
-  assert.ok(!JSON.stringify(todas.Concluir_movimentos).includes('item/gev_stock'));
+  assert.equal(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], "@sub(int(coalesce(outputs('Reler_stock_s')?['body/gev_stock'],0)),items('Aplicar')?['quantidade'])");
+  assert.deepEqual(todas.Gravar_stock_s.runAfter, { Gravar_saida_c: ['Succeeded'] });
   const pd = JSON.stringify(todas.Gravar_devolucao.inputs.parameters);
   assert.ok(pd.includes('gev_devolucaoem') && pd.includes('gev_DevolucaoPor@odata.bind') && pd.includes('gev_estadoequipamento'));
-  assert.equal(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], "@add(int(coalesce(outputs('Reler_stock')?['body/gev_stock'],0)),items('Aplicar')?['devolvida'])");
-  // devolução com danos: primeiro Em manutenção, depois a linha
+  assert.equal(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], "@add(int(coalesce(outputs('Reler_stock_d')?['body/gev_stock'],0)),items('Aplicar')?['devolvida'])");
+  // devolução: primeiro Em manutenção, depois a linha, por fim o stock
   assert.deepEqual(todas.Gravar_devolucao.runAfter, { Danificado: ['Succeeded'] });
-  assert.match(todas.Livre.expression.equals[0], /gev_movimentopendente/);
+  assert.deepEqual(todas.Repor.runAfter, { Gravar_devolucao: ['Succeeded'] });
   assert.equal(todas.Por_em_manutencao.inputs.parameters['item/gev_estado'], 727270001);
   // Estado da reserva: Em uso na primeira saída (727270002), Concluída (727270003) quando nada está fora
   // calculado das linhas: Concluída se já saiu algo, nada está fora e nada falta sair (ou o fim passou); Em uso se já saiu algo

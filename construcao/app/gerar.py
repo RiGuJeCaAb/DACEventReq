@@ -2513,12 +2513,11 @@ def ecra_saidas():
         '            If(\n'
         '                IsBlank(rc), ' + (ERRO % '"Não há nenhum recurso com o código " & c & "."') + ',\n'
         '                With(\n'
-        '                    {g: rc.Recurso, agora: Now(), limite: DateAdd(Now(), 1, TimeUnit.Days)},\n'
-        # Filtrar pelo estado da reserva antes de obter a primeira linha. O 04 copia o intervalo para a linha.
-        "                    With({l: First(Sort(Filter('Linhas de reserva', Recurso.Recurso = g, 'Devolução em' = Blank(),\n"
-        f"                        Reserva.'Estado da reserva' = {R_EST}.'Em uso' || (Reserva.'Estado da reserva' = {R_EST}.Confirmada && 'Início' <= limite && Fim > agora)), 'Início'))}},\n"
-        "                        With({a: LookUp(Reservas, Reserva = l.Reserva.Reserva)},\n"
-        '                            If(IsBlank(a), ' + (ERRO % '"O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."') + ', UpdateContext({locSai: a, locMsg: ""})))\n'
+        '                    {g: rc.Recurso},\n'
+        # as linhas do recurso que ainda não voltaram e, delas, a reserva fora ou por sair que começa primeiro
+        "                    With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),\n"
+        f"                        'Estado da reserva' = {R_EST}.'Em uso' || ('Estado da reserva' = {R_EST}.Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now())), 'Início'))}},\n"
+        '                        If(IsBlank(a), ' + (ERRO % '"O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."') + ', UpdateContext({locSai: a, locMsg: ""}))\n'
         '                    )\n'
         '                )\n'
         '            )\n'
@@ -2607,10 +2606,11 @@ def ecra_saidas():
               AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={pode_sair} && {n_sair} > 0', Width='=Min(260, Parent.Width - 42)'),
         botao('btnSaiDevolver', '=If(locAOcupado, "A gravar…", "Registar devolução")', registar_saida('devolucao', devolver_linhas, 'Escolhe pelo menos um recurso que volta agora.'),
               'secundario', AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Visible=f'={ver} && {sai_em_uso} && {n_fora} > 0', Width='=Min(260, Parent.Width - 42)'),
-        # Também se pode retomar uma alteração de stock cuja linha ainda não ficou gravada.
+        # Só aparece se uma gravação a meio deixou o estado da reserva por acertar (linhas fora com a reserva Confirmada, ou tudo
+        # devolvido com a reserva Em uso): o fluxo recalcula o estado a partir das linhas
         botao('btnSaiAcertar', '=If(locAOcupado, "A gravar…", "Acertar estado da reserva")', registar_saida('acertar', None, ''),
               'secundario', AlignInContainer='=AlignInContainer.Start', DisplayMode=ocupado, Width='=Min(260, Parent.Width - 42)',
-              Visible=f"={ver} && (!IsBlank(LookUp(Recursos, 'Reserva pendente' = Text(locSai.Reserva), Recurso)) || (locSai.'Estado da reserva' = {R_EST}.Confirmada && {n_sairam} > 0) || ({sai_em_uso} && {n_fora} = 0 && ({n_sair} = 0 || locSai.Fim < Now())))"),
+              Visible=f"={ver} && ((locSai.'Estado da reserva' = {R_EST}.Confirmada && {n_sairam} > 0) || ({sai_em_uso} && {n_fora} = 0 && ({n_sair} = 0 || locSai.Fim < Now())))"),
         etiqueta('lblSaiNota', '="A saída regista-se a partir de 24 horas antes do início e desconta os consumíveis do stock. Um recurso que volta com danos ou em falta passa a Em manutenção. A reserva fica Concluída quando tudo voltou."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + ver),
     ])

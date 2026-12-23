@@ -553,15 +553,8 @@ Custos: nenhum. O fluxo usa só o conector Dataverse, como os outros.
 
 ## S1. Script `09_saidas_devolucoes.js`
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:644abc7418478407b9cf6fe93ce89b04db0332bec7eb1e6534e5ae0e6736db4c -->
-
-Se já tinhas o modelo, volta a correr o 01 para acrescentar **Reserva pendente** e **Movimento pendente** ao Recurso.
-Atualiza a origem Recursos no Studio. Corre o 09 na consola do endereço da organização para criar ou atualizar e ligar
-o fluxo `EvReq_Saida_Registar`. Não precisas de repetir o 02.
-
-<!-- /coderabbit-ai-generated:v1 -->
+Corre o 09 na consola do endereço da organização, como os outros. Cria o fluxo `EvReq_Saida_Registar` e liga-o. Não cria
+tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode ler e escrever as linhas de reserva).
 
 ## S2. App no Studio
 
@@ -603,20 +596,13 @@ em Recursos.
 | D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
 | D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma reserva feita na app. Só surge numa reserva de exemplo do script 06 criada Em uso sem a saída da sala e dos consumíveis (é dos dados, não é erro), ou quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:99c95bcb334dbaee6d1c4e2db56c056ff9b21fb35236d0268aade29c9b4b99eb -->
-
-Se uma gravação falhar, atualiza a reserva, usa **Acertar estado da reserva** se aparecer e repete só o que faltar.
-O fluxo grava o movimento pendente com o stock, conclui a linha com a hora, o funcionário e as sobras originais e só
-depois limpa o movimento. Acertar termina os movimentos pendentes sem alterar outra vez o stock e recalcula o estado
-da reserva. Não uses **Repor stock** para repetir o movimento.
-
-Fica para o relatório: a leitura e a escrita do stock continuam separadas. Duas pessoas podem ler o mesmo valor ou
-validar a mesma linha ao mesmo tempo. O fluxo relê a reserva e o stock antes de gravar. Um consumível cujo stock já
-não chega fica por sair. A saída é de todos os recursos por sair de uma vez; a devolução pode ser parcial.
-
-<!-- /coderabbit-ai-generated:v1 -->
+Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
+transações), por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor, e duas pessoas a registar a
+mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a reserva e o stock mesmo antes de
+gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock: …»), e uma reserva que o Gestor
+cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já ficou Em manutenção (vem antes da
+linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com **Repor stock** nos Alertas. A saída é
+de todos os recursos por sair de uma vez; a devolução pode ser parcial.
 
 # Entrega D2 · alertas e reposição de stock
 
