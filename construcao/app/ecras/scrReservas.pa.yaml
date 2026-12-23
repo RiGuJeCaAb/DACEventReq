@@ -2085,6 +2085,8 @@ Screens:
       - recResMenuVeu:
           Control: Rectangle@2.3.0
           Properties:
+            AccessibleLabel: ="Fechar o menu"
+            TabIndex: =0
             Fill: =evVeu
             Height: =Parent.Height
             OnSelect: |-

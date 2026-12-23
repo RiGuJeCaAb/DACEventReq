@@ -1944,7 +1944,9 @@ def menu_reserva(gestor, decide, cancela, pv, conf):
         botao('btnResMenuFechar', '="Fechar"', '=' + fechar, 'secundario', AlignInContainer='=AlignInContainer.Stretch'),
     ])
     # tocar fora do cartão fecha o menu (o «Fechar» faz o mesmo para quem usa o teclado ou um leitor de ecrã)
-    veu = ctl('recResMenuVeu', 'Rectangle@2.3.0', {'Fill': '=evVeu', 'Height': '=Parent.Height', 'OnSelect': '=' + fechar,
+    # O véu fecha o menu ao toque, por isso é um botão para o Verificador: precisa de etiqueta e de TabIndex 0 (Microsoft Learn,
+    # «Shape and Icon controls», acessibilidade). Visto no Verificador a 23/12.
+    veu = ctl('recResMenuVeu', 'Rectangle@2.3.0', {'AccessibleLabel': '="Fechar o menu"', 'TabIndex': '=0', 'Fill': '=evVeu', 'Height': '=Parent.Height', 'OnSelect': '=' + fechar,
                                                    'Visible': '=' + aberto, 'Width': '=Parent.Width', 'X': '=0', 'Y': '=0'})
     return [veu, cartao_menu]
 

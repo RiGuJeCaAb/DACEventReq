@@ -824,7 +824,7 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
     """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
     Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
     aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
-               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0'}
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0'}
     def andar(n, nome):
         if isinstance(n, dict):
             if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
