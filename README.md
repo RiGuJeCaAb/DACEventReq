@@ -32,10 +32,10 @@ a identidade Microsoft que abre a app pode ler.
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
-| Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, por testar (D1-T01 a D1-T10) |
-| Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito, por testar (D2-T01 a D2-T10) |
-| Entrega D3: estatísticas por período (tipo de pedido, origem, estado, cliente, pedidos e tipo de ficheiro) com exportação CSV para o Excel | Feito, por testar (D3-T01 a D3-T08) |
-| Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito, por testar (D4-T01 a D4-T12) |
+| Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, D1-T01 a T06 validados a 22/12, restantes por testar |
+| Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito, D2-T01 validado a 22/12, D2-T02 a T10 por testar |
+| Entrega D3: estatísticas por período (tipo de pedido, origem, estado, cliente, pedidos e tipo de ficheiro) com exportação CSV para o Excel | Feito, D3-T01 validado a 22/12, D3-T02 a T08 por testar |
+| Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito e instalado a 23/12, por testar (D4-T01 a D4-T12) |
 | Solução exportada e desempacotada em `src/` | No fim |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).

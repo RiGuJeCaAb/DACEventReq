@@ -754,9 +754,12 @@ Dataverse que já usas.
 ## F1. Referência de ligação do OneDrive
 
 Antes do 12: em **make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação**, escolhe o conector
-**OneDrive for Business**, em Ligação carrega em **Nova ligação**, entra com a tua conta da escola e grava (o nome da referência
-pode ser qualquer um). O 12 aproveita a ligação dessa referência e cria a sua, `DACEventReq · OneDrive for Business`. Sem
-nenhuma, o 12 para logo no início com esta mesma instrução e não mexe em nada.
+**OneDrive for Business**, em Ligação carrega em **Nova ligação**, entra com a tua conta da escola e grava. Dá-lhe o nome a
+mostrar `DACEventReq · OneDrive for Business` (o nome lógico fica o que o Power Apps propuser, por exemplo
+`gev_DACEventReqOneDriveBusiness`). O 12 usa a referência da solução cujo nome a mostrar começa por «DACEventReq», com o nome
+lógico exato que ela tiver. Se não houver nenhuma assim, aproveita a ligação de outra referência ao OneDrive que ainda exista
+e cria a sua. Ligações apagadas saltam-se. Sem nenhuma ligação válida, o 12 para logo no início com esta mesma instrução e
+não mexe em nada.
 
 ## F2. Scripts
 
