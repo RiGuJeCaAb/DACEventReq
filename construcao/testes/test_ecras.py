@@ -1094,3 +1094,9 @@ def test_saidas_no_telemovel_sem_textos_cortados():
     assert t['txtSaiCodigo']['Properties']['FillPortions'] == '=0'
     assert 'Parent.Width - 4' in t['txtSaiCodigo']['Properties']['Width']
     assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'
+
+
+def test_dados_de_teste_13_correm_a_seco():
+    """O 13_dados_testes.js contra um Dataverse em memória: 17 reservas com linhas, sem sobreposições, faturas com IVA, idempotente."""
+    r = subprocess.run(['node', os.path.join(RAIZ, 'testes', 'dados13.mjs')], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

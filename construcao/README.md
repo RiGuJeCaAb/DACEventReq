@@ -15,6 +15,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | Por testar (D3-T01 a D3-T08) |
 | [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | Por testar (D4-T01 a D4-T12) |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
+| [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Por correr, no dia dos testes |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
 muda as fórmulas partilhadas, cola só `app/ecras/App.Formulas.pt.txt` na barra de fórmulas da propriedade Formulas: o
@@ -592,7 +593,7 @@ em Recursos.
 | D1-T10 | Uma reserva Em uso cujo fim já passou | Na pílula Fora aparece «Atrasada» a vermelho, e o detalhe diz «(atrasada: o fim já passou)» |
 | D1-T11 | Abrir uma reserva, depois Procurar `R-9999` | «Não há nenhuma reserva R-9999.» e o detalhe volta a «Escolhe uma reserva na lista ou procura-a» (a anterior não fica escolhida) |
 | D1-T12 | Numa devolução com um consumível fora, pôr o consumível em **Ainda não volta** e devolver só o resto | O consumível continua Fora e o stock não muda |
-| D1-T13 | Com uma reserva aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «A reserva R-… mudou de estado entretanto (está Cancelada). Carrega em Atualizar.» Nada sai |
+| D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
 | D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma: só surge quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
 Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
@@ -840,3 +841,44 @@ com o mesmo recurso.
 Correr outra vez não duplica nada, mesmo noutro dia: cada reserva leva nas observações a marca «Exemplo E-01» a «Exemplo
 E-48». Para recomeçar, apaga as reservas com essa marca. O script não cria contas, por isso «Registada por» e «Validada
 por» ficam vazios.
+
+
+# Dados para os testes D1 a D4 (`13_dados_testes.js`)
+
+O 13 cria as reservas, os recursos e os pedidos de que os testes D1-T07 a D4-T12 precisam, com todos os campos preenchidos.
+Corre-o na consola do endereço da organização **no dia em que fazes os testes**, depois do 05, do 06 e do 12: as datas contam a
+partir da hora a que o corres, e as reservas de «agora» e das «próximas 24 horas» deixam de servir no dia seguinte. É
+idempotente (marca «Teste T-nn» nas observações das reservas e «Teste P-nn» nas observações dos pedidos). Para repetir noutro
+dia, apaga na app as reservas «Teste T-» e os pedidos «Teste P-» e corre outra vez. Num ciclo novo o 13 volta a pôr o Projetor
+portátil Em manutenção e os Sacos de oferta com 6 unidades, e avisa no registo dos equipamentos que ficaram Em manutenção. Não cria contas: usa o primeiro
+Funcionário ativo em Registada por, Saída por, Devolução por e Fatura preparada por, o primeiro Gestor ativo em Validada por e
+Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
+
+**Recursos novos:** Sala Arrábida (22 €/h), Coluna de som portátil (12 €/h), Projetor portátil (18 €/h, **Em manutenção**),
+Pacotes de café (2,00 €/un., stock 200, mínimo 20) e Sacos de oferta (1,50 €/un., stock 6, **abaixo do mínimo** de 25). Os
+consumíveis do 05 sem preço por unidade ficam com um preço (os que já preencheste não mudam).
+
+| Marca | Estado e quando | Para os testes |
+|---|---|---|
+| T-01 | Confirmada, a começar na próxima hora cheia (4 h), sala + equipamento + 12 pacotes de café | D1-T04 (saída), D1-T07, D1-T08 |
+| T-02 | Em uso desde há uma hora, sala + equipamento + 30 garrafas de água, tudo fora | D1-T09 (QR do equipamento), D1-T12 |
+| T-03 | Em uso, no dia útil anterior das 14:00 às 18:00, dois equipamentos fora | D1-T10 e D2-T09 (atrasada) |
+| T-04 | Confirmada, a começar daqui a 3 horas (2 h), sala | D1-T13 (cancelar num separador, sair no outro) |
+| T-05 | Confirmada, no dia útil seguinte à tarde, Área do cliente, ligada ao pedido Teste P-04 | D4-T05, D4-T06 |
+| T-06 | Por validar, a começar nas próximas 24 horas | D2-T08, D4-T07 |
+| T-07 | Por validar, daqui a 3 dias úteis | D4-T04 (o Gestor valida pelo ⋯) |
+| T-08 | Por validar, daqui a 4 dias úteis, registada pelo Funcionário | D4-T03 |
+| T-09 | Confirmada, daqui a 2 dias úteis, com o Projetor portátil (em manutenção) | D2-T07 (conflito) |
+| T-10 | Concluída há 2 dias úteis, sala + equipamento + 30 garrafas (6 devolvidas) | D4-T08, D4-T09 |
+| T-11 | Concluída há 3 dias úteis, sala + equipamento | D4-T10 (mudar o preço entre preparar e validar) |
+| T-12 | Concluída há 4 dias úteis, equipamento + 80 crachás (15 devolvidos) | D4-T11 |
+| T-13 | Concluída no dia útil anterior, sala + 10 pacotes de café (3 devolvidos) | D4-T12: a linha do café dá 7 un. e 14,00 € |
+| T-14, T-15 | Faturadas a 8 e 10 dias úteis, com a fatura emitida (sem IVA, IVA e total) | D3-T03, D3-T04 |
+| T-16, T-17 | Rejeitada e Cancelada, com motivo | D3-T03, D3-T04 |
+
+**Pedidos (Preenchido na app, sem ficheiros):** Teste P-01 Recebido, P-02 Em análise, P-03 Recusado (com motivo) e P-04
+Convertido em reserva (T-05). O D3-T05 conta os ficheiros reais que enviaste a 18/12 (P-1004 a P-1007).
+
+O registo diz, para cada reserva, o número, o horário, o cliente, os códigos das etiquetas e o valor. Guarda-o: o D1-T09
+precisa do código do equipamento da T-02 para o QR. O 13 corre a seco com `node construcao/testes/dados13.mjs` (há teste).
+
