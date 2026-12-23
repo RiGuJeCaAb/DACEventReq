@@ -105,15 +105,26 @@ if (refOd) {
   REFS.od.nome = refOd.connectionreferencelogicalname || REFS.od.nome;
   log.push('referência existe ' + REFS.od.nome);
 } else {
-  // Reaproveita a ligação ao OneDrive for Business de outra referência que já tenha ligação
-  const doOd = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid,connectorid&$filter=contains(connectorid,'onedriveforbusiness')`)).value;
-  const outra = doOd.find((r) => r.connectionid);
-  if (!outra) {
-    throw new Error('Não encontrei nenhuma ligação ao OneDrive for Business. Em make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação, '
+  // Reaproveita a ligação ao OneDrive for Business de outra referência. Pode haver referências antigas (da prova de conceito)
+  // com uma ligação que já foi apagada: o Dataverse recusa-as com ConnectionNotFound (visto a 23/12). Tenta-se da mais recente
+  // para a mais antiga, até uma ligação que exista.
+  const doOd = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid,connectorid,modifiedon&$filter=contains(connectorid,'onedriveforbusiness')&$orderby=modifiedon desc`)).value
+    .filter((r) => r.connectionid);
+  let usada = null;
+  for (const outra of doOd) {
+    try {
+      await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.od.nome, connectionreferencedisplayname: 'DACEventReq · OneDrive for Business', connectorid: '/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness', connectionid: outra.connectionid });
+      usada = outra; break;
+    } catch (e) {
+      if (!/ConnectionNotFound|Could not find connection/i.test(e.message)) throw e;
+      log.push(`  ligação apagada na referência ${outra.connectionreferencelogicalname}: tento a seguinte`);
+    }
+  }
+  if (!usada) {
+    throw new Error('Não encontrei nenhuma ligação ao OneDrive for Business que exista. Em make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação, '
       + 'escolhe o conector OneDrive for Business, cria a ligação com a tua conta da escola (Nova ligação) e grava. Depois corre este script outra vez.');
   }
-  await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.od.nome, connectionreferencedisplayname: 'DACEventReq · OneDrive for Business', connectorid: '/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness', connectionid: outra.connectionid });
-  log.push(`referência criada ${REFS.od.nome} (a mesma ligação de ${outra.connectionreferencelogicalname})`);
+  log.push(`referência criada ${REFS.od.nome} (a mesma ligação de ${usada.connectionreferencelogicalname})`);
 }
 const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { connectionReferenceLogicalName: REFS[k].nome }, api: { name: REFS[k].api } } });
 
