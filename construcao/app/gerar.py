@@ -2523,7 +2523,9 @@ def ecra_saidas():
         '            )\n'
         '        )\n'
         '    )\n'
-        ')'
+        ');\n'
+        # a pílula acompanha a reserva encontrada: no telemóvel a lista fica por cima do detalhe e parecia que nada abria (23/12)
+        f"If(!IsBlank(locSai), UpdateContext({{locFiltro: Switch(locSai.'Estado da reserva', {R_EST}.'Em uso', \"Fora\", {R_EST}.'Concluída', \"Concluídas\", {R_EST}.Confirmada, \"Para sair\", locFiltro)}}))"
     )
     lista_painel = painel_branco('conSaiLista', {'LayoutGap': '=12'}, [
         caixa('conSaiListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblSaiTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
@@ -2578,7 +2580,7 @@ def ecra_saidas():
             'Default': f'=If({SAI_CONSUMIVEL}, "Volta agora", "Bom")', 'DisplayMode': ocupado, 'Height': '=44', 'HoverFill': '=evVerdeFundo',
             'Items': f'=If({SAI_CONSUMIVEL}, [' + ', '.join(f'"{v}"' for v in SAI_VOLTA_CONS) + '], [' + ', '.join(f'"{v}"' for v in SAI_VOLTA) + '])',
             'PressedColor': '=Color.White', 'PressedFill': '=evVerde', 'SelectionColor': '=Color.White', 'SelectionFill': '=evVerde', 'Size': '=evTamCorpo', 'TabIndex': '=0',
-            'Visible': f'={sai_em_uso} && {SAI_FORA}', 'Width': f'=If({SAI_CONSUMIVEL}, 160, Min(240, Parent.TemplateWidth - 40))', 'X': '=36', 'Y': '=58'}.items()))),
+            'Visible': f'={sai_em_uso} && {SAI_FORA}', 'Width': f'=If({SAI_CONSUMIVEL}, If(Self.Selected.Value = "Ainda não volta", 200, 160), Min(240, Parent.TemplateWidth - 40))', 'X': '=36', 'Y': '=58'}.items()))),
         entrada('txtSaiLSobra', 'Quantos sobraram', '0', AlignInContainer=None, Default='="0"', DisplayMode=ocupado, Format='=TextFormat.Number', Height='=44', MaxLength='=6',
                 Visible=f'={sai_em_uso} && {SAI_FORA} && {SAI_CONSUMIVEL} && drpSaiLVolta.Selected.Value <> "Ainda não volta"', Width='=72', X='=204', Y='=58'),
         etiqueta('lblSaiLSobraRot', '="de " & ThisItem.Quantidade & " sobraram"', esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=44', Size='=evTamMeta',

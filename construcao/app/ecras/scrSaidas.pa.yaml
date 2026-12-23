@@ -626,7 +626,8 @@ Screens:
                                                               )
                                                           )
                                                       )
-                                                  )
+                                                  );
+                                                  If(!IsBlank(locSai), UpdateContext({locFiltro: Switch(locSai.'Estado da reserva', 'Estado da reserva (Reservas)'.'Em uso', "Fora", 'Estado da reserva (Reservas)'.'Concluída', "Concluídas", 'Estado da reserva (Reservas)'.Confirmada, "Para sair", locFiltro)}))
                                                 PressedColor: =evTexto
                                                 PressedFill: =evSuperficie
                                                 RadiusBottomLeft: =10
@@ -1075,7 +1076,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')
-                                                Width: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível', 160, Min(240, Parent.TemplateWidth - 40))
+                                                Width: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível', If(Self.Selected.Value = "Ainda não volta", 200, 160), Min(240, Parent.TemplateWidth - 40))
                                                 X: =36
                                                 Y: =58
                                           - txtSaiLSobra:

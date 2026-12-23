@@ -589,7 +589,7 @@ em Recursos.
 | D1-T06 | Pôr o stock de um consumível abaixo da quantidade de uma reserva e Registar saída dessa reserva | «Não foi possível registar a saída: … só há n em stock.» Nenhum recurso da reserva sai |
 | D1-T07 | Na reserva do D1-T04, devolver o equipamento **Com danos**, o consumível em **Volta agora** com 2 sobras, e deixar o outro recurso em **Ainda não volta** | Mensagem com «Passaram a Em manutenção: …». O equipamento fica Em manutenção em Recursos, o stock do consumível sobe 2, e o recurso que ficou mostra-se ainda Fora |
 | D1-T08 | Devolver o que ficou, **Bom** | «A reserva ficou Concluída.» Sai de Fora e aparece em Concluídas. Todos os recursos mostram «Voltou» |
-| D1-T09 | No telemóvel, na app Power Apps publicada, Ler QR com a etiqueta de um recurso de uma reserva Fora | Abre essa reserva sem escrever nada |
+| D1-T09 | No telemóvel, na app Power Apps publicada, Ler QR com a etiqueta de um recurso de uma reserva Fora | Abre essa reserva sem escrever nada e a lista passa para a pílula dela (Fora). Se o recurso estiver em mais do que uma, abre a que começa primeiro |
 | D1-T10 | Uma reserva Em uso cujo fim já passou | Na pílula Fora aparece «Atrasada» a vermelho, e o detalhe diz «(atrasada: o fim já passou)» |
 | D1-T11 | Abrir uma reserva, depois Procurar `R-9999` | «Não há nenhuma reserva R-9999.» e o detalhe volta a «Escolhe uma reserva na lista ou procura-a» (a anterior não fica escolhida) |
 | D1-T12 | Numa devolução com um consumível fora, pôr o consumível em **Ainda não volta** e devolver só o resto | O consumível continua Fora e o stock não muda |
@@ -798,7 +798,7 @@ esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
 | D4-T07 | ⋯ numa Por validar | Não há «Emitir a requisição» |
 | D4-T08 | Como Funcionário, ⋯ numa Concluída, «Preparar a fatura (vai ao Gestor)» | O PDF diz «Fatura por validar», com as linhas, o subtotal, o IVA de 23 % e o total. O detalhe mostra «Fatura: Por validar · … € com IVA» e «Fatura preparada por» |
 | D4-T09 | Como Gestor, ⋯ nessa reserva, «Validar e emitir a fatura» | A reserva fica Faturada, o PDF diz «Fatura», e há «Abrir o ficheiro para o ERP (CSV)». O CSV abre no Excel com as colunas e o total certos |
-| D4-T10 | Preparar como Funcionário, mudar o preço de um recurso da reserva, validar como Gestor | O Gestor recebe a recusa a dizer que os valores mudaram. Com «Preparar de novo e emitir», emite com o preço novo |
+| D4-T10 | Preparar como Funcionário. Como Gestor, mudar em Recursos o preço de um recurso da reserva (o Funcionário só consulta) e validar a fatura | O Gestor recebe a recusa a dizer que os valores mudaram. Com «Preparar de novo e emitir», emite com o preço novo |
 | D4-T11 | Como Gestor, ⋯ noutra Concluída, «Preparar e emitir a fatura» | Emite logo: Faturada, PDF e CSV |
 | D4-T12 | Contas de um consumível: sair 10, devolver 3, preço 2,00 € | A linha da fatura diz 7 unidades e 14,00 € |
 
