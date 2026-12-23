@@ -158,6 +158,8 @@ const TABELAS = [
       escolha('Estado', 'Estado do recurso', ['Disponível', 'Em manutenção', 'Inativo'], 0, { obrig: true, desc: 'Nome próprio para não se confundir com a coluna Estado do sistema (statecode)' }),
       decimal('PrecoHora', 'Preço por hora (€)'),
       inteiro('Stock', 'Stock', 0, 1000000, { desc: 'Só nos consumíveis' }),
+      texto('ReservaPendente', 'Reserva pendente', 36, { desc: 'Identificador da reserva a acertar no ecrã Saídas' }),
+      texto('MovimentoPendente', 'Movimento pendente', 250, { secured: true, desc: 'Movimento de stock a concluir pelo fluxo 09' }),
       inteiro('StockMinimo', 'Stock mínimo', 0, 1000000, { desc: 'Abaixo deste valor o fluxo de reposição avisa o Gestor (RF21)' }),
     ],
     chaves: [['ChaveCodigo', 'Código único', ['Codigo']]],

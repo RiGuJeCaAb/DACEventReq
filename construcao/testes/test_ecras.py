@@ -1019,6 +1019,9 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
     assert 'Barcode' not in t and 'Default: =locCodigo' in t
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
+    assert "First(Sort(Filter('Linhas de reserva', Recurso.Recurso = g, 'Devolução em' = Blank()," in t
+    assert "Reserva.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'" in t
+    assert "LookUp(Recursos, 'Reserva pendente' = Text(locSai.Reserva)" in t
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
     fluxo = json.dumps(_acoes('EvReq_Saida_Registar'), ensure_ascii=False)
@@ -1026,7 +1029,8 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     # a lista «Para sair» abre 24 horas antes, como o fluxo
     assert "'Início' <= DateAdd(Now(), 1, TimeUnit.Days)" in t and 'addHours(' in fluxo and ",-24)" in fluxo
     # o QR também só encontra reservas Confirmadas dentro das 24 horas, e uma procura que falha limpa a reserva escolhida
-    assert "Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now()" in t
+    assert "agora: Now(), limite: DateAdd(Now(), 1, TimeUnit.Days)" in t
+    assert "Confirmada && 'Início' <= limite && Fim > agora)), 'Início'))" in t
     assert '=UpdateContext({locSai: Blank()});' in t
     # os consumíveis também podem ficar fora, e só os que voltam agora seguem para o fluxo
     assert '["Volta agora", "Ainda não volta"]' in t and "drpSaiLVolta.Selected.Value <> \"Ainda não volta\"), {linha:" in t
