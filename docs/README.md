@@ -19,7 +19,8 @@ planeado e o construído.
 
 - Nome da app: DACEventReq. Empresa: GesEventos S.A.
 - Tema verde (madeira #2F6B4F / #1F4A36, terra #E9C27A, fundo #F6F4EF, água #24507A, fogo #9A3624 só para alertas).
-- Perfil Cliente regista pedidos e vê o estado, não escreve dados: a app lê-os da ficha de pedido.
+- Perfil Cliente regista pedidos e vê o estado. A app lê os dados da ficha de pedido (desde 18/12 o Cliente também os pode
+  preencher num formulário da app).
 - Limite de 20 MB por ficheiro. Tipos aceites: PDF, imagens (JPG, PNG, GIF, TIFF, WEBP, HEIC, JXL), Office (DOC, DOCX,
   XLSX, RTF…), OpenDocument (ODT, ODS, ODP), TXT, CSV, MSG, EML.
 - Ficheiros numa biblioteca SharePoint e metadados no Dataverse.
@@ -40,12 +41,23 @@ planeado e o construído.
   Confirmada, porque a validação volta a procurar conflitos contra as outras reservas ativas: o Gestor tem de rejeitar ou
   cancelar uma delas. Este limite também entra no relatório.
   Consumíveis ficam fora dos conflitos, com quantidade até ao stock.
-- Valor estimado = horas × preço/hora das salas e equipamentos.
+- Valor estimado = horas × preço/hora das salas e equipamentos (desde 22/12 soma também os consumíveis, ao preço por unidade).
 - Rejeitar e cancelar uma reserva pedem motivo, que vai no e-mail ao cliente e fica guardado na reserva.
 - Códigos automáticos dos recursos: SL-, EQ- ou CN- seguido de 4 dígitos.
 - A Disponibilidade mostra só os recursos livres no período.
 - Interface responsiva: barra lateral a partir de 900 px, listas e detalhes que empilham no telemóvel, letra que acompanha a
   largura, raios concêntricos e contornos com transparência.
-- Um pedido carregado pelo Cliente passa a reserva: decisão em aberto (proposta: a equipa confirma a leitura e cria a reserva
-  pelo fluxo já testado).
+- Um pedido carregado pelo Cliente passa a reserva quando a equipa confirma a leitura e cria a reserva pelo fluxo já testado
+  (decidido a 18/12).
 - O NIF dos clientes não vai para o registo de atividade (RGPD).
+
+**Construção (18/12 a 23/12/2026)**
+
+- Sessão de 2 horas (eram 8) e bloqueio de 5 minutos após 5 falhas (eram 15).
+- O stock dos consumíveis desconta-se na saída, e não ao criar a reserva. As sobras voltam ao stock na devolução.
+- Os alertas calculam-se na hora, sem tabela própria. O Gestor recebe um resumo por e-mail às 8h e um aviso quando um
+  consumível fica abaixo do mínimo.
+- PDF da requisição e da fatura sem Encodian: HTML no OneDrive, convertido para PDF e guardado no SharePoint.
+- Fatura com IVA de 23 %: salas e equipamentos à hora, consumíveis por unidade gasta. A fatura preparada pelo Funcionário só
+  fica emitida depois de o Gestor a validar. É um documento de apoio: a fatura legal sai do ERP.
+- Rótulos da app curtos e diretos.

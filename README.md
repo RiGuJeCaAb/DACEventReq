@@ -21,7 +21,7 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
 
-## Estado (21/12/2026)
+## Estado (23/12/2026)
 
 | Parte | Estado |
 |---|---|
@@ -30,6 +30,7 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega B: reservas, validação e rejeição com e-mail ao cliente, cancelamento com motivo e e-mail, os meus pedidos | Feito e testado (B-T01 a B-T10) |
 | Interface responsiva (computador, tablet, telemóvel de pé e deitado) | Feito, validado no Studio e num telemóvel |
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
+| Dados para os testes D1 a D4 (reservas, recursos e pedidos com datas a contar do dia dos testes) | Feito (script 13), por correr no ambiente |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
 | Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito, D1-T01 a T06 validados a 22/12, restantes por testar |
@@ -69,6 +70,7 @@ Precisas de Node.js e de Python 3 com o pytest e o PyYAML (`python3 -m pip insta
 
 ```bash
 node construcao/testes/simular.mjs        # corre os scripts contra uma Web API simulada
+node construcao/testes/dados13.mjs        # corre os dados de teste (13) contra um Dataverse em memória
 python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
 ```
 
