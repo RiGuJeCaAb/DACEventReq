@@ -108,10 +108,18 @@ if (refOd) {
   // Reaproveita a ligação ao OneDrive for Business de outra referência. Pode haver referências antigas (da prova de conceito)
   // com uma ligação que já foi apagada: o Dataverse recusa-as com ConnectionNotFound (visto a 23/12). Tenta-se da mais recente
   // para a mais antiga, até uma ligação que exista.
-  const doOd = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionid,connectorid,modifiedon&$filter=contains(connectorid,'onedriveforbusiness')&$orderby=modifiedon desc`)).value
+  const doOd = (await get(`connectionreferences?$select=connectionreferencelogicalname,connectionreferencedisplayname,connectionid,connectorid,modifiedon&$filter=contains(connectorid,'onedriveforbusiness')&$orderby=modifiedon desc`)).value
     .filter((r) => r.connectionid);
+  // Uma referência criada à mão na solução (nome a mostrar «DACEventReq…», nome lógico livre) usa-se tal como está, com o
+  // nome exato que tem (o Power Automate liga às maiúsculas). Visto a 23/12: gev_DACEventRe… com outro final.
+  const daSolucao = doOd.find((r) => /^DACEventReq/i.test(r.connectionreferencedisplayname || ''));
   let usada = null;
-  for (const outra of doOd) {
+  if (daSolucao) {
+    REFS.od.nome = daSolucao.connectionreferencelogicalname;
+    usada = daSolucao;
+    log.push('referência existe ' + REFS.od.nome);
+  }
+  if (!usada) for (const outra of doOd) {
     try {
       await chamar('POST', 'connectionreferences', { connectionreferencelogicalname: REFS.od.nome, connectionreferencedisplayname: 'DACEventReq · OneDrive for Business', connectorid: '/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness', connectionid: outra.connectionid });
       usada = outra; break;
@@ -124,7 +132,7 @@ if (refOd) {
     throw new Error('Não encontrei nenhuma ligação ao OneDrive for Business que exista. Em make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação, '
       + 'escolhe o conector OneDrive for Business, cria a ligação com a tua conta da escola (Nova ligação) e grava. Depois corre este script outra vez.');
   }
-  log.push(`referência criada ${REFS.od.nome} (a mesma ligação de ${usada.connectionreferencelogicalname})`);
+  if (usada !== daSolucao) log.push(`referência criada ${REFS.od.nome} (a mesma ligação de ${usada.connectionreferencelogicalname})`);
 }
 const ref = (k) => ({ [REFS[k].api]: { runtimeSource: 'embedded', connection: { connectionReferenceLogicalName: REFS[k].nome }, api: { name: REFS[k].api } } });
 
