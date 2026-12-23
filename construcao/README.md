@@ -601,7 +601,7 @@ em Recursos.
 | D1-T11 | Abrir uma reserva, depois Procurar `R-9999` | «Não há nenhuma reserva R-9999.» e o detalhe volta a «Escolhe uma reserva na lista ou procura-a» (a anterior não fica escolhida) |
 | D1-T12 | Numa devolução com um consumível fora, pôr o consumível em **Ainda não volta** e devolver só o resto | O consumível continua Fora e o stock não muda |
 | D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
-| D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma: só surge quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
+| D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma reserva feita na app. Só surge numa reserva de exemplo do script 06 criada Em uso sem a saída da sala e dos consumíveis (é dos dados, não é erro), ou quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
 <!-- coderabbit-ai-generated:v1 -->
 

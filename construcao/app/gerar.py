@@ -1278,7 +1278,7 @@ def ecra_recursos():
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrRecursos', lista_painel, detalhe)
     # gblAbrirRecurso: o Gestor abriu este recurso a partir dos Alertas (stock baixo ou conflito, D2)
-    abrir = f'If(!IsBlank(gblAbrirRecurso), UpdateContext({{locRec: gblAbrirRecurso, locNovo: false, locFiltro: "Todos"}}); {limpar}; Set(gblAbrirRecurso, Blank()))'
+    abrir = f'If(!IsBlank(gblAbrirRecurso), UpdateContext({{locRec: gblAbrirRecurso, locNovo: false, locFiltro: "Todos"}}); Reset(txtRecursoPesquisa); {limpar}; Set(gblAbrirRecurso, Blank()))'
     return ecra_sessao('scrRecursos', 'Recursos', conteudo, 'locFiltro: "Todos", locRec: Blank(), locNovo: false', voltar='scrPainel',
                        guarda_extra=SO_EQUIPA, ativo='recursos', depois=abrir)
 
@@ -1853,7 +1853,7 @@ def ecra_reservas():
     # gblAbrirReserva: o Gestor abriu esta reserva a partir dos Alertas (por validar ou com conflito, D2)
     do_pedido += ('; If(!IsBlank(gblAbrirReserva), UpdateContext({locRes: gblAbrirReserva, locNovo: false, locConfirmar: "", locFiltro: '
                   f"Switch(gblAbrirReserva.'Estado da reserva', {R_EST}.'Por validar', \"Por validar\", {R_EST}.Confirmada, \"Confirmadas\", \"Todas\")}}); "
-                  'Set(gblAbrirReserva, Blank()))')
+                  'Reset(txtResPesquisa); Set(gblAbrirReserva, Blank()))')
     return ecra_sessao('scrReservas', 'Reservas', conteudo, 'locFiltro: "Por validar", locRes: Blank(), locNovo: false, locConfirmar: "", locMenu: Blank()', voltar='scrPainel',
                        guarda_extra=SO_EQUIPA, ativo='reservas', depois=do_pedido, sobre=menu_reserva(gestor, decide, cancela, pv, conf))
 
@@ -2727,7 +2727,7 @@ def ecra_alertas():
                  FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblAleDetSub', '=Switch(locAleTipo, '
                  '"atraso", "O fim já passou e ainda há recursos fora. Regista a devolução em Saídas e devoluções ou contacta o cliente.", '
-                 '"stock", "O stock está abaixo do mínimo. Regista aqui as unidades que chegaram: somam-se ao stock e ficam no registo de atividade.", '
+                 '"stock", If(Coalesce(locAleRec.Stock, 0) < Coalesce(locAleRec.\'Stock mínimo\', 0), "O stock está abaixo do mínimo.", "O stock já não está abaixo do mínimo.") & " Regista aqui as unidades que chegaram: somam-se ao stock e ficam no registo de atividade.", '
                  '"validar", "Começa nas próximas 24 horas (ou já começou) e ainda não foi validada.", '
                  '"conflito", "Um recurso desta reserva está em manutenção ou inativo. Põe o recurso Disponível, ou rejeita ou cancela a reserva.", '
                  '"Os mesmos alertas seguem por e-mail para os Gestores todos os dias às 8:00. O aviso de stock baixo chega logo que o stock desce.")',
@@ -2842,7 +2842,7 @@ def ecra_estatisticas():
         ])
 
     resumo = ('=CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " '
-              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"'
+              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Coalesce(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), 0), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"'
               # O ForAll traz no máximo o limite de linhas de dados da app (500 de origem): avisa em vez de mostrar contas cortadas
               '& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, "  ·  Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")')
     largura_botoes = '150 + 12 + 230 + 12 + 200 + 4'
