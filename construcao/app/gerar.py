@@ -766,7 +766,7 @@ def ecra_painel():
         ('Ativas', f'If({gestor}, "Contas ativas", "Áreas do teu perfil")', f'If({gestor}, Text(locAtivas), Text(galPainelMosaicos.AllItemsCount))',
          f'If({gestor}, "Com acesso à app", "Na lista em baixo")', 'evTexto'),
         ('Bloqueadas', f'If({gestor}, "Contas bloqueadas", "Já disponíveis")', f'If({gestor}, Text(locBloqueadas), Text(CountRows(Filter(galPainelMosaicos.AllItems, pronto))))',
-         f'If({gestor}, "Sem acesso à app", "Outras em breve")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
+         f'If({gestor}, "Sem acesso à app", "Prontas a usar")', f'If({gestor} && locBloqueadas > 0, evFogoTexto, evTexto)'),
         ('Sessao', '"Sessão válida até"', 'Text(gblSessao.expira, "hh:mm")', '"Depois, entra de novo"', 'evTexto'),
     ]
     # Altura do cartão: 22 + 46 + 20 das etiquetas, 2 × 2 de espaço, 2 × 18 de margem e 2 × 1 de contorno (com 124 a legenda ficava cortada)
@@ -846,7 +846,7 @@ def ecra_painel():
                                 'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, cartoes, 'Horizontal'),
         caixa('conPainelAreasTitulo', {'FillPortions': '=0', 'Height': '=28 + lblPainelAreasSub.Height', 'LayoutGap': '=0'}, [
             etiqueta('lblPainelAreas', '="Áreas da app"', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao'),
-            etiqueta('lblPainelAreasSub', '="As marcadas «Em breve» chegam nas próximas versões."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
+            etiqueta('lblPainelAreasSub', '="Escolhe uma área para a abrir."', auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
         ]),
         galeria,
     ])

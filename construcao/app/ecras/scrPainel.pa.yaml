@@ -747,7 +747,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Outras em breve")
+                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Prontas a usar")
                                           Wrap: =false
                               - conPainelKpiSessao:
                                   Control: GroupContainer@1.5.0
@@ -833,7 +833,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
-                                    Text: ="As marcadas «Em breve» chegam nas próximas versões."
+                                    Text: ="Escolhe uma área para a abrir."
                                     VerticalAlign: =VerticalAlign.Top
                         - galPainelMosaicos:
                             Control: Gallery@2.15.0
