@@ -511,9 +511,11 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =40
+                                          Height: =44
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          PaddingLeft: =2
+                                          PaddingTop: =2
                                         Children:
                                           - btnNovModoFicha:
                                               Control: Classic/Button@2.2.0

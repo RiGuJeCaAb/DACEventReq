@@ -552,6 +552,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
+                                          PaddingLeft: =1
+                                          PaddingTop: =2
                                         Children:
                                           - btnRecursoSepTodos:
                                               Control: Classic/Button@2.2.0
@@ -1192,10 +1194,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
+                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4
                                           LayoutAlignItems: =LayoutAlignItems.Start
                                           LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          PaddingTop: =2
                                           Visible: =gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec))
                                         Children:
                                           - btnRecursoGuardar:
@@ -1244,7 +1249,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)
+                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)
                                           - btnRecursoCancelar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -1273,7 +1278,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Cancelar"
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)
+                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)
                                     - lblRecursoNota:
                                         Control: Label@2.5.1
                                         Properties:

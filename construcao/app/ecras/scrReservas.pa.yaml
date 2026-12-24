@@ -551,6 +551,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
+                                          PaddingLeft: =1
+                                          PaddingTop: =2
                                         Children:
                                           - btnResSepPorValidar:
                                               Control: Classic/Button@2.2.0
@@ -1323,10 +1325,12 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44)
+                                          Height: =If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44) + 4
                                           LayoutDirection: =If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
-                                          PaddingRight: =2
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          PaddingTop: =2
                                           Visible: =!locNovo && !IsBlank(locRes) && gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar'
                                         Children:
                                           - btnResValidar:
@@ -1772,11 +1776,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =44 + 2
+                                          Height: =44 + 4
                                           LayoutAlignItems: =LayoutAlignItems.Start
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
+                                          PaddingLeft: =2
                                           PaddingRight: =2
+                                          PaddingTop: =2
                                           Visible: =locNovo
                                         Children:
                                           - txtResQtd:
@@ -1990,11 +1996,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2
+                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4
                                           LayoutAlignItems: =LayoutAlignItems.Start
                                           LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
-                                          PaddingRight: =2
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          PaddingTop: =2
                                           Visible: =locNovo
                                         Children:
                                           - btnResRegistar:

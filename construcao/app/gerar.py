@@ -827,7 +827,7 @@ def ecra_painel():
                                         'Width': f'=If({ola_e}, Parent.Width - 2, Parent.Width - 2 - 12 - {acoes_l})'}, [
                 etiqueta('lblPainelData', '=Text(Today(), "dddd, d", "pt-PT") & " de " & Text(Today(), "mmmm", "pt-PT")', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
                 # a saudação quebra linha com nomes longos: altura pelas linhas (15 px por letra em negrito a 22–26, 34 por linha)
-                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))',
+                etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0)',
                          Size='=evTamTitulo', VerticalAlign='=VerticalAlign.Top'),
                 # Altura pelas linhas e não AutoHeight: o Studio media uma linha (34) com o texto em duas e o bloco cortava «novas»
                 # (visto a 15/12). 9 px por carácter a 14 pt, 22 px por linha e 10 de margem interna.
@@ -950,7 +950,7 @@ def ecra_utilizadores():
               **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
         rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)', auto=True),
         entrada('txtUtilMotivo', 'Motivo da decisão', 'Explica a decisão em poucas palavras', Mode='=TextMode.MultiLine', Height='=72', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
-        caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true'}, [
+        caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true', 'PaddingLeft': '=2', 'PaddingTop': '=2'}, [
             botao('btnUtilAprovar', '="Aprovar"', decidir('aprovar', perfil_sel, cliente_sel), DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
             botao('btnUtilRecusar', '="Recusar"', decidir('recusar', motivo_obrigatorio=True), 'perigo', DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
             botao('btnUtilPerfil', '="Mudar perfil"', decidir('perfil', perfil_sel, cliente_sel), 'secundario', DisplayMode=ocupado, Visible=f'={ativa} && !({proprio})', Width='=140'),
@@ -1081,7 +1081,8 @@ def grelha_separadores(nome, seps, minimo, props=None):
         (corpo,) = sep.values()
         # o limite de 180 só numa fila: com várias filas um limite deixava caber mais uma pílula na primeira e partia 3 + 1
         corpo['Properties']['Width'] = f'=With({{c: {colunas}}}, With({{w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}}, If(c = {n}, Min(180, w), w)))'
-    o = {'FillPortions': '=0', 'Height': f'={filas("Self.Width")} * 48 - 4', 'LayoutGap': '=8', 'LayoutWrap': '=true'}
+    o = {'FillPortions': '=0', 'Height': f'={filas("Self.Width")} * 48 - 4', 'LayoutGap': '=8', 'LayoutWrap': '=true',
+         'PaddingLeft': '=1', 'PaddingTop': '=2'}  # folga: o contorno do botão desenha-se por fora e o contentor cortava-o (24/12)
     o.update(props or {})
     return caixa(nome, o, seps, 'Horizontal')
 
@@ -1276,12 +1277,12 @@ def ecra_recursos():
         campo(p, 'StockMin', 'Stock mínimo', entrada('txtRecursoStockMin', 'Stock mínimo em unidades', 'Avisa abaixo disto', Default="=Text(locRec.'Stock mínimo')", DisplayMode=modo), f'{tipo} = "Consumível"', base='locNovo || !IsBlank(locRec)'),
         campo(p, 'Estado', 'Estado', lista('drpRecursoEstado', 'Estado do recurso', '=["Disponível", "Em manutenção", "Inativo"]',
                                            "=If(IsBlank(locRec), \"Disponível\", Text(locRec.'Estado do recurso'))", DisplayMode=modo), base='locNovo || !IsBlank(locRec)'),
-        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
+        caixa('conRecursoAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2',
                                  'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnRecursoGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))', guardar,
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)'),
             botao('btnRecursoCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)'),
         ], 'Horizontal'),
         etiqueta('lblRecursoNota', '="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."', auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
@@ -1346,12 +1347,12 @@ def ecra_clientes():
         campo(p, 'Telefone', 'Telefone', entrada('txtCliTelefone', 'Telefone do cliente', 'Opcional', Default='=locCli.Telefone', DisplayMode=modo, MaxLength='=30'), base='locNovo || !IsBlank(locCli)'),
         campo(p, 'Morada', 'Morada de faturação', entrada('txtCliMorada', 'Morada de faturação', 'Opcional', Default="=locCli.'Morada de faturação'", DisplayMode=modo,
                                                          MaxLength='=500', Mode='=TextMode.MultiLine', Height='=120'), base='locNovo || !IsBlank(locCli)'),
-        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
+        caixa('conCliAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2',
                                  'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + editar}, [
             botao('btnCliGuardar', '=If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))', guardar,
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 190)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)'),
             botao('btnCliCancelar', '="Cancelar"', f'=UpdateContext({{locNovo: false, locMsg: ""}}); {limpar}', 'secundario',
-                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width, 120)'),
+                  DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)'),
         ], 'Horizontal'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrClientes', lista_painel, detalhe)
@@ -1717,8 +1718,8 @@ def ecra_reservas():
                Height=f'=Max(24, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top', Visible=f'=({decide}) || ({cancela})'),
         entrada('txtResMotivo', 'Motivo da rejeição ou do cancelamento', 'Vai no e-mail ao cliente', Mode='=TextMode.MultiLine', Height='=72', MaxLength='=2000', DisplayMode=ocupado,
                 Visible=f'=({decide}) || ({cancela})'),
-        caixa('conResDecidir', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44)', 'LayoutGap': '=8',
-                                'LayoutDirection': '=If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + decide}, [
+        caixa('conResDecidir', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44) + 4', 'LayoutGap': '=8',
+                                'LayoutDirection': '=If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2', 'Visible': '=' + decide}, [
             botao('btnResValidar', '=If(locAOcupado, "A gravar…", "Validar")', '=' + decidir_reserva('validar'), DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
                   Width='=If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)'),
             botao('btnResRejeitar', '="Rejeitar"', '=' + decidir_reserva('rejeitar', motivo=True), 'perigo', DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
@@ -1825,7 +1826,7 @@ def ecra_reservas():
                                              **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
         etiqueta('lblResRecursoInfo', f"=If(IsBlank(drpResRecurso.Selected.Recurso), \"Só aparecem os recursos disponíveis. Os conflitos verificam-se ao registar.\", drpResRecurso.Selected.'Código' & \"  ·  \" & If({cons}, \"stock \" & Coalesce(drpResRecurso.Selected.Stock, 0) & \" unidades\", If(IsBlank(drpResRecurso.Selected.'Preço por hora (€)'), \"sem preço por hora\", Text(drpResRecurso.Selected.'Preço por hora (€)', \"#,##0.00\", \"pt-PT\") & \" € por hora\")))",
                  auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
-        caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+        caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 4', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2', 'Visible': '=' + novo}, [
             entrada('txtResQtd', 'Quantidade do consumível', 'Quantidade', Visible='=' + cons, Width='=120', FillPortions='=0', AlignInContainer='=AlignInContainer.Center', Height='=44', DisplayMode=modo),
             # largura calculada: com FillPortions o contorno do canto de cima à esquerda desaparecia (visto a 16/12)
             botao('btnResJuntar', '="Juntar à reserva"', juntar, 'secundario', DisplayMode=modo, FillPortions='=0', LayoutMinWidth='=0',
@@ -1838,8 +1839,8 @@ def ecra_reservas():
         etiqueta('lblResValor', f'="Valor estimado: " & Text({valor}, "#,##0.00", "pt-PT") & " € (" & With({{h: Max(0, {horas_txt})}}, If(Mod(h, 1) = 0, Text(h, "0"), Text(h, "0.0", "pt-PT"))) & " h × preço por hora das salas e equipamentos, mais os consumíveis por unidade; sem IVA)"',
                  auto=True, FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamMeta', Visible='=' + novo),
         campo(p, 'Obs', 'Observações', entrada('txtResObs', 'Observações da reserva', 'Opcional', Mode='=TextMode.MultiLine', Height='=96', MaxLength='=4000', DisplayMode=modo, Default='=Coalesce(gblDoPedido.obs, "")'), base=novo, altura='96'),
-        caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8',
-                              'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
+        caixa('conResAcoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2',
+                              'LayoutDirection': '=If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'Visible': '=' + novo}, [
             botao('btnResRegistar', '=If(locAOcupado, "A registar…", "Registar reserva")', registar, DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
                   Width='=If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)'),
             botao('btnResCancelarNova', '="Cancelar"', '=UpdateContext({locNovo: false, locMsg: ""}); ' + limpar_form, 'secundario', DisplayMode=ocupado, FillPortions='=0', LayoutMinWidth='=0',
@@ -2229,7 +2230,7 @@ def ecra_novo_pedido():
     enviar_tudo = enviar.replace(f'    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n', f'    {na_app},\n    If(\n' + '\n'.join('    ' + l if l else l for l in preencher.split('\n')) + f'    ),\n    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n')
     formulario = painel_branco('conNovEnviar', {'altura': 'If(locModo = "app", 1280, 940)', 'LayoutGap': '=12', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblNovTitulo', '="Enviar um pedido"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-        caixa('conNovModos', {'FillPortions': '=0', 'Height': '=40', 'LayoutGap': '=8'}, [
+        caixa('conNovModos', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingLeft': '=2', 'PaddingTop': '=2'}, [
             separador('btnNovModoFicha', 'Carregar a ficha', 'locModo', 'ficha', 150),
             separador('btnNovModoApp', 'Preencher aqui', 'locModo', 'app', 140),
         ], 'Horizontal'),

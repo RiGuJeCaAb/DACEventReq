@@ -1175,3 +1175,25 @@ def test_graficos_das_estatisticas_cabem_no_telemovel():
         assert p[n]['LayoutMinWidth'] == '=0', n
     for n in (n for n in p if re.match(r'lblEst(Tipo|Origem|Estado|Cliente|Pedidos|Ficheiros)Titulo$', n)):
         assert len(p[n]['Text']) - 3 <= len('Reservas por cliente (top 10)'), n
+
+
+def test_filas_de_botoes_com_folga_para_o_contorno():
+    """O contorno do botão clássico desenha-se por fora da caixa. Encostado ao cimo do contentor desaparecia: «Juntar à reserva»,
+    os separadores e «Cancelar» ficavam sem a linha de cima (visto a 24/12)."""
+    vistos = 0
+    for nome, c in todos():
+        if not (c and isinstance(nome, str) and 'Children' in c and c.get('Control', '').startswith('GroupContainer')):
+            continue
+        p = c['Properties']
+        botoes = [list(f.values())[0]['Properties'] for f in c['Children'] if 'Button' in list(f.values())[0]['Control']]
+        if re.match(r'con\w+(Separadores|Acoes|Decidir|Juntar|Modos)$', nome) and botoes:
+            assert int(p.get('PaddingTop', '=0')[1:]) >= 2, nome
+            assert int(p.get('PaddingLeft', '=0')[1:]) >= 1, nome
+            vistos += 1
+    assert vistos >= 15, vistos
+
+
+def test_saudacao_do_painel_com_altura_da_letra():
+    # A 26 pontos a linha tem 42 px mais 10 de margem: com 40 px a vírgula da saudação ficava cortada (visto a 24/12)
+    t = {n: c for n, c in todos() if c}
+    assert t['lblPainelOla']['Properties']['Height'].startswith('=10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(')

@@ -516,6 +516,7 @@ Passos:
 | C2-T16 | Como Funcionário, Criar reserva a partir de um pedido. Juntar um segundo recurso, tirar o que veio da ficha e registar | O Cliente continua bloqueado. A lista Juntar recurso abre e deixa escolher. A reserva fica com o recurso escolhido e o pedido passa a Convertido, ligado a ela |
 | C2-T17 | Em Reservas, abrir uma reserva criada a partir de um pedido com observações (por exemplo a R-1074) | As Observações aparecem inteiras, com todas as linhas, no computador e no telemóvel |
 | C2-T18 | Como Gestor, num computador, percorrer o menu lateral em todos os ecrãs. Repetir numa janela mais baixa | As 11 áreas estão à vista, cada título numa linha, e o item ativo fica dentro da margem direita do menu. Numa janela muito baixa aparece a barra de deslocamento |
+| C2-T19 | Em Reservas, ver as pílulas de estado e, numa reserva nova, o botão «Juntar à reserva». Repetir nas pílulas dos outros ecrãs, no computador e no telemóvel | O contorno de cada pílula e de cada botão vê-se inteiro nos quatro lados. No Painel, a vírgula de «Boa tarde,» não aparece cortada |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva

@@ -582,6 +582,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
+                                          PaddingLeft: =1
+                                          PaddingTop: =2
                                         Children:
                                           - btnPedSepPedidos:
                                               Control: Classic/Button@2.2.0

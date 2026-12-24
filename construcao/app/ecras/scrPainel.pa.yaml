@@ -487,7 +487,7 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))
+                                          Height: =10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamTitulo
                                           Text: =If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value
                                           VerticalAlign: =VerticalAlign.Top

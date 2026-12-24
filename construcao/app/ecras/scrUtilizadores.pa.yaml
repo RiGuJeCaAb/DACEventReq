@@ -513,6 +513,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
+                                          PaddingLeft: =1
+                                          PaddingTop: =2
                                         Children:
                                           - btnUtilSepPendentes:
                                               Control: Classic/Button@2.2.0
@@ -1112,6 +1114,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
+                                          PaddingLeft: =2
+                                          PaddingTop: =2
                                         Children:
                                           - btnUtilAprovar:
                                               Control: Classic/Button@2.2.0
