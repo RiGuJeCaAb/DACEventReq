@@ -658,27 +658,32 @@ def tabela_areas(com_inicio=False):
 
 def navegacao(s, nome_ecra, ativo):
     """Barra lateral (a partir de 900 px, ScreenSize.Large), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
+    # As linhas encolhem de 46 até 34 px para caberem todas as áreas do perfil. Abaixo disso aparece a barra de deslocamento.
+    # LayoutMinWidth 0: sem isto o Studio dá 320 px à galeria e o item ativo passava da margem direita do menu (visto a 24/12).
+    # 248 de largura e PaddingRight 0: «Pedidos dos clientes» a negrito, quando está ativo, cabe numa linha.
+    areas = {p: 1 + sum(p in m[3].split(',') for m in MOSAICOS) for p in ('Gestor', 'Funcionário', 'Cliente')}
+    linha = f'Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", {areas["Gestor"]}, "Funcionário", {areas["Funcionário"]}, {areas["Cliente"]}), 0)))'
     sim = f'ThisItem.id = "{ativo}"'
     cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))'
     galeria = ctl(f'galNav{s}', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True),
-        'OnSelect': f'=If(ThisItem.pronto, {ABRIR_AREA})', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=46',
+        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True), 'LayoutMinWidth': '=0',
+        'OnSelect': f'=If(ThisItem.pronto, {ABRIR_AREA})', 'ShowScrollbar': '=Self.TemplateHeight <= 34', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=' + linha,
     }, [
         ctl(f'btnNav{s}Item', 'Classic/Button@2.2.0', {
             'Align': '=Align.Left', 'BorderThickness': '=0', 'Color': cor, 'DisabledColor': '=evNavSuave', 'DisabledFill': '=Color.Transparent',
             'DisplayMode': '=If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)', 'Fill': f'=If({sim}, evFundo, Color.Transparent)',
-            'FontWeight': f'=If({sim}, FontWeight.Semibold, FontWeight.Normal)', 'Height': '=42', 'HoverColor': f'=If({sim}, evVerdeEscuro, Color.White)',
-            'HoverFill': f'=If({sim}, evFundo, evVerdeHover)', 'OnSelect': '=Select(Parent)', 'PaddingLeft': '=44', 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
+            'FontWeight': f'=If({sim}, FontWeight.Semibold, FontWeight.Normal)', 'Height': '=Parent.TemplateHeight - 4', 'HoverColor': f'=If({sim}, evVerdeEscuro, Color.White)',
+            'HoverFill': f'=If({sim}, evFundo, evVerdeHover)', 'OnSelect': '=Select(Parent)', 'PaddingLeft': '=44', 'PaddingRight': '=0', 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
             'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10', 'Size': '=evTamCorpo', 'TabIndex': '=0',
             'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=2'}),
-        ctl(f'icoNav{s}Item', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=20', 'Icon': '=ThisItem.icone', 'Width': '=20', 'X': '=14', 'Y': '=13'}),
+        ctl(f'icoNav{s}Item', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=20', 'Icon': '=ThisItem.icone', 'Width': '=20', 'X': '=14', 'Y': '=Parent.TemplateHeight / 2 - 10'}),
         etiqueta(f'lblNav{s}Breve', '="em breve"', esticar=False, cor='=evNavSuave', Align='=Align.Right', FocusedBorderThickness='=0', Height='=42',
                  Size='=11', Visible='=!ThisItem.pronto', Width='=70', X='=Parent.TemplateWidth - 80', Y='=2'),
     ], 'Vertical')
     iniciais = 'Upper(Left(gblSessao.nome, 1) & If(CountRows(Split(Trim(gblSessao.nome), " ")) > 1, Left(Last(Split(Trim(gblSessao.nome), " ")).Value, 1), ""))'
     return caixa(f'conNav{s}', {
         'Fill': '=evVerdeEscuro', 'FillPortions': '=0', 'LayoutGap': '=8', 'PaddingBottom': '=16', 'PaddingLeft': '=14', 'PaddingRight': '=14', 'PaddingTop': '=18',
-        'Visible': f'={nome_ecra}.Size >= ScreenSize.Large', 'Width': '=232',
+        'Visible': f'={nome_ecra}.Size >= ScreenSize.Large', 'Width': '=248',
     }, [
         caixa(f'conNav{s}Marca', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=10'}, [
             ctl(f'btnNav{s}Logo', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
@@ -691,7 +696,7 @@ def navegacao(s, nome_ecra, ativo):
         ], 'Horizontal'),
         etiqueta(f'lblNav{s}Seccao', '=Upper(gblSessao.perfil)', cor='=evNavSuave', FontWeight='=FontWeight.Semibold', Height='=36', PaddingLeft='=14', Size='=11', VerticalAlign='=VerticalAlign.Bottom'),
         galeria,
-        caixa(f'conNav{s}Sep', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evVerde', 'FillPortions': '=0', 'Height': '=1'}, None),
+        caixa(f'conNav{s}Sep', {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evVerde', 'FillPortions': '=0', 'Height': '=1', 'LayoutMinWidth': '=0'}, None),
         caixa(f'conNav{s}Pessoa', {'FillPortions': '=0', 'Height': '=52', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=10'}, [
             ctl(f'btnNav{s}Avatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                          'FontWeight': '=FontWeight.Bold', 'Height': '=36', 'RadiusBottomLeft': '=18', 'RadiusBottomRight': '=18', 'RadiusTopLeft': '=18', 'RadiusTopRight': '=18',

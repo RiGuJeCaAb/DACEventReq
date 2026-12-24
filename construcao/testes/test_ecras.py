@@ -1148,3 +1148,18 @@ def test_dados_de_teste_13_correm_a_seco():
     """O 13_dados_testes.js contra um Dataverse em memória: 17 reservas com linhas, sem sobreposições, faturas com IVA, idempotente."""
     r = subprocess.run(['node', os.path.join(RAIZ, 'testes', 'dados13.mjs')], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
+    # A galeria do menu ficava com os 320 px mínimos do Studio, mais larga do que o menu, e as linhas fixas de 46 px
+    # deixavam as últimas áreas do Gestor escondidas (visto a 24/12)
+    p = {nome: c['Properties'] for nome, c in todos() if isinstance(nome, str) and re.match(r'(gal|btn|ico|con)Nav\w+$', nome)}
+    menus = [n[len('galNav'):] for n in p if n.startswith('galNav')]
+    assert len(menus) == 13
+    for s in menus:
+        gal, item = p[f'galNav{s}'], p[f'btnNav{s}Item']
+        assert gal['LayoutMinWidth'] == '=0' and p[f'conNav{s}Sep']['LayoutMinWidth'] == '=0', s
+        assert gal['TemplateSize'].startswith('=Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3)'), s
+        assert gal['ShowScrollbar'] == '=Self.TemplateHeight <= 34', s
+        assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
+        assert item['PaddingRight'] == '=0' and p[f'conNav{s}']['Width'] == '=248', s  # «Pedidos dos clientes» a negrito numa linha

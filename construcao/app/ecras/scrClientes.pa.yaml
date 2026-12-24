@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrClientes.Size >= ScreenSize.Large
-                  Width: =232
+                  Width: =248
                 Children:
                   - conNavClientesMarca:
                       Control: GroupContainer@1.5.0
@@ -128,11 +128,12 @@ Screens:
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
-                        ShowScrollbar: =false
+                        ShowScrollbar: =Self.TemplateHeight <= 34
                         TabIndex: =0
                         TemplatePadding: =0
-                        TemplateSize: =46
+                        TemplateSize: =Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3), 0)))
                       Children:
                         - btnNavClientesItem:
                             Control: Classic/Button@2.2.0
@@ -145,11 +146,12 @@ Screens:
                               DisplayMode: =If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)
                               Fill: =If(ThisItem.id = "clientes", evFundo, Color.Transparent)
                               FontWeight: =If(ThisItem.id = "clientes", FontWeight.Semibold, FontWeight.Normal)
-                              Height: =42
+                              Height: =Parent.TemplateHeight - 4
                               HoverColor: =If(ThisItem.id = "clientes", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "clientes", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
                               PaddingLeft: =44
+                              PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
                               RadiusBottomLeft: =10
@@ -170,7 +172,7 @@ Screens:
                               Icon: =ThisItem.icone
                               Width: =20
                               X: =14
-                              Y: =13
+                              Y: =Parent.TemplateHeight / 2 - 10
                         - lblNavClientesBreve:
                             Control: Label@2.5.1
                             Properties:
@@ -194,6 +196,7 @@ Screens:
                         FillPortions: =0
                         Height: =1
                         LayoutDirection: =LayoutDirection.Vertical
+                        LayoutMinWidth: =0
                   - conNavClientesPessoa:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
