@@ -1,0 +1,940 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site SharePoint (gev_SiteSharePoint)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_SiteSharePoint",
+            "description": "Endereço do site dos ficheiros dos pedidos, por exemplo https://<tenant>.sharepoint.com/sites/GesEventosDACEventReq"
+          }
+        },
+        "URL do serviço de leitura (gev_UrlServicoLeitura)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_UrlServicoLeitura",
+            "description": "Endereço do App Service do serviço de hash, que também lê as fichas (/api/ler-ficha), sem / no fim"
+          }
+        },
+        "Chave do serviço de leitura (gev_ChaveServico)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_ChaveServico",
+            "description": "A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução."
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "TipoPedido",
+                  "type": "string",
+                  "description": "Tipo de pedido",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Recurso",
+                  "type": "string",
+                  "description": "Nome do recurso",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "Data",
+                  "type": "string",
+                  "description": "Dia, AAAA-MM-DD",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "title": "HoraInicio",
+                  "type": "string",
+                  "description": "Hora de início, hh:mm",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_5": {
+                  "title": "HoraFim",
+                  "type": "string",
+                  "description": "Hora de fim, hh:mm",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_6": {
+                  "title": "Pessoas",
+                  "type": "string",
+                  "description": "Número de pessoas (pode ir vazio)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_7": {
+                  "title": "Equipamento",
+                  "type": "string",
+                  "description": "Equipamento extra (pode ir vazio)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_8": {
+                  "title": "Observacoes",
+                  "type": "string",
+                  "description": "Observações (pode ir vazio)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_9": {
+                  "title": "Contacto",
+                  "type": "string",
+                  "description": "Contacto (pode ir vazio)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3",
+                "text_4",
+                "text_5",
+                "text_6",
+                "text_7",
+                "text_8",
+                "text_9"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Iniciar_agora_p": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "agora",
+                "type": "string",
+                "value": "@{utcNow()}"
+              }
+            ]
+          }
+        },
+        "Tentar": {
+          "runAfter": {
+            "Iniciar_agora_p": [
+              "Succeeded"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta,_gev_cliente_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_cliente": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@outputs('Ler_quem')?['body']?['gev_perfil']",
+                        727270000
+                      ]
+                    }
+                  },
+                  {
+                    "equals": [
+                      "@empty(coalesce(outputs('Ler_quem')?['body']?['_gev_cliente_value'],''))",
+                      true
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Responder_so_cliente": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_cliente": {
+                  "runAfter": {
+                    "Responder_so_cliente": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "So_cliente": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(or(empty(trim(coalesce(triggerBody()?['text_1'],''))),empty(trim(coalesce(triggerBody()?['text_2'],''))),empty(trim(coalesce(triggerBody()?['text_3'],''))),empty(trim(coalesce(triggerBody()?['text_4'],''))),empty(trim(coalesce(triggerBody()?['text_5'],'')))),'falta',if(not(and(equals(length(trim(coalesce(triggerBody()?['text_3'],''))),10),isInt(replace(trim(coalesce(triggerBody()?['text_3'],'')),'-','')),equals(substring(concat(trim(coalesce(triggerBody()?['text_3'],'')),'xxxxxxxxxx'),4,1),'-'),equals(substring(concat(trim(coalesce(triggerBody()?['text_3'],'')),'xxxxxxxxxx'),7,1),'-'))),'data',if(less(trim(coalesce(triggerBody()?['text_3'],'')),convertFromUtc(variables('agora'),'GMT Standard Time','yyyy-MM-dd')),'passado',if(or(not(and(equals(length(trim(coalesce(triggerBody()?['text_4'],''))),5),equals(substring(concat(trim(coalesce(triggerBody()?['text_4'],'')),'xxxxx'),2,1),':'),isInt(substring(concat(trim(coalesce(triggerBody()?['text_4'],'')),'xxxxx'),0,2)),isInt(substring(concat(trim(coalesce(triggerBody()?['text_4'],'')),'xxxxx'),3,2)))),not(and(equals(length(trim(coalesce(triggerBody()?['text_5'],''))),5),equals(substring(concat(trim(coalesce(triggerBody()?['text_5'],'')),'xxxxx'),2,1),':'),isInt(substring(concat(trim(coalesce(triggerBody()?['text_5'],'')),'xxxxx'),0,2)),isInt(substring(concat(trim(coalesce(triggerBody()?['text_5'],'')),'xxxxx'),3,2))))),'hora',if(lessOrEquals(trim(coalesce(triggerBody()?['text_5'],'')),trim(coalesce(triggerBody()?['text_4'],''))),'ordem',if(and(not(empty(trim(coalesce(triggerBody()?['text_6'],'')))),not(isInt(if(empty(trim(coalesce(triggerBody()?['text_6'],''))),'0',trim(coalesce(triggerBody()?['text_6'],'')))))),'pessoas','ok'))))))",
+              "cases": {
+                "falta": {
+                  "case": "falta",
+                  "actions": {
+                    "Responder_falta": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Preenche o tipo de pedido, o recurso, o dia e as horas de início e de fim.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_falta": {
+                      "runAfter": {
+                        "Responder_falta": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "data": {
+                  "case": "data",
+                  "actions": {
+                    "Responder_data": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O dia não é válido.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_data": {
+                      "runAfter": {
+                        "Responder_data": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "passado": {
+                  "case": "passado",
+                  "actions": {
+                    "Responder_passado": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O dia do pedido já passou.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_passado": {
+                      "runAfter": {
+                        "Responder_passado": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "hora": {
+                  "case": "hora",
+                  "actions": {
+                    "Responder_hora": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "As horas têm de estar no formato hh:mm.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_hora": {
+                      "runAfter": {
+                        "Responder_hora": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "ordem": {
+                  "case": "ordem",
+                  "actions": {
+                    "Responder_ordem": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "A hora de fim tem de ser depois da hora de início.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_ordem": {
+                      "runAfter": {
+                        "Responder_ordem": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "pessoas": {
+                  "case": "pessoas",
+                  "actions": {
+                    "Responder_pessoas": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O número de pessoas tem de ser um número inteiro.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_pessoas": {
+                      "runAfter": {
+                        "Responder_pessoas": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Ler_cliente": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_clientes",
+                  "recordId": "@outputs('Ler_quem')?['body']?['_gev_cliente_value']",
+                  "$select": "gev_clienteid,gev_nome"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Leitura_app": {
+              "runAfter": {
+                "Ler_cliente": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": {
+                "origem": "app",
+                "lido": true,
+                "campos": {
+                  "tipo_pedido": "@{take(trim(coalesce(triggerBody()?['text_1'],'')),100)}",
+                  "recurso": "@{take(trim(coalesce(triggerBody()?['text_2'],'')),200)}",
+                  "data": "@{take(trim(coalesce(triggerBody()?['text_3'],'')),20)}",
+                  "hora_inicio": "@{take(trim(coalesce(triggerBody()?['text_4'],'')),10)}",
+                  "hora_fim": "@{take(trim(coalesce(triggerBody()?['text_5'],'')),10)}",
+                  "pessoas": "@{take(trim(coalesce(triggerBody()?['text_6'],'')),10)}",
+                  "equipamento_extra": "@{take(trim(coalesce(triggerBody()?['text_7'],'')),2000)}",
+                  "observacoes": "@{take(trim(coalesce(triggerBody()?['text_8'],'')),4000)}",
+                  "contacto": "@{take(trim(coalesce(triggerBody()?['text_9'],'')),200)}"
+                }
+              }
+            },
+            "Criar_pedido_app": {
+              "runAfter": {
+                "Leitura_app": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_pedidoclientes",
+                  "item/gev_Cliente@odata.bind": "/gev_clientes(@{outputs('Ler_quem')?['body']?['_gev_cliente_value']})",
+                  "item/gev_EnviadoPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})",
+                  "item/gev_estadopedido": 727270000,
+                  "item/gev_estadoleitura": 727270005,
+                  "item/gev_tipopedidolido": "@{take(trim(coalesce(triggerBody()?['text_1'],'')),100)}",
+                  "item/gev_recursolido": "@{take(trim(coalesce(triggerBody()?['text_2'],'')),200)}",
+                  "item/gev_datalida": "@{take(trim(coalesce(triggerBody()?['text_3'],'')),20)}",
+                  "item/gev_horainiciolida": "@{take(trim(coalesce(triggerBody()?['text_4'],'')),10)}",
+                  "item/gev_horafimlida": "@{take(trim(coalesce(triggerBody()?['text_5'],'')),10)}",
+                  "item/gev_pessoaslidas": "@if(empty(trim(coalesce(triggerBody()?['text_6'],''))),null,int(if(isInt(trim(coalesce(triggerBody()?['text_6'],''))),trim(coalesce(triggerBody()?['text_6'],'')),'0')))",
+                  "item/gev_equipamentolido": "@{take(trim(coalesce(triggerBody()?['text_7'],'')),2000)}",
+                  "item/gev_observacoeslidas": "@{take(trim(coalesce(triggerBody()?['text_8'],'')),4000)}",
+                  "item/gev_contactolido": "@{take(trim(coalesce(triggerBody()?['text_9'],'')),200)}",
+                  "item/gev_leiturajson": "@{take(string(outputs('Leitura_app')),20000)}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Responder_ok_app": {
+              "runAfter": {
+                "Criar_pedido_app": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Pedido @{outputs('Criar_pedido_app')?['body/gev_numero']} enviado. A GesEventos vai confirmar o pedido.",
+                  "id": "@{outputs('Criar_pedido_app')?['body/gev_pedidoclienteid']}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_preenchido": {
+              "runAfter": {
+                "Responder_ok_app": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Atividade_preenchido": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Pedido preenchido na app",
+                      "item/gev_tabela": "Pedido do cliente",
+                      "item/gev_registo": "@{outputs('Criar_pedido_app')?['body/gev_numero']}",
+                      "item/gev_detalhe": "Cliente @{outputs('Ler_cliente')?['body']?['gev_nome']}. @{take(trim(coalesce(triggerBody()?['text_2'],'')),200)}, @{take(trim(coalesce(triggerBody()?['text_3'],'')),20)} @{take(trim(coalesce(triggerBody()?['text_4'],'')),10)}-@{take(trim(coalesce(triggerBody()?['text_5'],'')),10)}.",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Fim_preenchido": {
+              "runAfter": {
+                "Depois_preenchido": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível enviar o pedido. Tenta de novo dentro de momentos. Se o erro continuar, avisa a GesEventos.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

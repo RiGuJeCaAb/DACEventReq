@@ -1,0 +1,161 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqoutlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Ao_mudar_stock": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "gev_recurso",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "gev_stock,gev_stockminimo"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Abaixo": {
+          "runAfter": {},
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@and(equals(triggerBody()?['gev_tipo'],727270002),not(equals(triggerBody()?['gev_estado'],727270002)),less(int(coalesce(triggerBody()?['gev_stock'],0)),int(coalesce(triggerBody()?['gev_stockminimo'],0))))",
+              true
+            ]
+          },
+          "actions": {
+            "Ler_gestores": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "$select": "gev_nome,gev_email",
+                  "$filter": "gev_perfil eq 727270002 and gev_estadoconta eq 727270001 and gev_email ne null"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Emails_gestores": {
+              "runAfter": {
+                "Ler_gestores": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('Ler_gestores')?['body/value']",
+                "select": "@item()?['gev_email']"
+              }
+            },
+            "Sem_gestores": {
+              "runAfter": {
+                "Emails_gestores": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(body('Emails_gestores'))",
+                  0
+                ]
+              },
+              "actions": {
+                "Terminar_sem_gestores": {
+                  "runAfter": {},
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Avisar": {
+              "runAfter": {
+                "Sem_gestores": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@{join(body('Emails_gestores'),';')}",
+                  "emailMessage/Subject": "DACEventReq: stock baixo de @{triggerBody()?['gev_nome']}",
+                  "emailMessage/Body": "<p>O consumível <b>@{replace(replace(replace(string(triggerBody()?['gev_nome']),'&','&amp;'),'<','&lt;'),'>','&gt;')}</b> (@{replace(replace(replace(string(triggerBody()?['gev_codigo']),'&','&amp;'),'<','&lt;'),'>','&gt;')}) ficou com <b>@{int(coalesce(triggerBody()?['gev_stock'],0))}</b> unidades, abaixo do mínimo de @{int(coalesce(triggerBody()?['gev_stockminimo'],0))}.</p><p>Para repor: Alertas › Stock › escolhe o consumível › Repor stock.</p><p style=\"color:#5f6b66\">Mensagem automática da app DACEventReq (GesEventos). Os alertas também se veem no ecrã Alertas.</p>",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Terminar_sem_aviso": {
+                "runAfter": {},
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Succeeded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

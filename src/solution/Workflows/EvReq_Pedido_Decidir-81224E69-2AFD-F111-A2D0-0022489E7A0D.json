@@ -1,0 +1,1402 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqsharepoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqoutlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site SharePoint (gev_SiteSharePoint)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_SiteSharePoint",
+            "description": "Endereço do site dos ficheiros dos pedidos, por exemplo https://<tenant>.sharepoint.com/sites/GesEventosDACEventReq"
+          }
+        },
+        "URL do serviço de leitura (gev_UrlServicoLeitura)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_UrlServicoLeitura",
+            "description": "Endereço do App Service do serviço de hash, que também lê as fichas (/api/ler-ficha), sem / no fim"
+          }
+        },
+        "Chave do serviço de leitura (gev_ChaveServico)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_ChaveServico",
+            "description": "A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução."
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "PedidoId",
+                  "type": "string",
+                  "description": "GUID do pedido do cliente",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Acao",
+                  "type": "string",
+                  "description": "analisar, converter ou recusar",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "ReservaId",
+                  "type": "string",
+                  "description": "GUID da reserva criada (só em converter; vazio nos outros)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "title": "Motivo",
+                  "type": "string",
+                  "description": "Motivo da recusa (só em recusar; vazio nos outros)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3",
+                "text_4"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Iniciar_destino": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "destino",
+                "type": "string",
+                "value": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'analisar'),'02-EmValidacao',if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'converter'),'03-Confirmados','09-Rejeitados'))}"
+              }
+            ]
+          }
+        },
+        "Iniciar_reserva_num": {
+          "runAfter": {
+            "Iniciar_destino": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "reservanum",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "Tentar": {
+          "runAfter": {
+            "Iniciar_reserva_num": [
+              "Succeeded"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta,_gev_cliente_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_equipa": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "contains": [
+                    "@createArray('727270001','727270002')",
+                    "@{outputs('Ler_quem')?['body']?['gev_perfil']}"
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_so_equipa": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só o Funcionário e o Gestor tratam os pedidos dos clientes.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_equipa": {
+                  "runAfter": {
+                    "Responder_so_equipa": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "So_equipa": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(not(contains(createArray('analisar','converter','recusar'),toLower(trim(coalesce(triggerBody()?['text_2'],''))))),'acao',if(empty(trim(coalesce(triggerBody()?['text_1'],''))),'pedido',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'recusar'),less(length(trim(coalesce(triggerBody()?['text_4'],''))),3)),'motivo',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'converter'),empty(trim(coalesce(triggerBody()?['text_3'],'')))),'reserva','ok'))))",
+              "cases": {
+                "acao": {
+                  "case": "acao",
+                  "actions": {
+                    "Responder_acao": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Ação inválida: começar a tratar, converter em reserva ou recusar.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_acao": {
+                      "runAfter": {
+                        "Responder_acao": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "pedido": {
+                  "case": "pedido",
+                  "actions": {
+                    "Responder_pedido": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe o pedido a tratar.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_pedido": {
+                      "runAfter": {
+                        "Responder_pedido": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "motivo": {
+                  "case": "motivo",
+                  "actions": {
+                    "Responder_motivo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escreve o motivo da recusa (vai no e-mail ao cliente).",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_motivo": {
+                      "runAfter": {
+                        "Responder_motivo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "reserva": {
+                  "case": "reserva",
+                  "actions": {
+                    "Responder_reserva": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Falta a reserva criada a partir do pedido.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_reserva": {
+                      "runAfter": {
+                        "Responder_reserva": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Ler_pedido_d": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_pedidoclientes",
+                  "$top": 1,
+                  "$select": "gev_pedidoclienteid,gev_numero,gev_estadopedido,_gev_cliente_value",
+                  "$filter": "gev_pedidoclienteid eq @{trim(coalesce(triggerBody()?['text_1'],''))}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Sem_pedido": {
+              "runAfter": {
+                "Ler_pedido_d": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_pedido_d')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_pedido": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Este pedido já não existe.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_pedido": {
+                  "runAfter": {
+                    "Responder_sem_pedido": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Estado_errado": {
+              "runAfter": {
+                "Sem_pedido": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@or(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'analisar'),equals(first(outputs('Ler_pedido_d')?['body/value'])?['gev_estadopedido'],727270000)),and(not(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'analisar')),or(equals(first(outputs('Ler_pedido_d')?['body/value'])?['gev_estadopedido'],727270000),equals(first(outputs('Ler_pedido_d')?['body/value'])?['gev_estadopedido'],727270001))))",
+                    true
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_estado": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Este pedido já foi tratado (talvez por outra pessoa). Carrega em Atualizar para veres o estado atual.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_estado": {
+                  "runAfter": {
+                    "Responder_estado": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "E_converter": {
+              "runAfter": {
+                "Estado_errado": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@toLower(trim(coalesce(triggerBody()?['text_2'],'')))",
+                  "converter"
+                ]
+              },
+              "actions": {
+                "Ler_reserva_d": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_reservas",
+                      "$top": 1,
+                      "$select": "gev_reservaid,gev_numero,_gev_cliente_value",
+                      "$filter": "gev_reservaid eq @{trim(coalesce(triggerBody()?['text_3'],''))}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Reserva_alheia": {
+                  "runAfter": {
+                    "Ler_reserva_d": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "equals": [
+                          "@length(outputs('Ler_reserva_d')?['body/value'])",
+                          0
+                        ]
+                      },
+                      {
+                        "not": {
+                          "equals": [
+                            "@toLower(string(coalesce(first(outputs('Ler_reserva_d')?['body/value'])?['_gev_cliente_value'],'')))",
+                            "@toLower(string(first(outputs('Ler_pedido_d')?['body/value'])?['_gev_cliente_value']))"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Responder_reserva_alheia": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "A reserva não existe ou é de outro cliente.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_reserva_alheia": {
+                      "runAfter": {
+                        "Responder_reserva_alheia": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "Numero_reserva": {
+                  "runAfter": {
+                    "Reserva_alheia": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "reservanum",
+                    "value": "@{first(outputs('Ler_reserva_d')?['body/value'])?['gev_numero']}"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_cliente_d": {
+              "runAfter": {
+                "E_converter": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_clientes",
+                  "recordId": "@first(outputs('Ler_pedido_d')?['body/value'])?['_gev_cliente_value']",
+                  "$select": "gev_clienteid,gev_nome,gev_email"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Aplicar": {
+              "runAfter": {
+                "Ler_cliente_d": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@toLower(trim(coalesce(triggerBody()?['text_2'],'')))",
+              "cases": {
+                "Analisar_pedido": {
+                  "case": "analisar",
+                  "actions": {
+                    "Gravar_analisar": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_pedidoclientes",
+                          "recordId": "@first(outputs('Ler_pedido_d')?['body/value'])?['gev_pedidoclienteid']",
+                          "item/gev_estadopedido": 727270001
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  }
+                },
+                "Converter_pedido": {
+                  "case": "converter",
+                  "actions": {
+                    "Gravar_converter": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_pedidoclientes",
+                          "recordId": "@first(outputs('Ler_pedido_d')?['body/value'])?['gev_pedidoclienteid']",
+                          "item/gev_estadopedido": 727270002,
+                          "item/gev_Reserva@odata.bind": "/gev_reservas(@{trim(coalesce(triggerBody()?['text_3'],''))})"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  }
+                },
+                "Recusar_pedido": {
+                  "case": "recusar",
+                  "actions": {
+                    "Gravar_recusar": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_pedidoclientes",
+                          "recordId": "@first(outputs('Ler_pedido_d')?['body/value'])?['gev_pedidoclienteid']",
+                          "item/gev_estadopedido": 727270003,
+                          "item/gev_motivorecusa": "@{take(trim(coalesce(triggerBody()?['text_4'],'')),2000)}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Responder_ok_d": {
+              "runAfter": {
+                "Aplicar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Pedido @{first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero']} @{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'analisar'),'em análise.',if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'converter'),concat('ligado à reserva ',variables('reservanum'),'.'),'recusado.'))}@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'analisar'),'',if(empty(trim(coalesce(outputs('Ler_cliente_d')?['body']?['gev_email'],''))),' O cliente não tem e-mail: avisa-o por telefone.',' Segue um e-mail para o cliente.'))}",
+                  "id": "@{first(outputs('Ler_pedido_d')?['body/value'])?['gev_pedidoclienteid']}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_decidido": {
+              "runAfter": {
+                "Responder_ok_d": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Atividade_decidido": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Pedido: @{toLower(trim(coalesce(triggerBody()?['text_2'],'')))}",
+                      "item/gev_tabela": "Pedido do cliente",
+                      "item/gev_registo": "@{first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero']}",
+                      "item/gev_detalhe": "Cliente @{outputs('Ler_cliente_d')?['body']?['gev_nome']}.@{if(empty(variables('reservanum')),'',concat(' Reserva ',variables('reservanum'),'.'))}@{if(empty(take(trim(coalesce(triggerBody()?['text_4'],'')),2000)),'',concat(' Motivo: ',take(trim(coalesce(triggerBody()?['text_4'],'')),2000)))}",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Listar_ficheiros_d": {
+                  "runAfter": {
+                    "Atividade_decidido": [
+                      "Succeeded",
+                      "Failed"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_ficheiropedidos",
+                      "$select": "gev_ficheiropedidoid,gev_nome,gev_caminho,gev_idsharepoint,gev_pasta",
+                      "$filter": "_gev_pedido_value eq @{first(outputs('Ler_pedido_d')?['body/value'])?['gev_pedidoclienteid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Mover": {
+                  "runAfter": {
+                    "Listar_ficheiros_d": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Foreach",
+                  "foreach": "@outputs('Listar_ficheiros_d')?['body/value']",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  },
+                  "actions": {
+                    "Mudar_pasta": {
+                      "runAfter": {},
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "not": {
+                              "equals": [
+                                "@items('Mover')?['gev_pasta']",
+                                "@variables('destino')"
+                              ]
+                            }
+                          },
+                          {
+                            "equals": [
+                              "@empty(coalesce(items('Mover')?['gev_idsharepoint'],''))",
+                              false
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@empty(coalesce(items('Mover')?['gev_caminho'],''))",
+                              false
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Ler_conteudo": {
+                          "runAfter": {},
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "GetFileContent",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                              "id": "@items('Mover')?['gev_idsharepoint']",
+                              "inferContentType": false
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Gravar_copia": {
+                          "runAfter": {
+                            "Ler_conteudo": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "CreateFile",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                              "folderPath": "@{concat('/Pedidos/',variables('destino'),if(less(indexOf(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/'))),concat('/',items('Mover')?['gev_pasta'],'/')),0),'',substring(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/'))),min(length(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/')))),max(0,add(indexOf(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/'))),concat('/',items('Mover')?['gev_pasta'],'/')),add(length(items('Mover')?['gev_pasta']),1)))),sub(length(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/')))),min(length(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/')))),max(0,add(indexOf(substring(items('Mover')?['gev_caminho'],0,max(0,lastIndexOf(items('Mover')?['gev_caminho'],'/'))),concat('/',items('Mover')?['gev_pasta'],'/')),add(length(items('Mover')?['gev_pasta']),1))))))))}",
+                              "name": "@{items('Mover')?['gev_nome']}",
+                              "body": "@body('Ler_conteudo')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          },
+                          "runtimeConfiguration": {
+                            "contentTransfer": {
+                              "transferMode": "Chunked"
+                            },
+                            "secureData": {
+                              "properties": [
+                                "inputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Gravar_pasta": {
+                          "runAfter": {
+                            "Gravar_copia": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "gev_ficheiropedidos",
+                              "recordId": "@items('Mover')?['gev_ficheiropedidoid']",
+                              "item/gev_pasta": "@{variables('destino')}",
+                              "item/gev_caminho": "@{take(string(coalesce(outputs('Gravar_copia')?['body']?['Path'],'')),1000)}",
+                              "item/gev_idsharepoint": "@{take(string(coalesce(outputs('Gravar_copia')?['body']?['Id'],'')),1000)}",
+                              "item/gev_itemid": "@outputs('Gravar_copia')?['body']?['ItemId']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Apagar_original": {
+                          "runAfter": {
+                            "Gravar_pasta": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "DeleteFile",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                              "id": "@items('Mover')?['gev_idsharepoint']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Apagar_copia": {
+                          "runAfter": {
+                            "Gravar_pasta": [
+                              "Failed",
+                              "TimedOut"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "DeleteFile",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                              "id": "@outputs('Gravar_copia')?['body']?['Id']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      }
+                    }
+                  }
+                },
+                "Atividade_mover_falhou": {
+                  "runAfter": {
+                    "Mover": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Pedido: ficheiros por mover",
+                      "item/gev_tabela": "Pedido do cliente",
+                      "item/gev_registo": "@{first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero']}",
+                      "item/gev_detalhe": "Não foi possível pôr todos os ficheiros em @{variables('destino')}. Vê a execução do fluxo EvReq_Pedido_Decidir.",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Avisar_cliente_d": {
+                  "runAfter": {
+                    "Mover": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut",
+                      "Skipped"
+                    ],
+                    "Atividade_mover_falhou": [
+                      "Succeeded",
+                      "Failed",
+                      "Skipped"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@toLower(trim(coalesce(triggerBody()?['text_2'],'')))",
+                            "analisar"
+                          ]
+                        }
+                      },
+                      {
+                        "equals": [
+                          "@empty(trim(coalesce(outputs('Ler_cliente_d')?['body']?['gev_email'],'')))",
+                          false
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Email_cliente_d": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "parameters": {
+                          "emailMessage/To": "@{trim(coalesce(outputs('Ler_cliente_d')?['body']?['gev_email'],''))}",
+                          "emailMessage/Importance": "Normal",
+                          "emailMessage/Subject": "DACEventReq: pedido @{first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero']} @{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'converter'),'com reserva','recusado')}",
+                          "emailMessage/Body": "<p>Olá, @{replace(replace(replace(string(outputs('Ler_cliente_d')?['body']?['gev_nome']),'&','&amp;'),'<','&lt;'),'>','&gt;')}.</p>@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'converter'),concat('<p>O teu pedido <b>',first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero'],'</b> deu origem à reserva <b>',variables('reservanum'),'</b>. A GesEventos vai confirmá-la e recebes outro e-mail quando estiver confirmada.</p>'),concat('<p>O teu pedido <b>',first(outputs('Ler_pedido_d')?['body/value'])?['gev_numero'],'</b> foi <b>recusado</b> pela GesEventos.</p><p>Motivo: ',replace(replace(replace(string(take(trim(coalesce(triggerBody()?['text_4'],'')),2000)),'&','&amp;'),'<','&lt;'),'>','&gt;'),'</p>'))}<p>Podes acompanhar os teus pedidos na app DACEventReq. Para qualquer dúvida, responde a este e-mail ou contacta a GesEventos.</p>"
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                }
+              }
+            },
+            "Fim_decidido": {
+              "runAfter": {
+                "Depois_decidido": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível tratar o pedido. Carrega em Atualizar e tenta de novo.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

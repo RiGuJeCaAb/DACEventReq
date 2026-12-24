@@ -1,0 +1,280 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão devolvido pelo fluxo de entrada",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Tentar": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Ha_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Terminar_sessao": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_sessaos",
+                      "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['gev_sessaoid']",
+                      "item/gev_terminadaem": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Responder_ok": {
+              "runAfter": {
+                "Ha_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Saíste da app.",
+                  "token": "",
+                  "nome": "",
+                  "perfil": "",
+                  "utilizadorid": "",
+                  "clienteid": "",
+                  "expira": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "token": {
+                      "title": "token",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "nome": {
+                      "title": "nome",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "perfil": {
+                      "title": "perfil",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "utilizadorid": {
+                      "title": "utilizadorid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "clienteid": {
+                      "title": "clienteid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "expira": {
+                      "title": "expira",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível terminar a sessão no servidor. Ela expira sozinha ao fim de 2 horas.",
+                  "token": "",
+                  "nome": "",
+                  "perfil": "",
+                  "utilizadorid": "",
+                  "clienteid": "",
+                  "expira": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "token": {
+                      "title": "token",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "nome": {
+                      "title": "nome",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "perfil": {
+                      "title": "perfil",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "utilizadorid": {
+                      "title": "utilizadorid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "clienteid": {
+                      "title": "clienteid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "expira": {
+                      "title": "expira",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

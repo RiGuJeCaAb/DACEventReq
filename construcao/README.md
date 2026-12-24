@@ -171,9 +171,9 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 
 ## 10. Fechar o incremento
 
-1. Antes de exportar, remove o **Valor atual** da variável Ligação à app DACEventReq: leva o identificador do tenant e o repositório é público.
-2. Exporta a solução DACEventReq não gerida e desempacota com `pac solution unpack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged`, como no `README.md` da raiz.
-3. Confirma que não há valores de variáveis nem ligações no que foi desempacotado e faz commit. Volta a pôr o Valor atual da variável.
+1. Exporta a solução DACEventReq não gerida.
+2. Corre `python3 construcao/trazer_app.py` com o `.zip`, como no `README.md` da raiz. O script retira os valores das variáveis e os endereços do ambiente, e para se encontrar algum no resultado.
+3. Vê as diferenças, faz commit e apaga o `.zip`, que leva a chave do serviço.
 
 ## Decisões técnicas deste incremento
 

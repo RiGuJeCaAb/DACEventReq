@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="gev_SiteSharePoint">
+  <description default="Endereço do site dos ficheiros dos pedidos, por exemplo https://&lt;tenant&gt;.sharepoint.com/sites/GesEventosDACEventReq">
+    <label description="Endereço do site dos ficheiros dos pedidos, por exemplo https://&lt;tenant&gt;.sharepoint.com/sites/GesEventosDACEventReq" languagecode="2070" />
+  </description>
+  <displayname default="Site SharePoint">
+    <label description="Site SharePoint" languagecode="2070" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

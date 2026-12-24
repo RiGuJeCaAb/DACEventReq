@@ -1,0 +1,1255 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqservicohash"
+        },
+        "api": {
+          "name": "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc",
+          "logicalName": "dac_5Fdac2627-2Dservicohash"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Email",
+                  "type": "string",
+                  "description": "E-mail de entrada",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "Password",
+                  "type": "string",
+                  "description": "Palavra-passe (não fica guardada nem no histórico)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1"
+              ]
+            }
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Tentar": {
+          "actions": {
+            "Procurar": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "$top": 1,
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta,gev_resumopassword,gev_salpassword,gev_iteracoes,gev_tentativasfalhadas,gev_bloqueadoate,_gev_cliente_value",
+                  "$filter": "gev_email eq '@{replace(toLower(trim(coalesce(triggerBody()?['text'],''))),'''','''''')}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Inexistente": {
+              "actions": {
+                "Responder_inexistente": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "E-mail ou palavra-passe incorretos.",
+                      "token": "",
+                      "nome": "",
+                      "perfil": "",
+                      "utilizadorid": "",
+                      "clienteid": "",
+                      "expira": "",
+                      "falha": "credenciais",
+                      "bloqueadoate": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "falha": {
+                          "title": "falha",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "bloqueadoate": {
+                          "title": "bloqueadoate",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_inexistente": {
+                  "runAfter": {
+                    "Responder_inexistente": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "runAfter": {
+                "Procurar": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@length(outputs('Procurar')?['body/value'])",
+                      0
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@empty(first(outputs('Procurar')?['body/value'])?['gev_resumopassword'])",
+                      true
+                    ]
+                  }
+                ]
+              },
+              "type": "If"
+            },
+            "Bloqueado": {
+              "actions": {
+                "Responder_bloqueado": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Conta bloqueada temporariamente por tentativas falhadas. Espera até à hora indicada.",
+                      "token": "",
+                      "nome": "",
+                      "perfil": "",
+                      "utilizadorid": "",
+                      "clienteid": "",
+                      "expira": "",
+                      "falha": "bloqueado",
+                      "bloqueadoate": "@{first(outputs('Procurar')?['body/value'])?['gev_bloqueadoate']}"
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "falha": {
+                          "title": "falha",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "bloqueadoate": {
+                          "title": "bloqueadoate",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_bloqueado": {
+                  "runAfter": {
+                    "Responder_bloqueado": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "runAfter": {
+                "Inexistente": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "greater": [
+                  "@ticks(coalesce(first(outputs('Procurar')?['body/value'])?['gev_bloqueadoate'],'1900-01-01T00:00:00Z'))",
+                  "@ticks(utcNow())"
+                ]
+              },
+              "type": "If"
+            },
+            "Verificar": {
+              "runAfter": {
+                "Bloqueado": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc",
+                  "operationId": "VerificarPassword",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc"
+                },
+                "parameters": {
+                  "body/password": "@triggerBody()?['text_1']",
+                  "body/salt": "@first(outputs('Procurar')?['body/value'])?['gev_salpassword']",
+                  "body/hash": "@first(outputs('Procurar')?['body/value'])?['gev_resumopassword']",
+                  "body/iteracoes": "@first(outputs('Procurar')?['body/value'])?['gev_iteracoes']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Certa": {
+              "actions": {
+                "Zerar_tentativas": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_utilizadors",
+                      "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                      "item/gev_tentativasfalhadas": 0,
+                      "item/gev_bloqueadoate": null
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Conforme_o_estado": {
+                  "runAfter": {
+                    "Zerar_tentativas": [
+                      "Succeeded"
+                    ]
+                  },
+                  "cases": {
+                    "Pendente": {
+                      "case": "727270000",
+                      "actions": {
+                        "Responder_pendente": {
+                          "runAfter": {},
+                          "type": "Response",
+                          "kind": "PowerApp",
+                          "inputs": {
+                            "statusCode": 200,
+                            "body": {
+                              "resultado": "erro",
+                              "mensagem": "A tua conta ainda aguarda a aprovação do Gestor. Recebes um e-mail quando for aprovada.",
+                              "token": "",
+                              "nome": "",
+                              "perfil": "",
+                              "utilizadorid": "",
+                              "clienteid": "",
+                              "expira": "",
+                              "falha": "",
+                              "bloqueadoate": ""
+                            },
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "resultado": {
+                                  "title": "resultado",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "mensagem": {
+                                  "title": "mensagem",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "token": {
+                                  "title": "token",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "nome": {
+                                  "title": "nome",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "perfil": {
+                                  "title": "perfil",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "utilizadorid": {
+                                  "title": "utilizadorid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "clienteid": {
+                                  "title": "clienteid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "expira": {
+                                  "title": "expira",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "falha": {
+                                  "title": "falha",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "bloqueadoate": {
+                                  "title": "bloqueadoate",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Terminar_pendente": {
+                          "runAfter": {
+                            "Responder_pendente": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "Terminate",
+                          "inputs": {
+                            "runStatus": "Succeeded"
+                          }
+                        }
+                      }
+                    },
+                    "Recusada": {
+                      "case": "727270002",
+                      "actions": {
+                        "Responder_recusada": {
+                          "runAfter": {},
+                          "type": "Response",
+                          "kind": "PowerApp",
+                          "inputs": {
+                            "statusCode": 200,
+                            "body": {
+                              "resultado": "erro",
+                              "mensagem": "O pedido desta conta foi recusado. Fala com a GesEventos.",
+                              "token": "",
+                              "nome": "",
+                              "perfil": "",
+                              "utilizadorid": "",
+                              "clienteid": "",
+                              "expira": "",
+                              "falha": "",
+                              "bloqueadoate": ""
+                            },
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "resultado": {
+                                  "title": "resultado",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "mensagem": {
+                                  "title": "mensagem",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "token": {
+                                  "title": "token",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "nome": {
+                                  "title": "nome",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "perfil": {
+                                  "title": "perfil",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "utilizadorid": {
+                                  "title": "utilizadorid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "clienteid": {
+                                  "title": "clienteid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "expira": {
+                                  "title": "expira",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "falha": {
+                                  "title": "falha",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "bloqueadoate": {
+                                  "title": "bloqueadoate",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Terminar_recusada": {
+                          "runAfter": {
+                            "Responder_recusada": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "Terminate",
+                          "inputs": {
+                            "runStatus": "Succeeded"
+                          }
+                        }
+                      }
+                    },
+                    "Bloqueada": {
+                      "case": "727270003",
+                      "actions": {
+                        "Responder_bloqueada": {
+                          "runAfter": {},
+                          "type": "Response",
+                          "kind": "PowerApp",
+                          "inputs": {
+                            "statusCode": 200,
+                            "body": {
+                              "resultado": "erro",
+                              "mensagem": "Esta conta foi bloqueada pelo Gestor. Fala com a GesEventos.",
+                              "token": "",
+                              "nome": "",
+                              "perfil": "",
+                              "utilizadorid": "",
+                              "clienteid": "",
+                              "expira": "",
+                              "falha": "",
+                              "bloqueadoate": ""
+                            },
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "resultado": {
+                                  "title": "resultado",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "mensagem": {
+                                  "title": "mensagem",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "token": {
+                                  "title": "token",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "nome": {
+                                  "title": "nome",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "perfil": {
+                                  "title": "perfil",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "utilizadorid": {
+                                  "title": "utilizadorid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "clienteid": {
+                                  "title": "clienteid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "expira": {
+                                  "title": "expira",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "falha": {
+                                  "title": "falha",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "bloqueadoate": {
+                                  "title": "bloqueadoate",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Terminar_bloqueada": {
+                          "runAfter": {
+                            "Responder_bloqueada": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "Terminate",
+                          "inputs": {
+                            "runStatus": "Succeeded"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "default": {
+                    "actions": {}
+                  },
+                  "expression": "@string(first(outputs('Procurar')?['body/value'])?['gev_estadoconta'])",
+                  "type": "Switch"
+                },
+                "Abrir_sessao": {
+                  "runAfter": {
+                    "Conforme_o_estado": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_sessaos",
+                      "item/gev_nome": "@{first(outputs('Procurar')?['body/value'])?['gev_nome']} · @{formatDateTime(utcNow(),'yyyy-MM-dd HH:mm')} UTC",
+                      "item/gev_testemunho": "@replace(concat(guid(),guid()),'-','')",
+                      "item/gev_expiraem": "@addHours(utcNow(),2)",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Registar_acesso": {
+                  "runAfter": {
+                    "Abrir_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_utilizadors",
+                      "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                      "item/gev_ultimoacesso": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Responder_ok": {
+                  "runAfter": {
+                    "Registar_acesso": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "ok",
+                      "mensagem": "",
+                      "token": "@{outputs('Abrir_sessao')?['body/gev_testemunho']}",
+                      "nome": "@{first(outputs('Procurar')?['body/value'])?['gev_nome']}",
+                      "perfil": "@{if(equals(first(outputs('Procurar')?['body/value'])?['gev_perfil'],727270002),'Gestor',if(equals(first(outputs('Procurar')?['body/value'])?['gev_perfil'],727270001),'Funcionário','Cliente'))}",
+                      "utilizadorid": "@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']}",
+                      "clienteid": "@{coalesce(first(outputs('Procurar')?['body/value'])?['_gev_cliente_value'],'')}",
+                      "expira": "@{outputs('Abrir_sessao')?['body/gev_expiraem']}",
+                      "falha": "",
+                      "bloqueadoate": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "falha": {
+                          "title": "falha",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "bloqueadoate": {
+                          "title": "bloqueadoate",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs"
+                      ]
+                    }
+                  }
+                },
+                "Depois_entrada": {
+                  "actions": {
+                    "Registar_atividade": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_atividades",
+                          "item/gev_acao": "Entrada",
+                          "item/gev_tabela": "Utilizador",
+                          "item/gev_registo": "@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']}",
+                          "item/gev_detalhe": "",
+                          "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']})"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Responder_ok": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Scope"
+                },
+                "Fim_entrada": {
+                  "runAfter": {
+                    "Depois_entrada": [
+                      "Succeeded",
+                      "Failed",
+                      "Skipped",
+                      "TimedOut"
+                    ]
+                  },
+                  "type": "Compose",
+                  "inputs": "fim"
+                }
+              },
+              "runAfter": {
+                "Verificar": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Contar_falhas": {
+                    "runAfter": {},
+                    "type": "Compose",
+                    "inputs": "@add(coalesce(first(outputs('Procurar')?['body/value'])?['gev_tentativasfalhadas'],0),1)"
+                  },
+                  "Quinta_falha": {
+                    "actions": {
+                      "Fim_do_bloqueio": {
+                        "runAfter": {},
+                        "type": "Compose",
+                        "inputs": "@addMinutes(utcNow(),5,'yyyy-MM-ddTHH:mm:ssZ')"
+                      },
+                      "Bloquear": {
+                        "runAfter": {
+                          "Fim_do_bloqueio": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "gev_utilizadors",
+                            "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                            "item/gev_tentativasfalhadas": 0,
+                            "item/gev_bloqueadoate": "@outputs('Fim_do_bloqueio')"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        },
+                        "runtimeConfiguration": {
+                          "secureData": {
+                            "properties": [
+                              "inputs",
+                              "outputs"
+                            ]
+                          }
+                        }
+                      },
+                      "Responder_quinta_falha": {
+                        "runAfter": {
+                          "Bloquear": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "Response",
+                        "kind": "PowerApp",
+                        "inputs": {
+                          "statusCode": 200,
+                          "body": {
+                            "resultado": "erro",
+                            "mensagem": "Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 5 minutos.",
+                            "token": "",
+                            "nome": "",
+                            "perfil": "",
+                            "utilizadorid": "",
+                            "clienteid": "",
+                            "expira": "",
+                            "falha": "bloqueado",
+                            "bloqueadoate": "@{outputs('Fim_do_bloqueio')}"
+                          },
+                          "schema": {
+                            "type": "object",
+                            "properties": {
+                              "resultado": {
+                                "title": "resultado",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "mensagem": {
+                                "title": "mensagem",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "token": {
+                                "title": "token",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "nome": {
+                                "title": "nome",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "perfil": {
+                                "title": "perfil",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "utilizadorid": {
+                                "title": "utilizadorid",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "clienteid": {
+                                "title": "clienteid",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "expira": {
+                                "title": "expira",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "falha": {
+                                "title": "falha",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              },
+                              "bloqueadoate": {
+                                "title": "bloqueadoate",
+                                "type": "string",
+                                "x-ms-dynamically-added": true
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "Depois_bloqueio": {
+                        "actions": {
+                          "Atividade_bloqueio": {
+                            "runAfter": {},
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "CreateRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_atividades",
+                                "item/gev_acao": "Bloqueio de 5 minutos (5 falhas)",
+                                "item/gev_tabela": "Utilizador",
+                                "item/gev_registo": "@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']}",
+                                "item/gev_detalhe": "",
+                                "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']})"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "Responder_quinta_falha": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "Scope"
+                      },
+                      "Fim_bloqueio": {
+                        "runAfter": {
+                          "Depois_bloqueio": [
+                            "Succeeded",
+                            "Failed",
+                            "Skipped",
+                            "TimedOut"
+                          ]
+                        },
+                        "type": "Compose",
+                        "inputs": "fim"
+                      }
+                    },
+                    "runAfter": {
+                      "Contar_falhas": [
+                        "Succeeded"
+                      ]
+                    },
+                    "else": {
+                      "actions": {
+                        "Registar_falha": {
+                          "runAfter": {},
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "gev_utilizadors",
+                              "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                              "item/gev_tentativasfalhadas": "@outputs('Contar_falhas')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Responder_invalido": {
+                          "runAfter": {
+                            "Registar_falha": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "Response",
+                          "kind": "PowerApp",
+                          "inputs": {
+                            "statusCode": 200,
+                            "body": {
+                              "resultado": "erro",
+                              "mensagem": "E-mail ou palavra-passe incorretos.",
+                              "token": "",
+                              "nome": "",
+                              "perfil": "",
+                              "utilizadorid": "",
+                              "clienteid": "",
+                              "expira": "",
+                              "falha": "credenciais",
+                              "bloqueadoate": ""
+                            },
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "resultado": {
+                                  "title": "resultado",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "mensagem": {
+                                  "title": "mensagem",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "token": {
+                                  "title": "token",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "nome": {
+                                  "title": "nome",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "perfil": {
+                                  "title": "perfil",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "utilizadorid": {
+                                  "title": "utilizadorid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "clienteid": {
+                                  "title": "clienteid",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "expira": {
+                                  "title": "expira",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "falha": {
+                                  "title": "falha",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                },
+                                "bloqueadoate": {
+                                  "title": "bloqueadoate",
+                                  "type": "string",
+                                  "x-ms-dynamically-added": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "expression": {
+                      "greaterOrEquals": [
+                        "@outputs('Contar_falhas')",
+                        5
+                      ]
+                    },
+                    "type": "If"
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@body('Verificar')?['valido']",
+                  true
+                ]
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {},
+          "type": "Scope"
+        },
+        "Tratar_erro": {
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "O serviço de verificação não respondeu. Esta tentativa não conta para o bloqueio. Tenta de novo dentro de momentos.",
+                  "token": "",
+                  "nome": "",
+                  "perfil": "",
+                  "utilizadorid": "",
+                  "clienteid": "",
+                  "expira": "",
+                  "falha": "",
+                  "bloqueadoate": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "token": {
+                      "title": "token",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "nome": {
+                      "title": "nome",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "perfil": {
+                      "title": "perfil",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "utilizadorid": {
+                      "title": "utilizadorid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "clienteid": {
+                      "title": "clienteid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "expira": {
+                      "title": "expira",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "falha": {
+                      "title": "falha",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "bloqueadoate": {
+                      "title": "bloqueadoate",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

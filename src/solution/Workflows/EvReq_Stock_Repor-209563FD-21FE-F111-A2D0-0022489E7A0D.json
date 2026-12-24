@@ -1,0 +1,753 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "RecursoId",
+                  "type": "string",
+                  "description": "GUID do consumível",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Quantidade",
+                  "type": "string",
+                  "description": "Unidades a acrescentar, inteiro de 1 a 100 000",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Tentar": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_gestor": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_perfil']",
+                    727270002
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_so_gestor": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só o Gestor repõe o stock.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_gestor": {
+                  "runAfter": {
+                    "Responder_so_gestor": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Qtd_invalida": {
+              "runAfter": {
+                "So_gestor": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@or(empty(trim(coalesce(triggerBody()?['text_2'],''))),and(not(empty(trim(coalesce(triggerBody()?['text_2'],'')))),or(not(isInt(trim(coalesce(triggerBody()?['text_2'],'')))),less(int(if(isInt(trim(coalesce(triggerBody()?['text_2'],''))),trim(coalesce(triggerBody()?['text_2'],'')),'0')),1),greater(int(if(isInt(trim(coalesce(triggerBody()?['text_2'],''))),trim(coalesce(triggerBody()?['text_2'],'')),'0')),100000))))",
+                  true
+                ]
+              },
+              "actions": {
+                "Responder_qtd": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A quantidade a repor é um número inteiro de 1 a 100 000.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_qtd": {
+                  "runAfter": {
+                    "Responder_qtd": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_recurso": {
+              "runAfter": {
+                "Qtd_invalida": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_recursos",
+                  "recordId": "@{trim(coalesce(triggerBody()?['text_1'],''))}",
+                  "$select": "gev_recursoid,gev_nome,gev_codigo,gev_tipo,gev_estado,gev_stock,gev_stockminimo"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "Ler_recurso": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(not(equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002)),'tipo',if(equals(outputs('Ler_recurso')?['body']?['gev_estado'],727270002),'inativo',if(greater(add(int(coalesce(outputs('Ler_recurso')?['body']?['gev_stock'],0)),int(if(isInt(trim(coalesce(triggerBody()?['text_2'],''))),trim(coalesce(triggerBody()?['text_2'],'')),'0'))),1000000),'maximo','ok')))",
+              "cases": {
+                "tipo": {
+                  "case": "tipo",
+                  "actions": {
+                    "Responder_tipo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Só os consumíveis têm stock para repor.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_tipo": {
+                      "runAfter": {
+                        "Responder_tipo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "inativo": {
+                  "case": "inativo",
+                  "actions": {
+                    "Responder_inativo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Este consumível está Inativo. Põe-no Disponível em Recursos antes de repor o stock.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_inativo": {
+                      "runAfter": {
+                        "Responder_inativo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "maximo": {
+                  "case": "maximo",
+                  "actions": {
+                    "Responder_maximo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O stock ficava acima de 1 000 000 unidades. Confirma a quantidade.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_maximo": {
+                      "runAfter": {
+                        "Responder_maximo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Reler_stock": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_recursos",
+                  "recordId": "@{outputs('Ler_recurso')?['body']?['gev_recursoid']}",
+                  "$select": "gev_stock"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Stock_antes": {
+              "runAfter": {
+                "Reler_stock": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@int(coalesce(outputs('Reler_stock')?['body/gev_stock'],0))"
+            },
+            "Stock_novo": {
+              "runAfter": {
+                "Stock_antes": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@add(outputs('Stock_antes'),int(if(isInt(trim(coalesce(triggerBody()?['text_2'],''))),trim(coalesce(triggerBody()?['text_2'],'')),'0')))"
+            },
+            "Gravar_stock": {
+              "runAfter": {
+                "Stock_novo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_recursos",
+                  "recordId": "@outputs('Ler_recurso')?['body']?['gev_recursoid']",
+                  "item/gev_stock": "@outputs('Stock_novo')"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Responder_ok": {
+              "runAfter": {
+                "Gravar_stock": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Stock de @{outputs('Ler_recurso')?['body']?['gev_nome']} reposto: @{outputs('Stock_antes')} → @{outputs('Stock_novo')}.@{if(less(outputs('Stock_novo'),int(coalesce(outputs('Ler_recurso')?['body']?['gev_stockminimo'],0))),concat(' Continua abaixo do mínimo (',string(int(coalesce(outputs('Ler_recurso')?['body']?['gev_stockminimo'],0))),').'),'')}",
+                  "id": "@{outputs('Ler_recurso')?['body']?['gev_recursoid']}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_reposto": {
+              "runAfter": {
+                "Responder_ok": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Atividade_reposto": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Reposição de stock",
+                      "item/gev_tabela": "Recurso",
+                      "item/gev_registo": "@{outputs('Ler_recurso')?['body']?['gev_codigo']}",
+                      "item/gev_detalhe": "+@{int(if(isInt(trim(coalesce(triggerBody()?['text_2'],''))),trim(coalesce(triggerBody()?['text_2'],'')),'0'))} (@{outputs('Stock_antes')} → @{outputs('Stock_novo')}, mínimo @{int(coalesce(outputs('Ler_recurso')?['body']?['gev_stockminimo'],0))})",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Fim_reposto": {
+              "runAfter": {
+                "Depois_reposto": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível repor o stock. Confirma que o consumível ainda existe e tenta de novo.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

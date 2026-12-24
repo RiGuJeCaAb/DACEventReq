@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{760b551f-cef4-f111-84e9-0022489e7a0d}" name="DACEventReq Gestor" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <Description>Função da app DACEventReq (Gestor). Dar junto com «Utilizador Básico».</Description>
+  <RolePrivileges>
+    <RolePrivilege name="prvAppendgev_Atividade" level="Global" />
+    <RolePrivilege name="prvAppendgev_Cliente" level="Global" />
+    <RolePrivilege name="prvAppendgev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvAppendgev_Recurso" level="Global" />
+    <RolePrivilege name="prvAppendgev_Reserva" level="Global" />
+    <RolePrivilege name="prvAppendTogev_Cliente" level="Global" />
+    <RolePrivilege name="prvAppendTogev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvAppendTogev_Recurso" level="Global" />
+    <RolePrivilege name="prvAppendTogev_Reserva" level="Global" />
+    <RolePrivilege name="prvAppendTogev_Utilizador" level="Global" />
+    <RolePrivilege name="prvAssigngev_Cliente" level="Global" />
+    <RolePrivilege name="prvAssigngev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvAssigngev_Recurso" level="Global" />
+    <RolePrivilege name="prvAssigngev_Reserva" level="Global" />
+    <RolePrivilege name="prvCreategev_Atividade" level="Global" />
+    <RolePrivilege name="prvCreategev_Cliente" level="Global" />
+    <RolePrivilege name="prvCreategev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvCreategev_Recurso" level="Global" />
+    <RolePrivilege name="prvCreategev_Reserva" level="Global" />
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvDeletegev_Cliente" level="Global" />
+    <RolePrivilege name="prvDeletegev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvDeletegev_Recurso" level="Global" />
+    <RolePrivilege name="prvDeletegev_Reserva" level="Global" />
+    <RolePrivilege name="prvReadgev_Atividade" level="Global" />
+    <RolePrivilege name="prvReadgev_Cliente" level="Global" />
+    <RolePrivilege name="prvReadgev_FicheiroPedido" level="Global" />
+    <RolePrivilege name="prvReadgev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvReadgev_PedidoCliente" level="Global" />
+    <RolePrivilege name="prvReadgev_Recurso" level="Global" />
+    <RolePrivilege name="prvReadgev_Reserva" level="Global" />
+    <RolePrivilege name="prvReadgev_Sessao" level="Global" />
+    <RolePrivilege name="prvReadgev_Utilizador" level="Global" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvSharegev_Cliente" level="Global" />
+    <RolePrivilege name="prvSharegev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvSharegev_Recurso" level="Global" />
+    <RolePrivilege name="prvSharegev_Reserva" level="Global" />
+    <RolePrivilege name="prvWritegev_Cliente" level="Global" />
+    <RolePrivilege name="prvWritegev_LinhaReserva" level="Global" />
+    <RolePrivilege name="prvWritegev_Recurso" level="Global" />
+    <RolePrivilege name="prvWritegev_Reserva" level="Global" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

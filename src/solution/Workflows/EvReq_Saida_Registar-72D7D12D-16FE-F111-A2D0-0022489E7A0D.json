@@ -1,0 +1,1710 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "ReservaId",
+                  "type": "string",
+                  "description": "GUID da reserva",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Acao",
+                  "type": "string",
+                  "description": "saida, devolucao ou acertar",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "Linhas",
+                  "type": "string",
+                  "description": "JSON: na saída [{linha: GUID}], na devolução [{linha: GUID, estado: bom|danos|falta, devolvida: inteiro}], de 1 a 20. Vazio em acertar",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Iniciar_erros": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "erros",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_aplicar": {
+          "runAfter": {
+            "Iniciar_erros": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "aplicar",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_manutencao": {
+          "runAfter": {
+            "Iniciar_aplicar": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "manutencao",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_sem_stock": {
+          "runAfter": {
+            "Iniciar_manutencao": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "sem_stock",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Tentar": {
+          "runAfter": {
+            "Iniciar_sem_stock": [
+              "Succeeded"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_equipa": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "contains": [
+                    "@createArray(727270001,727270002)",
+                    "@outputs('Ler_quem')?['body']?['gev_perfil']"
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_so_equipa": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só o Funcionário e o Gestor registam saídas e devoluções.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_equipa": {
+                  "runAfter": {
+                    "Responder_so_equipa": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_reserva": {
+              "runAfter": {
+                "So_equipa": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "recordId": "@{trim(coalesce(triggerBody()?['text_1'],''))}",
+                  "$select": "gev_reservaid,gev_numero,gev_estado,gev_inicio,gev_fim,_gev_cliente_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Ler_linhas_reserva": {
+              "runAfter": {
+                "Ler_reserva": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_linhareservas",
+                  "$select": "gev_linhareservaid,gev_nome,gev_quantidade,gev_saidaem,gev_devolucaoem,_gev_recurso_value",
+                  "$filter": "_gev_reserva_value eq @{outputs('Ler_reserva')?['body']?['gev_reservaid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Ler_pedidas": {
+              "runAfter": {
+                "Ler_linhas_reserva": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@json(if(empty(trim(coalesce(triggerBody()?['text_3'],''))),'[]',trim(coalesce(triggerBody()?['text_3'],''))))"
+            },
+            "Ids_pedidas": {
+              "runAfter": {
+                "Ler_pedidas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('Ler_pedidas')",
+                "select": "@toLower(string(item()?['linha']))"
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "Ids_pedidas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(not(contains(createArray('saida','devolucao','acertar'),toLower(trim(coalesce(triggerBody()?['text_2'],''))))),'acao',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar'),not(contains(createArray(727270001,727270002),outputs('Ler_reserva')?['body']?['gev_estado']))),'nao_acerta',if(and(not(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar')),or(less(length(body('Ids_pedidas')),1),greater(length(body('Ids_pedidas')),20))),'linhas',if(less(length(union(body('Ids_pedidas'),body('Ids_pedidas'))),length(body('Ids_pedidas'))),'repetida',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),not(contains(createArray(727270001,727270002),outputs('Ler_reserva')?['body']?['gev_estado']))),'nao_sai',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'devolucao'),not(equals(outputs('Ler_reserva')?['body']?['gev_estado'],727270002))),'nao_devolve',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),less(ticks(utcNow()),ticks(addHours(outputs('Ler_reserva')?['body']?['gev_inicio'],-24)))),'cedo',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),greater(ticks(utcNow()),ticks(outputs('Ler_reserva')?['body']?['gev_fim']))),'acabou','ok'))))))))",
+              "cases": {
+                "acao": {
+                  "case": "acao",
+                  "actions": {
+                    "Responder_acao": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Ação desconhecida.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_acao": {
+                      "runAfter": {
+                        "Responder_acao": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "nao_acerta": {
+                  "case": "nao_acerta",
+                  "actions": {
+                    "Responder_nao_acerta": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Só se acerta o estado de reservas Confirmadas ou Em uso.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nao_acerta": {
+                      "runAfter": {
+                        "Responder_nao_acerta": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "linhas": {
+                  "case": "linhas",
+                  "actions": {
+                    "Responder_linhas": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe entre 1 e 20 recursos da reserva.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_linhas": {
+                      "runAfter": {
+                        "Responder_linhas": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "repetida": {
+                  "case": "repetida",
+                  "actions": {
+                    "Responder_repetida": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O mesmo recurso aparece duas vezes.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_repetida": {
+                      "runAfter": {
+                        "Responder_repetida": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "nao_sai": {
+                  "case": "nao_sai",
+                  "actions": {
+                    "Responder_nao_sai": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nao_sai": {
+                      "runAfter": {
+                        "Responder_nao_sai": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "nao_devolve": {
+                  "case": "nao_devolve",
+                  "actions": {
+                    "Responder_nao_devolve": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Só se devolvem recursos de reservas Em uso.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nao_devolve": {
+                      "runAfter": {
+                        "Responder_nao_devolve": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "cedo": {
+                  "case": "cedo",
+                  "actions": {
+                    "Responder_cedo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Ainda é cedo: a saída regista-se a partir de 24 horas antes do início da reserva.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_cedo": {
+                      "runAfter": {
+                        "Responder_cedo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "acabou": {
+                  "case": "acabou",
+                  "actions": {
+                    "Responder_acabou": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O fim desta reserva já passou: já não se regista a saída.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_acabou": {
+                      "runAfter": {
+                        "Responder_acabou": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Rever_linhas": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar'),json('[]'),outputs('Ler_pedidas'))",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "actions": {
+                "Esta_linha": {
+                  "runAfter": {},
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@outputs('Ler_linhas_reserva')?['body/value']",
+                    "where": "@equals(toLower(string(item()?['gev_linhareservaid'])),toLower(string(items('Rever_linhas')?['linha'])))"
+                  }
+                },
+                "Linha_existe": {
+                  "runAfter": {
+                    "Esta_linha": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@length(body('Esta_linha'))",
+                      0
+                    ]
+                  },
+                  "actions": {
+                    "Juntar_erro_alheia": {
+                      "runAfter": {},
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "erros",
+                        "value": "um dos recursos já não pertence a esta reserva (carrega em Atualizar)"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Ler_recurso_s": {
+                        "runAfter": {},
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "GetItem",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "gev_recursos",
+                            "recordId": "@{first(body('Esta_linha'))?['_gev_recurso_value']}",
+                            "$select": "gev_recursoid,gev_nome,gev_tipo,gev_estado,gev_stock"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Problema_s": {
+                        "runAfter": {
+                          "Ler_recurso_s": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "Compose",
+                        "inputs": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),if(not(empty(first(body('Esta_linha'))?['gev_saidaem'])),concat(first(body('Esta_linha'))?['gev_nome'],' já saiu'),if(and(not(equals(outputs('Ler_recurso_s')?['body']?['gev_tipo'],727270002)),not(equals(outputs('Ler_recurso_s')?['body']?['gev_estado'],727270000))),concat(first(body('Esta_linha'))?['gev_nome'],' está em manutenção ou inativo'),if(and(equals(outputs('Ler_recurso_s')?['body']?['gev_tipo'],727270002),less(int(coalesce(outputs('Ler_recurso_s')?['body']?['gev_stock'],0)),int(coalesce(first(body('Esta_linha'))?['gev_quantidade'],1)))),concat(first(body('Esta_linha'))?['gev_nome'],': só há ',string(int(coalesce(outputs('Ler_recurso_s')?['body']?['gev_stock'],0))),' em stock'),''))),if(empty(first(body('Esta_linha'))?['gev_saidaem']),concat(first(body('Esta_linha'))?['gev_nome'],' ainda não saiu'),if(not(empty(first(body('Esta_linha'))?['gev_devolucaoem'])),concat(first(body('Esta_linha'))?['gev_nome'],' já foi devolvido'),if(and(not(equals(outputs('Ler_recurso_s')?['body']?['gev_tipo'],727270002)),not(contains(createArray('bom','danos','falta'),toLower(trim(string(coalesce(items('Rever_linhas')?['estado'],''))))))),concat(first(body('Esta_linha'))?['gev_nome'],': escolhe como volta (bom, com danos ou em falta)'),if(and(equals(outputs('Ler_recurso_s')?['body']?['gev_tipo'],727270002),or(not(isInt(trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0'))))),less(int(if(isInt(trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0')))),trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0'))),'0')),0),greater(int(if(isInt(trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0')))),trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0'))),'0')),int(coalesce(first(body('Esta_linha'))?['gev_quantidade'],1))))),concat(first(body('Esta_linha'))?['gev_nome'],': os que sobraram vão de 0 a ',string(int(coalesce(first(body('Esta_linha'))?['gev_quantidade'],1)))),'')))))"
+                      },
+                      "Linha_com_problema_s": {
+                        "runAfter": {
+                          "Problema_s": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "If",
+                        "expression": {
+                          "not": {
+                            "equals": [
+                              "@empty(outputs('Problema_s'))",
+                              true
+                            ]
+                          }
+                        },
+                        "actions": {
+                          "Juntar_erro_s": {
+                            "runAfter": {},
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "erros",
+                              "value": "@{outputs('Problema_s')}"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Juntar_aplicar": {
+                              "runAfter": {},
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "aplicar",
+                                "value": {
+                                  "linha": "@{first(body('Esta_linha'))?['gev_linhareservaid']}",
+                                  "recurso": "@{outputs('Ler_recurso_s')?['body']?['gev_recursoid']}",
+                                  "nome": "@{outputs('Ler_recurso_s')?['body']?['gev_nome']}",
+                                  "consumivel": "@equals(outputs('Ler_recurso_s')?['body']?['gev_tipo'],727270002)",
+                                  "quantidade": "@int(coalesce(first(body('Esta_linha'))?['gev_quantidade'],1))",
+                                  "estado": "@{toLower(trim(string(coalesce(items('Rever_linhas')?['estado'],''))))}",
+                                  "devolvida": "@int(if(isInt(trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0')))),trim(string(coalesce(items('Rever_linhas')?['devolvida'],'0'))),'0'))"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Ha_erros": {
+              "runAfter": {
+                "Rever_linhas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(variables('erros'))",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_erros": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Não foi possível registar a @{toLower(if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),'Saída','Devolução'))}: @{join(variables('erros'),'; ')}.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_erros": {
+                  "runAfter": {
+                    "Responder_erros": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Reler_reserva": {
+              "runAfter": {
+                "Ha_erros": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "recordId": "@{outputs('Ler_reserva')?['body']?['gev_reservaid']}",
+                  "$select": "gev_estado"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Mudou_entretanto": {
+              "runAfter": {
+                "Reler_reserva": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Reler_reserva')?['body/gev_estado']",
+                    "@outputs('Ler_reserva')?['body']?['gev_estado']"
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_mudou": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A reserva @{outputs('Ler_reserva')?['body']?['gev_numero']} mudou de estado entretanto (está @{outputs('Reler_reserva')?['body/gev_estado@OData.Community.Display.V1.FormattedValue']}). Carrega em Atualizar.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_mudou": {
+                  "runAfter": {
+                    "Responder_mudou": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Aplicar": {
+              "runAfter": {
+                "Mudou_entretanto": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@variables('aplicar')",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "actions": {
+                "E_saida": {
+                  "runAfter": {},
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@toLower(trim(coalesce(triggerBody()?['text_2'],'')))",
+                      "saida"
+                    ]
+                  },
+                  "actions": {
+                    "Sai_consumivel": {
+                      "runAfter": {},
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@items('Aplicar')?['consumivel']",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Reler_stock_s": {
+                          "runAfter": {},
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "gev_recursos",
+                              "recordId": "@{items('Aplicar')?['recurso']}",
+                              "$select": "gev_stock"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Ha_stock": {
+                          "runAfter": {
+                            "Reler_stock_s": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "If",
+                          "expression": {
+                            "greaterOrEquals": [
+                              "@int(coalesce(outputs('Reler_stock_s')?['body/gev_stock'],0))",
+                              "@items('Aplicar')?['quantidade']"
+                            ]
+                          },
+                          "actions": {
+                            "Gravar_saida_c": {
+                              "runAfter": {},
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "operationId": "UpdateOnlyRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "gev_linhareservas",
+                                  "recordId": "@items('Aplicar')?['linha']",
+                                  "item/gev_saidaem": "@{utcNow()}",
+                                  "item/gev_SaidaPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            },
+                            "Gravar_stock_s": {
+                              "runAfter": {
+                                "Gravar_saida_c": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "operationId": "UpdateOnlyRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "gev_recursos",
+                                  "recordId": "@items('Aplicar')?['recurso']",
+                                  "item/gev_stock": "@sub(int(coalesce(outputs('Reler_stock_s')?['body/gev_stock'],0)),items('Aplicar')?['quantidade'])"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Juntar_sem_stock": {
+                                "runAfter": {},
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                  "name": "sem_stock",
+                                  "value": "@items('Aplicar')?['nome']"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Gravar_saida": {
+                            "runAfter": {},
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_linhareservas",
+                                "recordId": "@items('Aplicar')?['linha']",
+                                "item/gev_saidaem": "@{utcNow()}",
+                                "item/gev_SaidaPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Danificado": {
+                        "runAfter": {},
+                        "type": "If",
+                        "expression": {
+                          "and": [
+                            {
+                              "equals": [
+                                "@items('Aplicar')?['consumivel']",
+                                false
+                              ]
+                            },
+                            {
+                              "not": {
+                                "equals": [
+                                  "@items('Aplicar')?['estado']",
+                                  "bom"
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Por_em_manutencao": {
+                            "runAfter": {},
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_recursos",
+                                "recordId": "@items('Aplicar')?['recurso']",
+                                "item/gev_estado": 727270001
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Juntar_manutencao": {
+                            "runAfter": {
+                              "Por_em_manutencao": [
+                                "Succeeded"
+                              ]
+                            },
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "manutencao",
+                              "value": "@items('Aplicar')?['nome']"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {}
+                        }
+                      },
+                      "Gravar_devolucao": {
+                        "runAfter": {
+                          "Danificado": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "gev_linhareservas",
+                            "recordId": "@items('Aplicar')?['linha']",
+                            "item/gev_devolucaoem": "@{utcNow()}",
+                            "item/gev_DevolucaoPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})",
+                            "item/gev_quantidadedevolvida": "@if(items('Aplicar')?['consumivel'],items('Aplicar')?['devolvida'],null)",
+                            "item/gev_estadoequipamento": "@if(items('Aplicar')?['consumivel'],727270000,if(equals(items('Aplicar')?['estado'],'bom'),727270000,if(equals(items('Aplicar')?['estado'],'danos'),727270001,727270002)))"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Repor": {
+                        "runAfter": {
+                          "Gravar_devolucao": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "If",
+                        "expression": {
+                          "and": [
+                            {
+                              "equals": [
+                                "@items('Aplicar')?['consumivel']",
+                                true
+                              ]
+                            },
+                            {
+                              "greater": [
+                                "@items('Aplicar')?['devolvida']",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Reler_stock_d": {
+                            "runAfter": {},
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_recursos",
+                                "recordId": "@{items('Aplicar')?['recurso']}",
+                                "$select": "gev_stock"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Gravar_stock_d": {
+                            "runAfter": {
+                              "Reler_stock_d": [
+                                "Succeeded"
+                              ]
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_recursos",
+                                "recordId": "@items('Aplicar')?['recurso']",
+                                "item/gev_stock": "@add(int(coalesce(outputs('Reler_stock_d')?['body/gev_stock'],0)),items('Aplicar')?['devolvida'])"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Reler_linhas": {
+              "runAfter": {
+                "Aplicar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_linhareservas",
+                  "$select": "gev_linhareservaid,gev_saidaem,gev_devolucaoem",
+                  "$filter": "_gev_reserva_value eq @{outputs('Ler_reserva')?['body']?['gev_reservaid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Fora_depois": {
+              "runAfter": {
+                "Reler_linhas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@outputs('Reler_linhas')?['body/value']",
+                "where": "@and(not(empty(item()?['gev_saidaem'])),empty(item()?['gev_devolucaoem']))"
+              }
+            },
+            "Por_sair_depois": {
+              "runAfter": {
+                "Fora_depois": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@outputs('Reler_linhas')?['body/value']",
+                "where": "@empty(item()?['gev_saidaem'])"
+              }
+            },
+            "Estado_novo": {
+              "runAfter": {
+                "Por_sair_depois": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@if(and(greater(sub(length(outputs('Reler_linhas')?['body/value']),length(body('Por_sair_depois'))),0),equals(length(body('Fora_depois')),0),or(equals(length(body('Por_sair_depois')),0),greater(ticks(utcNow()),ticks(outputs('Ler_reserva')?['body']?['gev_fim'])))),727270003,if(greater(sub(length(outputs('Reler_linhas')?['body/value']),length(body('Por_sair_depois'))),0),727270002,outputs('Ler_reserva')?['body']?['gev_estado']))"
+            },
+            "Reler_reserva_fim": {
+              "runAfter": {
+                "Estado_novo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "recordId": "@{outputs('Ler_reserva')?['body']?['gev_reservaid']}",
+                  "$select": "gev_estado"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Mudar_estado": {
+              "runAfter": {
+                "Reler_reserva_fim": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@outputs('Estado_novo')",
+                        "@outputs('Reler_reserva_fim')?['body/gev_estado']"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": [
+                      "@createArray(727270001,727270002)",
+                      "@outputs('Reler_reserva_fim')?['body/gev_estado']"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Gravar_estado": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_reservas",
+                      "recordId": "@outputs('Ler_reserva')?['body']?['gev_reservaid']",
+                      "item/gev_estado": "@outputs('Estado_novo')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Responder_ok": {
+              "runAfter": {
+                "Mudar_estado": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar'),concat('Estado da reserva ',outputs('Ler_reserva')?['body']?['gev_numero'],if(equals(outputs('Estado_novo'),outputs('Reler_reserva_fim')?['body/gev_estado']),' confirmado: já estava certo.',if(equals(outputs('Estado_novo'),727270003),' acertado para Concluída.',' acertado para Em uso.'))),concat(if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),'Saída','Devolução'),' registada na reserva ',outputs('Ler_reserva')?['body']?['gev_numero'],': ',string(sub(length(variables('aplicar')),length(variables('sem_stock')))),if(equals(sub(length(variables('aplicar')),length(variables('sem_stock'))),1),' recurso.',' recursos.'),if(equals(outputs('Estado_novo'),727270003),' A reserva ficou Concluída.',if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),concat(' A reserva está Em uso.',if(greater(length(body('Por_sair_depois')),0),concat(' Faltam sair ',string(length(body('Por_sair_depois'))),'.'),'')),concat(' Ficam ',string(length(body('Fora_depois'))),' por devolver.')))))}@{if(greater(length(variables('sem_stock')),0),concat(' Não saíram por falta de stock: ',join(variables('sem_stock'),', '),'.'),'')}@{if(greater(length(variables('manutencao')),0),concat(' Passaram a Em manutenção: ',join(variables('manutencao'),', '),'.'),'')}@{if(and(not(equals(outputs('Estado_novo'),outputs('Reler_reserva_fim')?['body/gev_estado'])),not(contains(createArray(727270001,727270002),outputs('Reler_reserva_fim')?['body/gev_estado']))),' Atenção: a reserva mudou de estado entretanto e não foi alterada.','')}",
+                  "id": "@{outputs('Ler_reserva')?['body']?['gev_reservaid']}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_registada": {
+              "runAfter": {
+                "Responder_ok": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Aplicadas": {
+                  "runAfter": {},
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@variables('aplicar')",
+                    "where": "@not(contains(variables('sem_stock'),item()?['nome']))"
+                  }
+                },
+                "Nomes_aplicados": {
+                  "runAfter": {
+                    "Aplicadas": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Select",
+                  "inputs": {
+                    "from": "@body('Aplicadas')",
+                    "select": "@if(item()?['consumivel'],concat(item()?['nome'],' (',string(item()?['quantidade']),if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'devolucao'),concat(', sobraram ',string(item()?['devolvida'])),''),')'),if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'devolucao'),concat(item()?['nome'],' (',item()?['estado'],')'),item()?['nome']))"
+                  }
+                },
+                "Atividade_registada": {
+                  "runAfter": {
+                    "Nomes_aplicados": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar'),'Acerto do estado da reserva',concat(if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'saida'),'Saída','Devolução'),' de recursos'))}",
+                      "item/gev_tabela": "Reserva",
+                      "item/gev_registo": "@{outputs('Ler_reserva')?['body']?['gev_numero']}",
+                      "item/gev_detalhe": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'acertar'),if(equals(outputs('Estado_novo'),727270003),'Concluída',if(equals(outputs('Estado_novo'),727270002),'Em uso','sem mudança')),join(body('Nomes_aplicados'),', '))}",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Fim_registada": {
+              "runAfter": {
+                "Depois_registada": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível registar. Confirma que a reserva e os recursos ainda existem e tenta de novo.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

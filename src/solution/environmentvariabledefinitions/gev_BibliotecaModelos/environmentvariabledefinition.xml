@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="gev_BibliotecaModelos">
+  <description default="Identificador da biblioteca Modelos para o conector Excel Online (Business), o b!… que o 07 mostra no fim">
+    <label description="Identificador da biblioteca Modelos para o conector Excel Online (Business), o b!… que o 07 mostra no fim" languagecode="2070" />
+  </description>
+  <displayname default="Biblioteca Modelos (id)">
+    <label description="Biblioteca Modelos (id)" languagecode="2070" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

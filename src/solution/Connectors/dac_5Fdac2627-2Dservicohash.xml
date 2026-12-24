@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Connector xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <connectorid>b7f30a66-d52e-4405-b9d1-b82891ee6fe1</connectorid>
+  <description>Hash PBKDF2-SHA256 (600 000 iterações, salt de 16 bytes) e verificação de passwords para a revisão de pedidos da APP DAC2627. A password só passa pelo serviço, nunca fica guardada.</description>
+  <displayname>DAC2627-ServicoHash</displayname>
+  <iconbrandcolor></iconbrandcolor>
+  <name>dac_5Fdac2627-2Dservicohash</name>
+  <connectortype>1</connectortype>
+  <openapidefinition>/Connector/dac_5Fdac2627-2Dservicohash_openapidefinition.json</openapidefinition>
+  <connectionparameters>/Connector/dac_5Fdac2627-2Dservicohash_connectionparameters.json</connectionparameters>
+  <policytemplateinstances>/Connector/dac_5Fdac2627-2Dservicohash_policytemplateinstances.json</policytemplateinstances>
+  <iconblob>/Connector/dac_5Fdac2627-2Dservicohash_iconblob.Png</iconblob>
+</Connector>

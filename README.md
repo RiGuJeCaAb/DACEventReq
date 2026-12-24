@@ -37,7 +37,7 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito e publicado. D2-T01 a T10 validados |
 | Entrega D3: estatísticas por período (tipo de pedido, origem, estado, cliente, pedidos e tipo de ficheiro) com exportação CSV para o Excel | Feito e publicado. D3-T01 a T08 validados |
 | Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito e publicado. D4-T01 a T12 validados |
-| Solução exportada e desempacotada em `src/` | No fim |
+| Solução exportada e desempacotada em `src/` | Feito a 24/12, com a versão publicada nesse dia |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).
 
@@ -61,7 +61,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 | `construcao/dataverse/` | Scripts colados na consola do ambiente: modelo, funções de segurança, fluxos, dados de exemplo |
 | `construcao/app/` | Gerador (`gerar.py`) e os ecrãs `.pa.yaml` para colar no Power Apps Studio |
 | `construcao/testes/` | Simulação da Web API e verificações dos ecrãs |
-| `src/` | Solução Power Platform desempacotada (`pac solution unpack`) |
+| `src/solution/` | Solução Power Platform desempacotada (`pac solution unpack`): app, 23 fluxos, 9 tabelas, 4 funções de segurança e conector |
+| `src/app/` | Os 16 ecrãs e a App em YAML, tirados do `.msapp`, só para ler |
 | `servicos/` | Código de apoio próprio deste projeto (vazio: o serviço de hash vive no seu próprio repositório) |
 
 ## Verificar o kit sem tocar no ambiente
@@ -76,15 +77,17 @@ python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
 
 ## Como guardar uma versão da app
 
-1. Tira o valor atual das variáveis de ambiente da solução (levam dados do tenant). Enquanto estiverem vazias, os e-mails
-   dos fluxos não levam a ligação certa para a app, por isso faz os passos seguintes de seguida.
-2. No Power Apps, exporta a solução DACEventReq (não gerida) para um `.zip`.
-3. Desempacota com a Power Platform CLI:
+1. No Power Apps, exporta a solução DACEventReq (não gerida) para um `.zip`. O `.zip` leva os valores atuais das variáveis
+   de ambiente, incluindo a chave do serviço: não o partilhes e apaga-o no fim.
+2. Com a Power Platform CLI (`pac`) e o Python 3 instalados, corre:
    ```bash
-   pac solution unpack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged
+   python3 construcao/trazer_app.py DACEventReq_1_0_0_0.zip
    ```
-4. Volta a pôr o valor atual das variáveis no ambiente.
-5. Confirma que não ficaram valores de variáveis nem ligações no que foi desempacotado e faz commit com uma mensagem que
-   diga o que mudou.
+   O script desempacota com `pac solution unpack`, retira os valores das variáveis, troca os endereços do Dataverse e do App
+   Service por endereços fictícios, confirma que não sobrou nenhum, volta a empacotar para testar e só então atualiza `src/`.
+3. Vê as diferenças e faz commit com uma mensagem que diga o que mudou.
 
-Para voltar a importar, usa `pac solution pack` e importa o `.zip` gerado. Nunca edites os ficheiros da solução à mão.
+Para voltar a importar, empacota com `pac solution pack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged`.
+Antes de importar é preciso pôr o endereço real do App Service no campo `host` do conector, porque o do repositório é fictício.
+Na importação escolhem-se as ligações e preenchem-se as variáveis de ambiente. Esta importação ainda não foi testada noutro
+ambiente. Nunca edites os ficheiros de `src/` à mão.

@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="gev_LigacaoApp">
+  <description default="Endereço de reprodução da app, usado nos e-mails. Preencher depois de publicar a app.">
+    <label description="Endereço de reprodução da app, usado nos e-mails. Preencher depois de publicar a app." languagecode="2070" />
+  </description>
+  <displayname default="Ligação à app DACEventReq">
+    <label description="Ligação à app DACEventReq" languagecode="2070" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

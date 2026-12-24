@@ -1,0 +1,1667 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqsharepoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site SharePoint (gev_SiteSharePoint)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_SiteSharePoint",
+            "description": "Endereço do site dos ficheiros dos pedidos, por exemplo https://<tenant>.sharepoint.com/sites/GesEventosDACEventReq"
+          }
+        },
+        "URL do serviço de leitura (gev_UrlServicoLeitura)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_UrlServicoLeitura",
+            "description": "Endereço do App Service do serviço de hash, que também lê as fichas (/api/ler-ficha), sem / no fim"
+          }
+        },
+        "Chave do serviço de leitura (gev_ChaveServico)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_ChaveServico",
+            "description": "A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução."
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "title": "Ficheiro",
+                  "type": "object",
+                  "description": "A ficha de pedido ou um anexo, até 20 MB",
+                  "x-ms-dynamically-added": true,
+                  "x-ms-content-hint": "FILE",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "contentBytes": {
+                      "type": "string",
+                      "format": "byte"
+                    }
+                  }
+                },
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "PedidoId",
+                  "type": "string",
+                  "description": "Vazio ao enviar a ficha; o GUID do pedido ao juntar um anexo",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Papel",
+                  "type": "string",
+                  "description": "ficha ou anexo",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "file",
+                "text",
+                "text_1",
+                "text_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Iniciar_agora": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "agora",
+                "type": "string",
+                "value": "@{utcNow()}"
+              }
+            ]
+          }
+        },
+        "Iniciar_unico": {
+          "runAfter": {
+            "Iniciar_agora": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "unico",
+                "type": "string",
+                "value": "@{substring(guid(),0,8)}"
+              }
+            ]
+          }
+        },
+        "Iniciar_pedido": {
+          "runAfter": {
+            "Iniciar_unico": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "pedido",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "Iniciar_numero": {
+          "runAfter": {
+            "Iniciar_pedido": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "numero",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          }
+        },
+        "Tentar": {
+          "runAfter": {
+            "Iniciar_numero": [
+              "Succeeded"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta,_gev_cliente_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_cliente": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@outputs('Ler_quem')?['body']?['gev_perfil']",
+                        727270000
+                      ]
+                    }
+                  },
+                  {
+                    "equals": [
+                      "@empty(coalesce(outputs('Ler_quem')?['body']?['_gev_cliente_value'],''))",
+                      true
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Responder_so_cliente": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só uma conta de Cliente ligada a um cliente envia pedidos. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_cliente": {
+                  "runAfter": {
+                    "Responder_so_cliente": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "So_cliente": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(not(contains(createArray('ficha','anexo'),toLower(trim(coalesce(triggerBody()?['text_2'],''))))),'papel',if(and(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha'),not(empty(trim(coalesce(triggerBody()?['text_1'],''))))),'papel',if(and(not(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha')),empty(trim(coalesce(triggerBody()?['text_1'],'')))),'pedido',if(or(empty(trim(coalesce(triggerBody()?['file']?['name'],''))),not(contains(trim(coalesce(triggerBody()?['file']?['name'],'')),'.'))),'nome',if(greater(length(trim(coalesce(triggerBody()?['file']?['name'],''))),200),'nome_longo',if(not(contains(createArray('pdf','jpg','jpeg','png','gif','tif','tiff','heic','webp','jxl','doc','docx','rtf','xlsx','pptx','odt','ods','odp','txt','csv','msg','eml'),toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.'))))),'tipo',if(lessOrEquals(sub(div(mul(length(string(coalesce(triggerBody()?['file']?['contentBytes'],''))),3),4),if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'=='),2,if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'='),1,0))),0),'vazio',if(greater(sub(div(mul(length(string(coalesce(triggerBody()?['file']?['contentBytes'],''))),3),4),if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'=='),2,if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'='),1,0))),20000000),'grande','ok'))))))))",
+              "cases": {
+                "papel": {
+                  "case": "papel",
+                  "actions": {
+                    "Responder_papel": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Pedido inválido: a ficha abre um pedido novo e os anexos juntam-se a um pedido que já existe.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_papel": {
+                      "runAfter": {
+                        "Responder_papel": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "pedido": {
+                  "case": "pedido",
+                  "actions": {
+                    "Responder_pedido": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Para juntar um anexo é preciso o pedido a que pertence.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_pedido": {
+                      "runAfter": {
+                        "Responder_pedido": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "nome": {
+                  "case": "nome",
+                  "actions": {
+                    "Responder_nome": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O ficheiro tem de ter nome e extensão (por exemplo ficha.xlsx).",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nome": {
+                      "runAfter": {
+                        "Responder_nome": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "nome_longo": {
+                  "case": "nome_longo",
+                  "actions": {
+                    "Responder_nome_longo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O nome do ficheiro tem mais de 200 carateres: muda-lhe o nome e tenta de novo.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nome_longo": {
+                      "runAfter": {
+                        "Responder_nome_longo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "tipo": {
+                  "case": "tipo",
+                  "actions": {
+                    "Responder_tipo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Este tipo de ficheiro (.@{toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')))}) não é aceite. Aceitam-se PDF, imagens, Office, OpenDocument, TXT, CSV, MSG e EML.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_tipo": {
+                      "runAfter": {
+                        "Responder_tipo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "vazio": {
+                  "case": "vazio",
+                  "actions": {
+                    "Responder_vazio": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O ficheiro está vazio.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_vazio": {
+                      "runAfter": {
+                        "Responder_vazio": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "grande": {
+                  "case": "grande",
+                  "actions": {
+                    "Responder_grande": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O ficheiro tem @{formatNumber(div(float(sub(div(mul(length(string(coalesce(triggerBody()?['file']?['contentBytes'],''))),3),4),if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'=='),2,if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'='),1,0)))),1000000),'0.0','pt-PT')} MB. O máximo é 20 MB por ficheiro.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_grande": {
+                      "runAfter": {
+                        "Responder_grande": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Configurado": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(trim(coalesce(parameters('Site SharePoint (gev_SiteSharePoint)'),'')))",
+                  true
+                ]
+              },
+              "actions": {
+                "Responder_configuracao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "O envio de ficheiros ainda não está configurado. Avisa a GesEventos.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_configuracao": {
+                  "runAfter": {
+                    "Responder_configuracao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_cliente": {
+              "runAfter": {
+                "Configurado": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_clientes",
+                  "recordId": "@outputs('Ler_quem')?['body']?['_gev_cliente_value']",
+                  "$select": "gev_clienteid,gev_nome"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "E_anexo": {
+              "runAfter": {
+                "Ler_cliente": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha')",
+                  false
+                ]
+              },
+              "actions": {
+                "Ler_pedido": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_pedidoclientes",
+                      "recordId": "@{trim(coalesce(triggerBody()?['text_1'],''))}",
+                      "$select": "gev_pedidoclienteid,gev_numero,gev_estadopedido,_gev_cliente_value"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Pedido_alheio": {
+                  "runAfter": {
+                    "Ler_pedido": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@toLower(string(coalesce(outputs('Ler_pedido')?['body']?['_gev_cliente_value'],'')))",
+                            "@toLower(string(outputs('Ler_quem')?['body']?['_gev_cliente_value']))"
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "equals": [
+                            "@outputs('Ler_pedido')?['body']?['gev_estadopedido']",
+                            727270000
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Responder_alheio": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Este pedido já não aceita anexos (a GesEventos já o está a tratar).",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_alheio": {
+                      "runAfter": {
+                        "Responder_alheio": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "Listar_ficheiros": {
+                  "runAfter": {
+                    "Pedido_alheio": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_ficheiropedidos",
+                      "$select": "gev_ficheiropedidoid",
+                      "$filter": "_gev_pedido_value eq @{trim(coalesce(triggerBody()?['text_1'],''))}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Demasiados": {
+                  "runAfter": {
+                    "Listar_ficheiros": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "greaterOrEquals": [
+                      "@length(outputs('Listar_ficheiros')?['body/value'])",
+                      5
+                    ]
+                  },
+                  "actions": {
+                    "Responder_demasiados": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Este pedido já tem 5 ficheiros (a ficha e 4 anexos).",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_demasiados": {
+                      "runAfter": {
+                        "Responder_demasiados": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "Pedido_do_anexo": {
+                  "runAfter": {
+                    "Demasiados": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "pedido",
+                    "value": "@{outputs('Ler_pedido')?['body']?['gev_pedidoclienteid']}"
+                  }
+                },
+                "Numero_do_anexo": {
+                  "runAfter": {
+                    "Pedido_do_anexo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "numero",
+                    "value": "@{outputs('Ler_pedido')?['body']?['gev_numero']}"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Gravar_sharepoint": {
+              "runAfter": {
+                "E_anexo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "CreateFile",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                  "folderPath": "@{concat('/Pedidos/01-Recebidos/',if(empty(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(coalesce(outputs('Ler_cliente')?['body']?['gev_nome'],''),'\"','-'),'*','-'),':','-'),'<','-'),'>','-'),'?','-'),'/','-'),'\\','-'),'|','-'),'#','-'),'%','-'),'.','-'),'~','-'),'&','-'),'{','-'),'}','-'),'\t','-'))),'cliente',take(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Ler_cliente')?['body']?['gev_nome'],'\"','-'),'*','-'),':','-'),'<','-'),'>','-'),'?','-'),'/','-'),'\\','-'),'|','-'),'#','-'),'%','-'),'.','-'),'~','-'),'&','-'),'{','-'),'}','-'),'\t','-')),60)),'/',convertFromUtc(variables('agora'),'GMT Standard Time','yyyy'),'/',convertFromUtc(variables('agora'),'GMT Standard Time','MM'))}",
+                  "name": "@{concat(convertFromUtc(variables('agora'),'GMT Standard Time','yyyyMMdd-HHmmss'),'_',variables('unico'),'_',toLower(trim(coalesce(triggerBody()?['text_2'],''))),'_',take(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(substring(trim(coalesce(triggerBody()?['file']?['name'],'')),0,lastIndexOf(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')),'\"','-'),'*','-'),':','-'),'<','-'),'>','-'),'?','-'),'/','-'),'\\','-'),'|','-'),'#','-'),'%','-'),'.','-'),'~','-'),'&','-'),'{','-'),'}','-'),'\t','-')),80),'.',toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.'))))}",
+                  "body": "@base64ToBinary(string(coalesce(triggerBody()?['file']?['contentBytes'],'')))"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "contentTransfer": {
+                  "transferMode": "Chunked"
+                },
+                "secureData": {
+                  "properties": [
+                    "inputs"
+                  ]
+                }
+              }
+            },
+            "Registar": {
+              "runAfter": {
+                "Gravar_sharepoint": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "E_ficha": {
+                  "runAfter": {},
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha')",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Criar_pedido": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_pedidoclientes",
+                          "item/gev_Cliente@odata.bind": "/gev_clientes(@{outputs('Ler_quem')?['body']?['_gev_cliente_value']})",
+                          "item/gev_EnviadoPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})",
+                          "item/gev_estadopedido": 727270000,
+                          "item/gev_estadoleitura": "@if(contains(createArray('xlsx','ods','docx','odt','pdf','txt','csv','msg','eml'),toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')))),727270000,727270003)"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Pedido_novo": {
+                      "runAfter": {
+                        "Criar_pedido": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "pedido",
+                        "value": "@{outputs('Criar_pedido')?['body/gev_pedidoclienteid']}"
+                      }
+                    },
+                    "Numero_novo": {
+                      "runAfter": {
+                        "Pedido_novo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "numero",
+                        "value": "@{outputs('Criar_pedido')?['body/gev_numero']}"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "Criar_ficheiro": {
+                  "runAfter": {
+                    "E_ficha": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_ficheiropedidos",
+                      "item/gev_nome": "@{concat(convertFromUtc(variables('agora'),'GMT Standard Time','yyyyMMdd-HHmmss'),'_',variables('unico'),'_',toLower(trim(coalesce(triggerBody()?['text_2'],''))),'_',take(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(substring(trim(coalesce(triggerBody()?['file']?['name'],'')),0,lastIndexOf(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')),'\"','-'),'*','-'),':','-'),'<','-'),'>','-'),'?','-'),'/','-'),'\\','-'),'|','-'),'#','-'),'%','-'),'.','-'),'~','-'),'&','-'),'{','-'),'}','-'),'\t','-')),80),'.',toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.'))))}",
+                      "item/gev_nomeoriginal": "@{take(trim(coalesce(triggerBody()?['file']?['name'],'')),255)}",
+                      "item/gev_extensao": "@{toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')))}",
+                      "item/gev_tamanho": "@int(coalesce(outputs('Gravar_sharepoint')?['body']?['Size'],sub(div(mul(length(string(coalesce(triggerBody()?['file']?['contentBytes'],''))),3),4),if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'=='),2,if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'='),1,0)))))",
+                      "item/gev_papel": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha'),727270000,727270001)",
+                      "item/gev_caminho": "@{take(string(coalesce(outputs('Gravar_sharepoint')?['body']?['Path'],'')),1000)}",
+                      "item/gev_idsharepoint": "@{take(string(coalesce(outputs('Gravar_sharepoint')?['body']?['Id'],'')),1000)}",
+                      "item/gev_itemid": "@outputs('Gravar_sharepoint')?['body']?['ItemId']",
+                      "item/gev_pasta": "01-Recebidos",
+                      "item/gev_Pedido@odata.bind": "/gev_pedidoclientes(@{variables('pedido')})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Desfazer": {
+              "runAfter": {
+                "Registar": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Apagar_ficheiro_sp": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "DeleteFile",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                      "id": "@outputs('Gravar_sharepoint')?['body']?['Id']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apagar_pedido": {
+                  "runAfter": {
+                    "Apagar_ficheiro_sp": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha')",
+                          true
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@empty(variables('pedido'))",
+                          false
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Apagar_pedido_novo": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "DeleteRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_pedidoclientes",
+                          "recordId": "@variables('pedido')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "Responder_falha_registo": {
+                  "runAfter": {
+                    "Apagar_pedido": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut",
+                      "Skipped"
+                    ]
+                  },
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Não foi possível registar o ficheiro, por isso não ficou gravado. Tenta de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_falha_registo": {
+                  "runAfter": {
+                    "Responder_falha_registo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              }
+            },
+            "Responder_ok": {
+              "runAfter": {
+                "Registar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha'),concat('Pedido ',variables('numero'),' enviado. ',if(contains(createArray('xlsx','ods','docx','odt','pdf','txt','csv','msg','eml'),toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')))),'A GesEventos vai ler a ficha e confirmar o pedido.','Este tipo de ficheiro não se lê sozinho: a equipa da GesEventos vai abri-lo.')),concat('Anexo junto ao pedido ',variables('numero'),'.'))}",
+                  "id": "@{variables('pedido')}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_enviado": {
+              "runAfter": {
+                "Responder_ok": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Atividade_enviado": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "@{if(equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha'),'Pedido recebido','Anexo recebido')}",
+                      "item/gev_tabela": "Pedido do cliente",
+                      "item/gev_registo": "@{variables('numero')}",
+                      "item/gev_detalhe": "Cliente @{outputs('Ler_cliente')?['body']?['gev_nome']}. Ficheiro .@{toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.')))}, @{sub(div(mul(length(string(coalesce(triggerBody()?['file']?['contentBytes'],''))),3),4),if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'=='),2,if(endsWith(string(coalesce(triggerBody()?['file']?['contentBytes'],'')),'='),1,0)))} bytes.",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Ler": {
+                  "runAfter": {
+                    "Atividade_enviado": [
+                      "Succeeded",
+                      "Failed"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@equals(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'ficha')",
+                          true
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@contains(createArray('xlsx','ods','docx','odt','pdf','txt','csv','msg','eml'),toLower(last(split(trim(coalesce(triggerBody()?['file']?['name'],'')),'.'))))",
+                          true
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Servico_configurado": {
+                      "runAfter": {},
+                      "type": "If",
+                      "expression": {
+                        "or": [
+                          {
+                            "equals": [
+                              "@empty(trim(coalesce(parameters('Chave do serviço de leitura (gev_ChaveServico)'),'')))",
+                              true
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@startsWith(toLower(trim(coalesce(parameters('URL do serviço de leitura (gev_UrlServicoLeitura)'),''))),'https://')",
+                              false
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Avisar_sem_servico": {
+                          "runAfter": {},
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "gev_pedidoclientes",
+                              "recordId": "@variables('pedido')",
+                              "item/gev_estadoleitura": 727270003,
+                              "item/gev_avisosleitura": "A leitura automática ainda não está configurada (falta a chave ou o endereço https:// do serviço): a equipa lê a ficha."
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Ler_ficha": {
+                            "runAfter": {},
+                            "type": "Http",
+                            "runtimeConfiguration": {
+                              "secureData": {
+                                "properties": [
+                                  "inputs"
+                                ]
+                              }
+                            },
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "@{concat(parameters('URL do serviço de leitura (gev_UrlServicoLeitura)'),'/api/ler-ficha')}",
+                              "headers": {
+                                "x-api-key": "@{parameters('Chave do serviço de leitura (gev_ChaveServico)')}",
+                                "Content-Type": "application/octet-stream",
+                                "x-nome-ficheiro": "@{encodeUriComponent(trim(coalesce(triggerBody()?['file']?['name'],'')))}"
+                              },
+                              "body": "@base64ToBinary(string(coalesce(triggerBody()?['file']?['contentBytes'],'')))"
+                            }
+                          },
+                          "Resposta_ficha": {
+                            "runAfter": {
+                              "Ler_ficha": [
+                                "Succeeded",
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            },
+                            "type": "Compose",
+                            "inputs": "@if(equals(outputs('Ler_ficha')?['statusCode'],200),body('Ler_ficha'),json('{}'))"
+                          },
+                          "Gravar_leitura": {
+                            "runAfter": {
+                              "Resposta_ficha": [
+                                "Succeeded"
+                              ]
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "gev_pedidoclientes",
+                                "recordId": "@variables('pedido')",
+                                "item/gev_estadoleitura": "@if(equals(outputs('Ler_ficha')?['statusCode'],200),if(equals(outputs('Resposta_ficha')?['lido'],true),727270001,727270002),if(equals(outputs('Ler_ficha')?['statusCode'],415),727270003,727270004))",
+                                "item/gev_tipopedidolido": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['tipo_pedido'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['tipo_pedido']),100))",
+                                "item/gev_recursolido": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['recurso'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['recurso']),200))",
+                                "item/gev_datalida": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['data'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['data']),20))",
+                                "item/gev_horainiciolida": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['hora_inicio'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['hora_inicio']),10))",
+                                "item/gev_horafimlida": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['hora_fim'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['hora_fim']),10))",
+                                "item/gev_pessoaslidas": "@if(isInt(string(coalesce(outputs('Resposta_ficha')?['campos']?['pessoas'],''))),int(if(isInt(string(coalesce(outputs('Resposta_ficha')?['campos']?['pessoas'],''))),string(coalesce(outputs('Resposta_ficha')?['campos']?['pessoas'],'')),'0')),null)",
+                                "item/gev_equipamentolido": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['equipamento_extra'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['equipamento_extra']),2000))",
+                                "item/gev_observacoeslidas": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['observacoes'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['observacoes']),4000))",
+                                "item/gev_contactolido": "@if(empty(string(coalesce(outputs('Resposta_ficha')?['campos']?['contacto'],''))),null,take(string(outputs('Resposta_ficha')?['campos']?['contacto']),200))",
+                                "item/gev_camposemfalta": "@{take(join(coalesce(outputs('Resposta_ficha')?['em_falta'],json('[]')),', '),500)}",
+                                "item/gev_avisosleitura": "@{take(if(equals(outputs('Ler_ficha')?['statusCode'],200),join(coalesce(outputs('Resposta_ficha')?['avisos'],json('[]')),'; '),if(equals(outputs('Ler_ficha')?['statusCode'],415),'Formato que o serviço não lê: a equipa abre o ficheiro.',concat('O serviço de leitura respondeu ',string(coalesce(outputs('Ler_ficha')?['statusCode'],'sem resposta')),'. A equipa lê a ficha.'))),2000)}",
+                                "item/gev_leiturajson": "@{take(if(equals(outputs('Ler_ficha')?['statusCode'],200),string(outputs('Resposta_ficha')),concat('HTTP ',string(coalesce(outputs('Ler_ficha')?['statusCode'],'sem resposta')),' ',string(coalesce(body('Ler_ficha'),'')))),20000)}"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Gravar_sha": {
+                            "runAfter": {
+                              "Gravar_leitura": [
+                                "Succeeded"
+                              ]
+                            },
+                            "type": "If",
+                            "expression": {
+                              "equals": [
+                                "@empty(string(coalesce(outputs('Resposta_ficha')?['sha256'],'')))",
+                                false
+                              ]
+                            },
+                            "actions": {
+                              "Gravar_sha_ficheiro": {
+                                "runAfter": {},
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "connectionName": "shared_commondataserviceforapps",
+                                    "operationId": "UpdateOnlyRecord",
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                  },
+                                  "parameters": {
+                                    "entityName": "gev_ficheiropedidos",
+                                    "recordId": "@outputs('Criar_ficheiro')?['body/gev_ficheiropedidoid']",
+                                    "item/gev_sha256": "@{take(string(outputs('Resposta_ficha')?['sha256']),64)}"
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            },
+                            "else": {
+                              "actions": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                }
+              }
+            },
+            "Fim_enviado": {
+              "runAfter": {
+                "Depois_enviado": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível enviar o ficheiro. Confirma a tua ligação à internet e tenta de novo. Se o erro continuar, avisa a GesEventos.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

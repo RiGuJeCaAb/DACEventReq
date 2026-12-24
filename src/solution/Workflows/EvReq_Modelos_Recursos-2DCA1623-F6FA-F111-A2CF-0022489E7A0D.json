@@ -1,0 +1,318 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqsharepoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_excelonlinebusiness": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_DACEventReqExcel"
+        },
+        "api": {
+          "name": "shared_excelonlinebusiness"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Site SharePoint (gev_SiteSharePoint)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_SiteSharePoint",
+            "description": "Endereço do site dos ficheiros dos pedidos, por exemplo https://<tenant>.sharepoint.com/sites/GesEventosDACEventReq"
+          }
+        },
+        "URL do serviço de leitura (gev_UrlServicoLeitura)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_UrlServicoLeitura",
+            "description": "Endereço do App Service do serviço de hash, que também lê as fichas (/api/ler-ficha), sem / no fim"
+          }
+        },
+        "Chave do serviço de leitura (gev_ChaveServico)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_ChaveServico",
+            "description": "A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução."
+          }
+        },
+        "Biblioteca Modelos (id) (gev_BibliotecaModelos)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "gev_BibliotecaModelos",
+            "description": "Identificador da biblioteca Modelos para o conector Excel Online (Business), o b!… que o 07 mostra no fim"
+          }
+        }
+      },
+      "triggers": {
+        "Ao_mudar_recurso": {
+          "type": "OpenApiConnectionWebhook",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 7,
+              "subscriptionRequest/entityname": "gev_recurso",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "gev_nome,gev_tipo,gev_estado"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Ler_recursos": {
+          "runAfter": {},
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_recursos",
+              "$select": "gev_nome,gev_tipo",
+              "$top": 500,
+              "$orderby": "gev_tipo asc,gev_nome asc",
+              "$filter": "gev_tipo ne 727270002 and gev_estado ne 727270002"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Nomes_novos": {
+          "runAfter": {
+            "Ler_recursos": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_recursos')?['body/value']",
+            "select": "@trim(coalesce(item()?['gev_nome'],''))"
+          }
+        },
+        "Sem_recursos": {
+          "runAfter": {
+            "Nomes_novos": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@length(body('Nomes_novos'))",
+              0
+            ]
+          },
+          "actions": {
+            "Terminar_sem_recursos": {
+              "runAfter": {},
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Ler_ficheiro": {
+          "runAfter": {
+            "Sem_recursos": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetFileMetadataByPath",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+              "path": "/Modelos/Ficha_pedido_GesEventos.xlsx"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Ler_linhas": {
+          "runAfter": {
+            "Ler_ficheiro": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_excelonlinebusiness",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+            },
+            "parameters": {
+              "source": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+              "drive": "@parameters('Biblioteca Modelos (id) (gev_BibliotecaModelos)')",
+              "file": "@{outputs('Ler_ficheiro')?['body/Id']}",
+              "table": "tblRecursos"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Nomes_atuais": {
+          "runAfter": {
+            "Ler_linhas": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_linhas')?['body/value']",
+            "select": "@trim(coalesce(item()?['Recurso'],''))"
+          }
+        },
+        "Lista_igual": {
+          "runAfter": {
+            "Nomes_atuais": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@join(body('Nomes_novos'),'|')",
+              "@join(body('Nomes_atuais'),'|')"
+            ]
+          },
+          "actions": {
+            "Terminar_igual": {
+              "runAfter": {},
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Acrescentar": {
+          "runAfter": {
+            "Lista_igual": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach",
+          "foreach": "@body('Nomes_novos')",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "actions": {
+            "Acrescentar_linha": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_excelonlinebusiness",
+                  "operationId": "AddRowV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                },
+                "parameters": {
+                  "source": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                  "drive": "@parameters('Biblioteca Modelos (id) (gev_BibliotecaModelos)')",
+                  "file": "@{outputs('Ler_ficheiro')?['body/Id']}",
+                  "table": "tblRecursos",
+                  "item": {
+                    "Recurso": "@{items('Acrescentar')}",
+                    "Lote": "@{workflow()?['run']?['name']}"
+                  }
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        },
+        "Apagar_antigas": {
+          "runAfter": {
+            "Acrescentar": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach",
+          "foreach": "@outputs('Ler_linhas')?['body/value']",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "actions": {
+            "Apagar_linha": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_excelonlinebusiness",
+                  "operationId": "DeleteItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                },
+                "parameters": {
+                  "source": "@parameters('Site SharePoint (gev_SiteSharePoint)')",
+                  "drive": "@parameters('Biblioteca Modelos (id) (gev_BibliotecaModelos)')",
+                  "file": "@{outputs('Ler_ficheiro')?['body/Id']}",
+                  "table": "tblRecursos",
+                  "idColumn": "Lote",
+                  "id": "@{items('Apagar_antigas')?['Lote']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
