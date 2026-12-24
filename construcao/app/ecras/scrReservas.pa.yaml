@@ -1738,7 +1738,7 @@ Screens:
                                                 ChevronFill: =Color.White
                                                 Color: =evTexto
                                                 Default: =""
-                                                DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
                                                 Items: =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(Filter(Recursos, 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível'), Nome))

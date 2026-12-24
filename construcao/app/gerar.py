@@ -1812,8 +1812,8 @@ def ecra_reservas():
         caixa('conResHoras', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=24 + 4 + 48 + 2', 'LayoutGap': '=12', 'PaddingRight': '=2', 'Visible': '=' + novo}, [
             horas_campo('Inicio', 'Das', 'drpResInicio', '=Coalesce(gblDoPedido.inicio, "09:00")'), horas_campo('Fim', 'Às', 'drpResFim', '=Coalesce(gblDoPedido.fim, "18:00")')], 'Horizontal'),
         campo(p, 'Recurso', 'Juntar recurso', lista('drpResRecurso', 'Recurso a juntar', f"=If({EQUIPA}, Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome))", '=""',
-                                                   # vindo de um pedido, o cliente é o do pedido (o fluxo recusa ligar a reserva a um pedido de outro cliente)
-                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': '=If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)'}), base=novo),
+                                                   # sempre editável, também vindo de um pedido: a ficha só traz um recurso, que pode não estar disponível
+                                             **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=novo),
         etiqueta('lblResRecursoInfo', f"=If(IsBlank(drpResRecurso.Selected.Recurso), \"Só aparecem os recursos disponíveis. Os conflitos verificam-se ao registar.\", drpResRecurso.Selected.'Código' & \"  ·  \" & If({cons}, \"stock \" & Coalesce(drpResRecurso.Selected.Stock, 0) & \" unidades\", If(IsBlank(drpResRecurso.Selected.'Preço por hora (€)'), \"sem preço por hora\", Text(drpResRecurso.Selected.'Preço por hora (€)', \"#,##0.00\", \"pt-PT\") & \" € por hora\")))",
                  auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Visible='=' + novo),
         caixa('conResJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 2', 'LayoutAlignItems': '=LayoutAlignItems.Start', 'LayoutGap': '=8', 'PaddingRight': '=2', 'Visible': '=' + novo}, [

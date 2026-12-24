@@ -513,6 +513,7 @@ Passos:
 | C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
 | C2-T14 | Pílulas Em curso e Reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
 | C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
+| C2-T16 | Como Funcionário, Criar reserva a partir de um pedido. Juntar um segundo recurso, tirar o que veio da ficha e registar | O Cliente continua bloqueado. A lista Juntar recurso abre e deixa escolher. A reserva fica com o recurso escolhido e o pedido passa a Convertido, ligado a ela |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva

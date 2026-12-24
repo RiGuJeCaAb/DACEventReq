@@ -999,6 +999,12 @@ def test_sessao_dura_2_horas():
     assert "addHours(utcNow(),2)" in fluxos and "addHours(utcNow(),8)" not in fluxos
 
 
+def _modo_de(texto, nome):
+    """A fórmula DisplayMode de um controlo, lida no YAML do ecrã."""
+    bloco = re.split(r'\n\s*- \w+:\n', texto.split(f'- {nome}:\n', 1)[1], maxsplit=1)[0]
+    return re.search(r'DisplayMode: (.+)', bloco).group(1)
+
+
 def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     """Revisão de 21/12: com o pedido já convertido ou recusado por outra pessoa, o Registar criava a reserva e só depois o
     Decidir recusava, deixando uma reserva sem pedido. Agora relê o pedido antes de criar, e o cliente fica preso ao do pedido."""
@@ -1006,7 +1012,11 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     antes = res.index("If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));")
     assert antes < res.index('EvReq_Reserva_Criar.Run(')
     assert 'Este pedido já foi tratado por outra pessoa' in res
-    assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
+    # só o cliente fica preso ao pedido. A 21/12 o mesmo bloqueio foi parar também à lista dos recursos, e deixou de se poder
+    # juntar ou trocar recursos numa reserva criada a partir de um pedido (visto a 24/12)
+    assert _modo_de(res, 'drpResCliente') == '=If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)'
+    for nome in ('drpResOrigem', 'dpkResData', 'drpResInicio', 'drpResFim', 'drpResRecurso', 'txtResQtd', 'btnResJuntar', 'txtResObs', 'btnResRegistar'):
+        assert _modo_de(res, nome) == '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', nome
 
 
 
