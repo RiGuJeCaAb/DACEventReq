@@ -122,13 +122,13 @@ Screens:
                                   {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
                                   {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
-                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: false},
-                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: false},
-                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: false}
+                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
+                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
+                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
-                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None)))
+                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
                         ShowScrollbar: =false
                         TabIndex: =0
                         TemplatePadding: =0
@@ -496,7 +496,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =Max(48, lblPclTitulo.Height + 4)
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
@@ -511,10 +511,11 @@ Screens:
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
-                                                Height: =32
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
                                                 LayoutMinWidth: =0
                                                 Size: =evTamSeccao
                                                 Text: ="Pedidos dos clientes"
+                                                VerticalAlign: =VerticalAlign.Middle
                                           - btnPclAtualizar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -547,7 +548,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 110 + 120 + 110 + 80 + 3 * 8 + 2, 92, 44)
+                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (112 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -573,7 +574,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Por tratar"
-                                                Width: =110
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepConvertidos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -595,7 +597,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Convertidos"
-                                                Width: =120
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepRecusados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -617,7 +620,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Recusados"
-                                                Width: =110
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnPclSepTodos:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -639,7 +643,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todos"
-                                                Width: =80
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (112 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                     - txtPclPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:

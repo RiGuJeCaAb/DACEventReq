@@ -122,13 +122,13 @@ Screens:
                                   {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
                                   {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
-                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: false},
-                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: false},
-                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: false}
+                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
+                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
+                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
-                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None)))
+                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
                         ShowScrollbar: =false
                         TabIndex: =0
                         TemplatePadding: =0
@@ -545,7 +545,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 452, 92, 44)
+                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (120 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -571,7 +571,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Todos"
-                                                Width: =84
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepSalas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -593,7 +594,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Salas"
-                                                Width: =84
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepEquip:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -615,7 +617,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Equipamentos"
-                                                Width: =136
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepConsum:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -637,7 +640,8 @@ Screens:
                                                 Size: =evTamMeta
                                                 TabIndex: =0
                                                 Text: ="Consumíveis"
-                                                Width: =124
+                                                Width: |-
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                     - txtRecursoPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:
@@ -1017,7 +1021,7 @@ Screens:
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
                                           LayoutGap: =4
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value <> "Consumível")
+                                          Visible: =(locNovo || !IsBlank(locRec))
                                         Children:
                                           - lblRecursoPrecoRot:
                                               Control: Label@2.5.1
@@ -1028,15 +1032,15 @@ Screens:
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =24
                                                 Size: =evTamCorpo
-                                                Text: ="Preço por hora (€)"
+                                                Text: =If(drpRecursoTipo.Selected.Value = "Consumível", "Preço por unidade (€)", "Preço por hora (€)")
                                           - txtRecursoPreco:
                                               Control: Classic/TextInput@2.3.2
                                               Properties:
-                                                AccessibleLabel: ="Preço por hora em euros"
+                                                AccessibleLabel: ="Preço em euros"
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
-                                                Default: =Text(locRec.'Preço por hora (€)')
+                                                Default: =Text(If(drpRecursoTipo.Selected.Value = "Consumível", locRec.'Preço por unidade (€)', locRec.'Preço por hora (€)'))
                                                 DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =2
@@ -1213,7 +1217,7 @@ Screens:
                                                       Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
                                                       Len(Trim(txtRecursoNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do recurso (pelo menos 2 carateres)."}),
                                                       drpRecursoTipo.Selected.Value = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a capacidade da sala em lugares (número inteiro)."}),
-                                                      drpRecursoTipo.Selected.Value <> "Consumível" && !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço por hora é um número com até duas casas decimais (ex.: 25,50)."}),
+                                                      !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço é um número com até duas casas decimais (ex.: 25,50)."}),
                                                       drpRecursoTipo.Selected.Value = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\d{1,6}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\d{1,6}")), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica o stock e o stock mínimo em unidades (números inteiros)."}),
                                                       UpdateContext({locAOcupado: true, locMsg: ""});
                                                       With(
@@ -1291,7 +1295,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), If(!IsBlank(gblAbrirRecurso), UpdateContext({locRec: gblAbrirRecurso, locNovo: false, locFiltro: "Todos"}); Reset(txtRecursoPesquisa); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado); Set(gblAbrirRecurso, Blank())))
             Start: =locGuarda
             Visible: =false
       - conRecursosMensagem:

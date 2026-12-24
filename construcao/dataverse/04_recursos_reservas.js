@@ -196,7 +196,7 @@ const recursoGuardar = {
     ['Token', 'Testemunho de sessão'], ['RecursoId', 'GUID do recurso a alterar, ou vazio para criar'], ['Nome', 'Nome, 2 a 160 carateres'],
     ['Codigo', 'Ignorado (o código da etiqueta é gerado pelo fluxo)'], ['Tipo', 'sala, equipamento ou consumivel'],
     ['Capacidade', 'Lugares (só salas), inteiro, ou vazio'], ['NumeroSerie', 'N.º de série (só equipamentos), ou vazio'],
-    ['Estado', 'disponivel, manutencao ou inativo'], ['PrecoHora', 'Preço por hora (salas e equipamentos), com ponto decimal, ou vazio'],
+    ['Estado', 'disponivel, manutencao ou inativo'], ['PrecoHora', 'Preço por hora (salas e equipamentos) ou por unidade (consumíveis, desde o 12), com ponto decimal, ou vazio'],
     ['Stock', 'Stock (só consumíveis), inteiro, ou vazio'], ['StockMinimo', 'Stock mínimo (só consumíveis), inteiro, ou vazio'],
   ]),
   acoes: {
@@ -212,7 +212,7 @@ const recursoGuardar = {
           estado: { case: 'estado', ...recusar('Escolhe o estado: disponível, em manutenção ou inativo.', 'estado') },
           capacidade: { case: 'capacidade', ...recusar('A capacidade é um número inteiro de lugares, entre 0 e 100 000.', 'capacidade') },
           serie: { case: 'serie', ...recusar('O número de série tem no máximo 60 carateres.', 'serie') },
-          preco: { case: 'preco', ...recusar('O preço por hora é um número entre 0 e 1 000 000, com até duas casas decimais.', 'preco') },
+          preco: { case: 'preco', ...recusar('O preço é um número entre 0 e 1 000 000, com até duas casas decimais.', 'preco') },
           stock: { case: 'stock', ...recusar('O stock e o stock mínimo são números inteiros, entre 0 e 1 000 000.', 'stock') },
         },
         default: { actions: {} },
@@ -224,6 +224,8 @@ const recursoGuardar = {
         [c('capacidade')]: ouNulo(`and(equals(${R_TIPO},'sala'),not(empty(${LIMPA(5)})))`, INTEIRO(5)),
         [c('numeroserie')]: ouNulo(`and(equals(${R_TIPO},'equipamento'),not(empty(${LIMPA(6)})))`, LIMPA(6)),
         [c('precohora')]: ouNulo(`and(not(equals(${R_TIPO},'consumivel')),not(empty(${LIMPA(8)})))`, DECIMAL(8)),
+        // a mesma entrada é o preço por unidade nos consumíveis (coluna do 12_requisicao_fatura.js, que corre antes deste)
+        [c('precounidade')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(8)})))`, DECIMAL(8)),
         [c('stock')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(9)})))`, INTEIRO(9)),
         [c('stockminimo')]: ouNulo(`and(equals(${R_TIPO},'consumivel'),not(empty(${LIMPA(10)})))`, INTEIRO(10)),
       }, 'Recurso', (o) => (o === 'criado' ? `Recurso criado com o código ${NOVO_CODIGO}.` : `Recurso @{${LIMPA(2)}} alterado.`),
@@ -369,7 +371,7 @@ const reservaCriar = {
       Validar_linhas: {
         runAfter: { Ids_ativas: ['Succeeded'] }, type: 'Foreach', foreach: "@outputs('Ler_linhas_pedidas')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
         actions: {
-          Ler_recurso: dv('GetItem', { entityName: REC, recordId: `@{${LR}?['recurso']}`, $select: ['recursoid', 'nome', 'tipo', 'estado', 'stock', 'precohora'].map(c).join(',') }),
+          Ler_recurso: dv('GetItem', { entityName: REC, recordId: `@{${LR}?['recurso']}`, $select: ['recursoid', 'nome', 'tipo', 'estado', 'stock', 'precohora', 'precounidade'].map(c).join(',') }),
           Listar_sobrepostas: dv('ListRecords', { entityName: LIN, $select: `_${c('reserva')}_value`, $filter: `_${c('recurso')}_value eq @{${RR}?['${c('recursoid')}']} and ${c('inicio')} lt @{${ISO(4)}} and ${c('fim')} gt @{${ISO(3)}}` }, { Ler_recurso: ['Succeeded'] }),
           Em_conflito: filtrar("@outputs('Listar_sobrepostas')?['body/value']", `@contains(body('Ids_ativas'),item()?['_${c('reserva')}_value'])`, { Listar_sobrepostas: ['Succeeded'] }),
           Reserva_em_conflito: filtrar("@outputs('Listar_ativas')?['body/value']", `@equals(item()?['${c('reservaid')}'],first(body('Em_conflito'))?['_${c('reserva')}_value'])`, { Em_conflito: ['Succeeded'] }),
@@ -379,8 +381,8 @@ const reservaCriar = {
             { actions: {
               Juntar_linha: juntar('linhas', { recurso: `@{${RR}?['${c('recursoid')}']}`, nome: `@{${RR}?['${c('nome')}']}`, quantidade: `@${Q}`, consumivel: `@${CONSUMIVEL_R}` }),
               Juntar_tipo: juntar('tipos', `@${RR}?['${c('tipo')}']`, { Juntar_linha: ['Succeeded'] }),
-              // Valor estimado: horas × preço por hora das salas e dos equipamentos; os consumíveis não têm preço
-              Somar_valor: { runAfter: { Juntar_tipo: ['Succeeded'] }, type: 'IncrementVariable', inputs: { name: 'valor', value: `@if(${CONSUMIVEL_R},0,mul(float(coalesce(${RR}?['${c('precohora')}'],0)),${HORAS}))` } },
+              // Valor estimado: horas × preço por hora das salas e dos equipamentos, quantidade × preço por unidade dos consumíveis
+              Somar_valor: { runAfter: { Juntar_tipo: ['Succeeded'] }, type: 'IncrementVariable', inputs: { name: 'valor', value: `@if(${CONSUMIVEL_R},mul(float(coalesce(${RR}?['${c('precounidade')}'],0)),${Q}),mul(float(coalesce(${RR}?['${c('precohora')}'],0)),${HORAS}))` } },
             } }),
         },
       },

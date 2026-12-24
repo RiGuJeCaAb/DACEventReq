@@ -33,6 +33,7 @@ evNavSuave = ColorValue("#A9C4B5");;
 evLinha = RGBA(28; 43; 51; 13/100);;
 evBorda = RGBA(28; 43; 51; 55/100);;
 evFogoBorda = RGBA(154; 54; 35; 35/100);;
+evVeu = RGBA(28; 43; 51; 45/100);;
 // Tamanhos de letra (Open Sans); mais pequenos no telemóvel e no tablet
 evTamTitulo = If(App.Width <= 600; 22; App.Width < 1200; 24; 26);;
 evTamSeccao = If(App.Width <= 600; 15; 16);;

@@ -3,14 +3,19 @@
 Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
 passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
 
-| Parte | Scripts | Ecrãs | Estado (16/12/2026) |
+| Parte | Scripts | Ecrãs | Estado (24/12/2026) |
 |---|---|---|---|
 | [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
+| [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
+| [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12 |
+| [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
+| [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
 muda as fórmulas partilhadas, cola só `app/ecras/App.Formulas.pt.txt` na barra de fórmulas da propriedade Formulas: o
@@ -488,7 +493,7 @@ O 02 não precisa de correr outra vez: a leitura das duas tabelas dos pedidos j�
 
 **Os meus pedidos mostra os pedidos e as reservas.** Até aqui o Cliente só via o estado dos pedidos no Enviar pedido. Agora o
 ecrã Os meus pedidos abre na pílula **Pedidos** (os pedidos enviados na app, os mais recentes primeiro, com o estado na pílula,
-o que se leu da ficha e os ficheiros com o olho) e tem as pílulas **Reservas em curso** e **Todas as reservas**. Um pedido
+o que se leu da ficha e os ficheiros com o olho) e tem as pílulas **Em curso** e **Reservas**. Um pedido
 convertido mostra a reserva e o botão **Ver a reserva**; uma reserva que veio de um pedido mostra o **Pedido de origem** e o
 botão **Ver o pedido**. O Enviar pedido continua igual (é lá que se juntam anexos a um pedido Recebido).
 
@@ -505,14 +510,301 @@ Passos:
 | Teste | Passos | Esperado |
 |---|---|---|
 | C2-T12 | Entrar como Cliente e abrir Os meus pedidos | Abre na pílula Pedidos com os pedidos do cliente, cada um com o estado. Ao escolher um, vê o que se leu, os ficheiros (o olho abre-os) e, se estiver Convertido, a reserva |
-| C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Todas as reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
-| C2-T14 | Pílulas Reservas em curso e Todas as reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
+| C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
+| C2-T14 | Pílulas Em curso e Reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
 | C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva
 R-… criada à mão», em vez de criar outra. Como no `EvReq_Reserva_Decidir`, duas pessoas a decidir o mesmo pedido no mesmo
 segundo podem passar as duas (o Power Automate não tem gravação condicional atómica).
+
+# Entrega D1 · saídas e devoluções
+
+O Funcionário e o Gestor têm um ecrã novo, **Saídas e devoluções**, no menu (o mosaico deixa de dizer «em breve»). A lista
+tem três pílulas: **Para sair** (reservas Confirmadas que começam nas próximas 24 horas), **Fora** (reservas Em uso, com as
+que já passaram do fim marcadas **Atrasada** a vermelho) e **Concluídas**. Por cima há o campo **Número da reserva ou código
+da etiqueta** com o botão **Procurar**: com R-0001 abre essa reserva, com EQ-0003 abre a reserva por sair ou fora em que o
+recurso está. Na app Power Apps do telemóvel, o botão **Ler QR** (que inseres à mão, passo S2) lê a etiqueta e procura logo.
+
+O detalhe mostra o cliente, o período, o estado e os recursos, cada um com o seu ponto: Por sair, Fora desde (hora e quem) ou
+Voltou (hora e estado). Há duas ações:
+
+- **Registar saída**: saem todos os recursos da reserva que ainda não saíram. A saída regista-se a partir de 24 horas antes
+  do início e até ao fim. Salas e equipamentos têm de estar Disponíveis. Os consumíveis **descontam-se do stock aqui** (e não
+  ao criar a reserva, decisão de 21/12) e só saem se houver stock. A primeira saída põe a reserva **Em uso**.
+- **Registar devolução** (reservas Em uso): em cada recurso que está fora escolhes como volta (**Bom**, **Com danos**, **Em
+  falta** ou **Ainda não volta**, que o deixa fora). Nos consumíveis indicas quantos sobraram, que voltam ao stock. Um recurso
+  que volta com danos ou em falta passa a **Em manutenção** e deixa de se poder reservar até o Gestor o pôr Disponível. A
+  reserva fica **Concluída** quando nada está fora e já não há recursos por sair (ou o fim já passou).
+
+Tudo passa pelo fluxo novo `EvReq_Saida_Registar`, que confirma a sessão, o perfil e o estado da reserva e verifica todas as
+linhas antes de gravar: se uma tiver um problema (já saiu, sem stock, em manutenção), nenhuma é gravada e a mensagem diz qual.
+Grava a hora e quem fez (colunas Saída em, Saída por, Devolução em, Devolução por e Estado do equipamento, que a Linha de
+reserva tem desde o 01, por isso não há colunas novas) e deixa uma linha no registo de atividade.
+
+O leitor de QR é o controlo **Leitor de código de barras** (Barcode reader) do Power Apps, que só lê na app móvel Power Apps
+(iOS, Android e Windows), não no navegador ([Microsoft Learn](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader),
+[limitações dos controlos](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations)). Por isso o campo
+aceita sempre o código escrito à mão. O controlo não vem no YAML colado (a versão dele no Studio não está confirmada) e
+insere-se à mão no passo S2.
+
+Custos: nenhum. O fluxo usa só o conector Dataverse, como os outros.
+
+## S1. Script `09_saidas_devolucoes.js`
+
+Corre o 09 na consola do endereço da organização, como os outros. Cria o fluxo `EvReq_Saida_Registar` e liga-o. Não cria
+tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode ler e escrever as linhas de reserva).
+
+## S2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Saida_Registar`.
+2. Cola o ecrã novo `scrSaidas`. Depois elimina `scrPainel` e cola a versão nova (o mosaico Saídas e devoluções passa a abrir).
+   Os outros ecrãs com sessão só mudaram na barra lateral (o item Saídas e devoluções): cola-os quando quiseres.
+3. **Leitor de QR.** Na Vista de árvore, escolhe o contentor `conSaiProcura` (no `conSaiLista`). **Inserir › Multimédia ›
+   Leitor de código de barras**. Confirma que ficou dentro do `conSaiProcura`, à direita do Procurar, e muda:
+   - nome: `bcrSaiLer`
+   - **Text**: `"Ler QR"`
+   - **Width**: `120` (o campo do código conta com 120) e **Height**: `44`
+   - **BarcodeType**: QR code (no painel de propriedades)
+   - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
+   - **BorderColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color.
+   No Studio aparece o aviso de que o controlo só funciona em dispositivos móveis: é esperado.
+4. Guardar, Verificador de aplicações e publicar. O leitor só se testa no telemóvel, na app Power Apps (a versão publicada).
+
+## S3. Testes
+
+Antes dos testes, confirma que há uma reserva Confirmada a começar nas próximas 24 horas com **um equipamento, outro recurso
+que não seja consumível (uma sala ou um segundo equipamento) e um consumível com quantidade 2 ou mais** (regista uma nova e
+valida-a como Gestor, se for preciso). Só uma sala não chega, porque o D1-T07 precisa dos três. Anota o stock do consumível
+em Recursos.
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D1-T01 | Correr o 09 duas vezes | Cria e liga o `EvReq_Saida_Registar` («ativar … 204»); à segunda diz «fluxo atualizado» e não cria nada em duplicado |
+| D1-T02 | Entrar como Cliente, depois como Funcionário | O Cliente não vê Saídas e devoluções. O Funcionário vê o mosaico e o item da barra lateral, e o ecrã abre em Para sair |
+| D1-T03 | Escrever o número da reserva e Procurar; depois o código de um recurso dela; depois `XX-9999` | Os dois primeiros abrem a reserva. O terceiro diz «Não há nenhum recurso com o código XX-9999.» |
+| D1-T04 | Registar saída | Mensagem «Saída registada na reserva R-…: n recursos. A reserva está Em uso.» Os recursos mostram «Fora desde» com a hora e o teu nome. Em Recursos, o stock do consumível desceu a quantidade da reserva. A reserva está em Fora |
+| D1-T05 | Numa reserva Confirmada que começa daqui a mais de 24 horas, procurar e Registar saída | «Ainda é cedo: a saída regista-se a partir de 24 horas antes do início da reserva.» Nada muda |
+| D1-T06 | Pôr o stock de um consumível abaixo da quantidade de uma reserva e Registar saída dessa reserva | «Não foi possível registar a saída: … só há n em stock.» Nenhum recurso da reserva sai |
+| D1-T07 | Na reserva do D1-T04, devolver o equipamento **Com danos**, o consumível em **Volta agora** com 2 sobras, e deixar o outro recurso em **Ainda não volta** | Mensagem com «Passaram a Em manutenção: …». O equipamento fica Em manutenção em Recursos, o stock do consumível sobe 2, e o recurso que ficou mostra-se ainda Fora |
+| D1-T08 | Devolver o que ficou, **Bom** | «A reserva ficou Concluída.» Sai de Fora e aparece em Concluídas. Todos os recursos mostram «Voltou» |
+| D1-T09 | No telemóvel, na app Power Apps publicada, Ler QR com a etiqueta de um recurso de uma reserva Fora | Abre essa reserva sem escrever nada e a lista passa para a pílula dela (Fora). Se o recurso estiver em mais do que uma, abre a que começa primeiro |
+| D1-T10 | Uma reserva Em uso cujo fim já passou | Na pílula Fora aparece «Atrasada» a vermelho, e o detalhe diz «(atrasada: o fim já passou)» |
+| D1-T11 | Abrir uma reserva, depois Procurar `R-9999` | «Não há nenhuma reserva R-9999.» e o detalhe volta a «Escolhe uma reserva na lista ou procura-a» (a anterior não fica escolhida) |
+| D1-T12 | Numa devolução com um consumível fora, pôr o consumível em **Ainda não volta** e devolver só o resto | O consumível continua Fora e o stock não muda |
+| D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
+| D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma reserva feita na app. Só surge numa reserva de exemplo do script 06 criada Em uso sem a saída da sala e dos consumíveis (é dos dados, não é erro), ou quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
+
+Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
+transações), por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor, e duas pessoas a registar a
+mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a reserva e o stock mesmo antes de
+gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock: …»), e uma reserva que o Gestor
+cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já ficou Em manutenção (vem antes da
+linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com **Repor stock** nos Alertas. A saída é
+de todos os recursos por sair de uma vez; a devolução pode ser parcial.
+
+# Entrega D2 · alertas e reposição de stock
+
+O Gestor tem um ecrã novo, **Alertas**, no menu (o mosaico deixa de dizer «em breve»). Os alertas calculam-se na hora, sem
+tabela nova, e dividem-se em quatro pílulas, cada uma com a contagem:
+
+- **Atrasadas**: reservas Em uso cujo fim já passou (há recursos por devolver).
+- **Stock**: consumíveis que não estão Inativos com o Stock abaixo do Stock mínimo.
+- **Por validar**: reservas Por validar que começam nas próximas 24 horas (ou já começaram).
+- **Conflitos**: recursos de reservas Por validar ou Confirmadas, ainda por sair e por acabar, que estão Em manutenção ou
+  Inativos (por exemplo, um projetor que voltou com danos e tem outra reserva amanhã).
+
+O detalhe mostra a reserva ou o consumível e leva ao ecrã onde se resolve: **Abrir em Saídas e devoluções** (atrasadas),
+**Abrir em Reservas** (por validar e conflitos) e **Abrir o recurso em Recursos** (conflitos e stock), que abrem logo com o
+registo escolhido. No stock há o campo **Unidades que chegaram** com o botão **Repor stock**: as unidades somam-se ao stock
+pelo fluxo `EvReq_Stock_Repor` (só o Gestor, de 1 a 100 000) e ficam no registo de atividade («Reposição de stock»).
+
+Há dois avisos por e-mail para os Gestores com conta Ativa, pela ligação Outlook do 03:
+
+- `EvReq_Stock_Aviso` corre quando o stock ou o stock mínimo de um recurso muda (saídas, devoluções, reposições ou o Gestor em
+  Recursos) e avisa se um consumível ficou abaixo do mínimo (RF21).
+- `EvReq_Alertas_Resumo` corre todos os dias às 8:00 (hora de Lisboa) e envia um resumo com os quatro alertas. Sem nenhum
+  alerta não envia nada (RF15).
+
+Custos: nenhum. Os fluxos usam só os conectores Dataverse e Office 365 Outlook, como os outros. O fluxo agendado conta para
+os limites de pedidos do Power Automate como qualquer outro, e uma execução por dia está muito abaixo deles.
+
+## A1. Script `10_alertas_stock.js`
+
+Corre o 10 na consola do endereço da organização, como os outros. Cria e liga os três fluxos. Não cria tabelas nem colunas.
+
+## A2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Stock_Repor` (os outros dois não são chamados pela app).
+2. Cola o ecrã novo `scrAlertas`. Depois elimina e cola de novo `scrPainel` (o mosaico Alertas passa a abrir), `scrSaidas`,
+   `scrReservas` e `scrRecursos` (abrem a reserva ou o recurso escolhido nos Alertas). Se já tinhas inserido o leitor de QR no
+   `scrSaidas` (D1, passo S2), volta a inseri-lo depois de colar. Os outros ecrãs com sessão só mudaram na barra lateral.
+3. Guardar, Verificador de aplicações e publicar.
+
+## A3. Testes
+
+Antes dos testes, como Gestor em Recursos, põe um consumível com o Stock abaixo do Stock mínimo e um equipamento que esteja numa
+reserva Confirmada futura Em manutenção. Confirma que a tua conta de Gestor tem um e-mail que consegues ler.
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D2-T01 | Correr o 10 duas vezes | Cria e liga os três fluxos («ativar … 204»); à segunda diz «fluxo atualizado» e não cria nada em duplicado |
+| D2-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Alertas. O Gestor vê o mosaico e o item da barra lateral, e o ecrã abre em Atrasadas com as contagens nas pílulas |
+| D2-T03 | Pílula Stock, escolher o consumível | Mostra o código, o stock e o mínimo. Ao gravar o stock abaixo do mínimo em Recursos chegou o e-mail «DACEventReq: stock baixo de …» |
+| D2-T04 | Repor stock com `abc`, depois com `0` | «Escreve as unidades que chegaram: um número inteiro de 1 a 100 000.» Nada muda |
+| D2-T05 | Repor stock com unidades que não chegam ao mínimo | «Stock de … reposto: a → b. Continua abaixo do mínimo (m).» Chega outro e-mail de stock baixo |
+| D2-T06 | Repor stock até ficar acima do mínimo | O consumível sai da pílula Stock. Em Atividade há «Reposição de stock» com o código e «+n (a → b, mínimo m)» |
+| D2-T07 | Pílula Conflitos, escolher a linha do equipamento em manutenção, Abrir o recurso em Recursos | O ecrã Recursos abre com esse equipamento escolhido. Pô-lo Disponível, voltar aos Alertas e Atualizar: o conflito desaparece |
+| D2-T08 | Pílula Por validar (com uma reserva Por validar a começar amanhã), Abrir em Reservas | O ecrã Reservas abre em Por validar com a reserva escolhida e a pesquisa vazia, mesmo que lá estivesse texto de antes |
+| D2-T09 | Pílula Atrasadas (uma reserva Em uso com o fim já passado, do D1-T10), Abrir em Saídas e devoluções | O ecrã Saídas abre em Fora com a reserva escolhida |
+| D2-T10 | Em Power Automate, abrir `EvReq_Alertas_Resumo` e **Executar** (ou esperar pelas 8:00) | Chega o e-mail «DACEventReq: n alertas de hoje» com as quatro secções que têm alertas |
+
+Fica para o relatório: o aviso de stock chega a cada mudança que deixa o consumível abaixo do mínimo (o gatilho do Dataverse não
+traz o valor anterior), por isso duas saídas seguidas dão dois avisos. Os alertas não se guardam numa tabela: calculam-se na hora,
+no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser fechados à mão.
+
+# Entrega D3 · estatísticas
+
+O Gestor tem um ecrã novo, **Estatísticas**, no menu (o mosaico deixa de dizer «em breve»). Escolhe o período (**De** e
+**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra o resumo do período (reservas, pedidos dos
+clientes, ficheiros e valor estimado) e seis cartões com barras:
+
+- Reservas por **tipo de pedido**, por **origem**, por **estado** e por **cliente** (os 10 com mais reservas). As reservas
+  contam pelo dia de início.
+- **Pedidos dos clientes** por estado e **ficheiros dos pedidos por tipo** (extensão). Contam pelo dia em que chegaram.
+
+**Exportar para Excel (CSV)** manda as linhas das barras ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
+`Estatisticas_AAAAMMDD-HHmmss.csv` na pasta **Estatisticas** da biblioteca **Pedidos** do SharePoint (a pasta cria-se na
+primeira exportação). O botão **Descarregar o CSV** abre o ficheiro. O CSV leva ponto e vírgula entre colunas e a marca UTF-8,
+por isso o Excel em português abre as colunas Dimensão, Valor e Quantidade e os acentos sem passos extra. A exportação fica no
+registo de atividade.
+
+Custos: nenhum. O fluxo usa os conectores Dataverse e SharePoint, como os do 08.
+
+## E1. Script `11_estatisticas.js`
+
+Corre o 11 na consola do endereço da organização, depois do 08 (usa a referência do SharePoint e a variável Site SharePoint).
+Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
+
+## E2. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Estatisticas_Exportar`.
+2. Cola o ecrã novo `scrEstatisticas` e cola de novo o `scrPainel` (o mosaico Estatísticas passa a abrir).
+3. Guardar, Verificador de aplicações e publicar. Os avisos de delegação nos `ForAll` sobre `Filter` são esperados: o filtro do
+   período é delegável e o ForAll só trabalha as linhas que vieram (até ao limite de linhas da app, 500 por omissão).
+
+## E3. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D3-T01 | Correr o 11 duas vezes | Cria e liga o `EvReq_Estatisticas_Exportar`; à segunda diz «fluxo atualizado» |
+| D3-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Estatísticas. O Gestor vê o mosaico e o ecrã abre com o mês em curso já calculado |
+| D3-T03 | Período de 01/12/2026 a hoje | O resumo conta as reservas que começam no período. A soma das barras de cada cartão de reservas dá o número de reservas do resumo (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
+| D3-T04 | Comparar o cartão Reservas por estado com o ecrã Reservas, pílula Todas | Os números batem com as reservas desse período |
+| D3-T05 | Cartão Ficheiros por tipo | As extensões dos ficheiros enviados no período (por exemplo xlsx, pdf, docx), com a contagem |
+| D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
+| D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
+| D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | O valor estimado mostra 0,00 €, os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
+
+Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
+omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
+ou um relatório Power BI.
+
+# Entrega D4 · requisição, fatura e menu das reservas
+
+Cada reserva da lista do ecrã **Reservas** ganha um botão **⋯** à direita (RF14). Abre um cartão por cima do ecrã com as ações
+que o teu perfil pode fazer no estado dessa reserva. O que não se pode fazer não aparece:
+
+| Ação | Quem | Quando |
+|---|---|---|
+| Ver o detalhe | Funcionário e Gestor | Sempre |
+| Validar a reserva, Rejeitar a reserva… | Gestor | Por validar |
+| Cancelar a reserva… | Gestor (Por validar e Confirmada), Funcionário (Por validar que registou) | Como o botão do detalhe |
+| Registar a saída ou a devolução | Funcionário e Gestor | Confirmada ou Em uso (abre as Saídas nessa reserva) |
+| Emitir a requisição em PDF | Funcionário e Gestor | Confirmada, Em uso, Concluída ou Faturada |
+| Preparar a fatura (vai ao Gestor) | Funcionário | Concluída e ainda sem fatura, ou com a fatura por validar (refaz-se) |
+| Preparar e emitir a fatura | Gestor | Concluída e ainda sem fatura, ou com a fatura por validar («Preparar de novo e emitir») |
+| Validar e emitir a fatura | Gestor | Concluída com a fatura por validar |
+| Abrir a última requisição, Abrir a fatura, Abrir o ficheiro para o ERP | Funcionário e Gestor | Quando o ficheiro existe |
+
+Rejeitar e cancelar fecham o menu e pedem o motivo no campo do detalhe (no telemóvel, por baixo da lista), porque o motivo vai
+no e-mail ao cliente.
+
+Os PDF fazem-se sem Encodian: o fluxo escreve a requisição ou a fatura em HTML, cria o ficheiro numa pasta temporária
+`DACEventReq` do teu OneDrive, converte-o para PDF com a ação **Converter ficheiro** do conector OneDrive for Business, grava o
+PDF na biblioteca **Pedidos** do SharePoint (pastas **Requisicoes** e **Faturas**). O HTML apaga-se logo depois da conversão,
+corra ela bem ou mal. A app abre o PDF logo a seguir.
+
+A fatura (RF13) só se faz numa reserva **Concluída** (todos os recursos devolvidos). Salas e equipamentos: preço por hora ×
+horas da reserva × quantidade, sempre, mesmo sem saída registada (as salas muitas vezes não a têm). Consumíveis: preço por
+unidade × (quantidade que saiu − quantidade devolvida), e um consumível que não chegou a sair não se cobra. Soma-se o IVA à
+taxa normal de 23 % (artigo 18.º do Código do IVA). A preparada pelo Funcionário fica **Por validar**: o PDF diz «Fatura por
+validar» e o Gestor valida-a no menu. Na validação o fluxo volta a calcular e recusa se o total mudou entretanto (por exemplo,
+um preço alterado), para o Gestor nunca emitir um valor que não viu. Emitida, a reserva fica **Faturada** e grava-se também
+um CSV para o ERP (ponto e vírgula, vírgula decimal, marca UTF-8, como o das estatísticas). A referência da fatura é o número
+da reserva: o número legal da fatura atribui-o o ERP, que é o programa certificado.
+
+Colunas novas: na Reserva, Estado da fatura (Por validar, Emitida), Fatura sem IVA, IVA da fatura, Total da fatura, Fatura em
+PDF, Fatura para o ERP (CSV), Requisição em PDF, Fatura emitida em, Fatura preparada por e Fatura emitida por. No Recurso,
+Preço por unidade (€), só para os consumíveis. Na Linha de reserva, Quantidade devolvida.
+
+Custos: nenhum. O OneDrive for Business é um conector padrão, incluído na licença do Microsoft 365, como o SharePoint e o
+Dataverse que já usas.
+
+## F1. Referência de ligação do OneDrive
+
+Antes do 12: em **make.powerapps.com › Soluções › DACEventReq › Novo › Mais › Referência de ligação**, escolhe o conector
+**OneDrive for Business**, em Ligação carrega em **Nova ligação**, entra com a tua conta da escola e grava. Dá-lhe o nome a
+mostrar `DACEventReq · OneDrive for Business` (o nome lógico fica o que o Power Apps propuser, por exemplo
+`gev_DACEventReqOneDriveBusiness`). O 12 usa a referência da solução cujo nome a mostrar começa por «DACEventReq», com o nome
+lógico exato que ela tiver. Se não houver nenhuma assim, aproveita a ligação de outra referência ao OneDrive que ainda exista
+e cria a sua. Ligações apagadas saltam-se. Sem nenhuma ligação válida, o 12 para logo no início com esta mesma instrução e
+não mexe em nada.
+
+## F2. Scripts
+
+Na consola do endereço da organização, por esta ordem (num ambiente novo, monta primeiro tudo até à D3 e só depois
+esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
+
+1. **12** (`12_requisicao_fatura.js`): cria as colunas, as duas relações, publica, cria e liga os fluxos
+   `EvReq_Requisicao_Emitir` e `EvReq_Fatura_Preparar`. Precisa do 08 (referência do SharePoint e variável Site SharePoint).
+2. **04** outra vez: o `EvReq_Recurso_Guardar` passa a gravar o preço dos consumíveis em Preço por unidade, e o
+   `EvReq_Reserva_Criar` passa a calcular o valor estimado dos consumíveis por unidade.
+3. **09** outra vez: a devolução passa a gravar a quantidade devolvida dos consumíveis (a fatura precisa dela).
+
+## F3. App no Studio
+
+1. **Power Automate › Adicionar fluxo**: `EvReq_Requisicao_Emitir` e `EvReq_Fatura_Preparar`.
+2. **Dados**: atualiza as tabelas Reservas, Recursos e Linhas de reserva (os três pontos › Atualizar), para a app ver as
+   colunas novas.
+3. Cola o `App.Formulas.pt.txt` na propriedade Formulas do objeto App (há um token novo, `evVeu`, a cor do véu por trás do
+   menu).
+4. Elimina e cola de novo `scrReservas` e `scrRecursos`.
+5. Guardar, Verificador de aplicações e publicar.
+6. Em **Recursos**, abre cada consumível e preenche o **Preço por unidade (€)**. Sem preço, a linha da fatura sai a 0,00 € e
+   o fluxo avisa na mensagem.
+
+## F4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| D4-T01 | Correr o 12 duas vezes | Na primeira cria 10 colunas, 2 relações e os 2 fluxos ligados. Na segunda diz que já existem e «fluxo atualizado» |
+| D4-T02 | Em Recursos, abrir um consumível e depois uma sala | O campo diz «Preço por unidade (€)» no consumível e «Preço por hora (€)» na sala |
+| D4-T03 | Como Funcionário, ⋯ numa reserva Por validar que registou | Vê «Ver o detalhe» e «Cancelar a reserva…». Não vê Validar nem Rejeitar |
+| D4-T04 | Como Gestor, ⋯ numa reserva Por validar, depois «Validar a reserva» | O menu fecha, a reserva fica Confirmada e o cliente recebe o e-mail, como no botão do detalhe |
+| D4-T05 | ⋯ numa Confirmada, «Registar a saída ou a devolução» | Abre as Saídas com essa reserva escolhida |
+| D4-T06 | ⋯ numa Confirmada, «Emitir a requisição em PDF» | «A criar a requisição…», depois a mensagem com o nome do ficheiro e o PDF abre, com o cliente, o período e os recursos. Está em Pedidos › Requisicoes. O ⋯ passa a ter «Abrir a última requisição» |
+| D4-T07 | ⋯ numa Por validar | Não há «Emitir a requisição» |
+| D4-T08 | Como Funcionário, ⋯ numa Concluída, «Preparar a fatura (vai ao Gestor)» | O PDF diz «Fatura por validar», com as linhas, o subtotal, o IVA de 23 % e o total. O detalhe mostra «Fatura: Por validar · … € com IVA» e «Fatura preparada por» |
+| D4-T09 | Como Gestor, ⋯ nessa reserva, «Validar e emitir a fatura» | A reserva fica Faturada, o PDF diz «Fatura», e há «Abrir o ficheiro para o ERP (CSV)». O CSV abre no Excel com as colunas e o total certos |
+| D4-T10 | Preparar como Funcionário. Como Gestor, mudar em Recursos o preço de um recurso da reserva (o Funcionário só consulta) e validar a fatura | O Gestor recebe a recusa a dizer que os valores mudaram. Com «Preparar de novo e emitir», emite com o preço novo |
+| D4-T11 | Como Gestor, ⋯ noutra Concluída, «Preparar e emitir a fatura» | Emite logo: Faturada, PDF e CSV |
+| D4-T12 | Contas de um consumível: sair 10, devolver 3, preço 2,00 € | A linha da fatura diz 7 unidades e 14,00 € |
+
+Fica para o relatório: a conversão para PDF passa pelo OneDrive de quem é dono da ligação (a pasta temporária esvazia-se a cada
+PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e
+tenta até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
@@ -549,3 +841,44 @@ com o mesmo recurso.
 Correr outra vez não duplica nada, mesmo noutro dia: cada reserva leva nas observações a marca «Exemplo E-01» a «Exemplo
 E-48». Para recomeçar, apaga as reservas com essa marca. O script não cria contas, por isso «Registada por» e «Validada
 por» ficam vazios.
+
+
+# Dados para os testes D1 a D4 (`13_dados_testes.js`)
+
+O 13 cria as reservas, os recursos e os pedidos de que os testes D1-T07 a D4-T12 precisam, com todos os campos preenchidos.
+Corre-o na consola do endereço da organização **no dia em que fazes os testes**, depois do 05, do 06 e do 12: as datas contam a
+partir da hora a que o corres, e as reservas de «agora» e das «próximas 24 horas» deixam de servir no dia seguinte. É
+idempotente (marca «Teste T-nn» nas observações das reservas e «Teste P-nn» nas observações dos pedidos). Para repetir noutro
+dia, apaga na app as reservas «Teste T-» e os pedidos «Teste P-» e corre outra vez. Num ciclo novo o 13 volta a pôr o Projetor
+portátil Em manutenção e os Sacos de oferta com 6 unidades, e avisa no registo dos equipamentos que ficaram Em manutenção. Não cria contas: usa o primeiro
+Funcionário ativo em Registada por, Saída por, Devolução por e Fatura preparada por, o primeiro Gestor ativo em Validada por e
+Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
+
+**Recursos novos:** Sala Arrábida (22 €/h), Coluna de som portátil (12 €/h), Projetor portátil (18 €/h, **Em manutenção**),
+Pacotes de café (2,00 €/un., stock 200, mínimo 20) e Sacos de oferta (1,50 €/un., stock 6, **abaixo do mínimo** de 25). Os
+consumíveis do 05 sem preço por unidade ficam com um preço (os que já preencheste não mudam).
+
+| Marca | Estado e quando | Para os testes |
+|---|---|---|
+| T-01 | Confirmada, a começar na próxima hora cheia (4 h), sala + equipamento + 12 pacotes de café | D1-T04 (saída), D1-T07, D1-T08 |
+| T-02 | Em uso desde há uma hora, sala + equipamento + 30 garrafas de água, tudo fora | D1-T09 (QR do equipamento), D1-T12 |
+| T-03 | Em uso, no dia útil anterior das 14:00 às 18:00, dois equipamentos fora | D1-T10 e D2-T09 (atrasada) |
+| T-04 | Confirmada, a começar daqui a 3 horas (2 h), sala | D1-T13 (cancelar num separador, sair no outro) |
+| T-05 | Confirmada, no dia útil seguinte à tarde, Área do cliente, ligada ao pedido Teste P-04 | D4-T05, D4-T06 |
+| T-06 | Por validar, a começar nas próximas 24 horas | D2-T08, D4-T07 |
+| T-07 | Por validar, daqui a 3 dias úteis | D4-T04 (o Gestor valida pelo ⋯) |
+| T-08 | Por validar, daqui a 4 dias úteis, registada pelo Funcionário | D4-T03 |
+| T-09 | Confirmada, daqui a 2 dias úteis, com o Projetor portátil (em manutenção) | D2-T07 (conflito) |
+| T-10 | Concluída há 2 dias úteis, sala + equipamento + 30 garrafas (6 devolvidas) | D4-T08, D4-T09 |
+| T-11 | Concluída há 3 dias úteis, sala + equipamento | D4-T10 (mudar o preço entre preparar e validar) |
+| T-12 | Concluída há 4 dias úteis, equipamento + 80 crachás (15 devolvidos) | D4-T11 |
+| T-13 | Concluída no dia útil anterior, sala + 10 pacotes de café (3 devolvidos) | D4-T12: a linha do café dá 7 un. e 14,00 € |
+| T-14, T-15 | Faturadas a 8 e 10 dias úteis, com a fatura emitida (sem IVA, IVA e total) | D3-T03, D3-T04 |
+| T-16, T-17 | Rejeitada e Cancelada, com motivo | D3-T03, D3-T04 |
+
+**Pedidos (Preenchido na app, sem ficheiros):** Teste P-01 Recebido, P-02 Em análise, P-03 Recusado (com motivo) e P-04
+Convertido em reserva (T-05). O D3-T05 conta os ficheiros reais que enviaste a 18/12 (P-1004 a P-1007).
+
+O registo diz, para cada reserva, o número, o horário, o cliente, os códigos das etiquetas e o valor. Guarda-o: o D1-T09
+precisa do código do equipamento da T-02 para o QR. O 13 corre a seco com `node construcao/testes/dados13.mjs` (há teste).
+

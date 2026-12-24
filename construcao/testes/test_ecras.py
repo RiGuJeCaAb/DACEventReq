@@ -402,7 +402,7 @@ def test_reservas_so_para_a_equipa_e_pedidos_so_do_cliente():
 
 def test_fluxos_so_usam_funcoes_que_existem():
     """O simulador não avalia expressões. Uma função que não existe (como round) só falharia ao ativar o fluxo."""
-    wdl = set('''add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
+    wdl = set('''actions add addDays base64ToBinary addHours addMinutes addSeconds and array base64 body bool coalesce concat contains convertFromUtc
         convertTimeZone convertToUtc createArray dataUri decodeUriComponent div empty encodeUriComponent endsWith equals first
         float formatDateTime formatNumber greater greaterOrEquals guid if indexOf int intersection isFloat isInt item items
         join json last lastIndexOf length less lessOrEquals max min mod mul not or rand outputs parameters replace result skip split startsWith
@@ -433,7 +433,9 @@ def test_campos_dentro_de_contentores_podem_encolher():
             for nome, corpo in item.items():
                 if corpo['Control'].startswith(('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')) and dentro and 'LayoutMinWidth' not in corpo['Properties']:
                     erros.append(nome)
-                andar(corpo.get('Children'), dentro or corpo['Control'].startswith('GroupContainer'), erros)
+                # o modelo de uma galeria não é um contentor automático: lá dentro os campos têm X, Y e largura próprios
+                galeria = corpo['Control'].startswith('Gallery')
+                andar(corpo.get('Children'), not galeria and (dentro or corpo['Control'].startswith('GroupContainer')), erros)
         return erros
     erros = []
     for d in ficheiros().values():
@@ -822,7 +824,7 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
     """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
     Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
     aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
-               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0'}
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0'}
     def andar(n, nome):
         if isinstance(n, dict):
             if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
@@ -984,7 +986,7 @@ def test_os_meus_pedidos_mostra_pedidos_e_reservas_ligados():
     """Pedido de 21/12: o Cliente vê o estado dos pedidos em Os meus pedidos (não só no Enviar pedido), com pílulas para as
     reservas, e salta do pedido convertido para a reserva e da reserva para o pedido de origem."""
     ped = open(os.path.join(ECRAS, 'scrPedidos.pa.yaml'), encoding='utf-8').read()
-    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Reservas em curso"', '"Todas as reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
+    for texto in ('galPedPedidos:', 'galPedLista:', '"Pedidos"', '"Em curso"', '"Reservas"', 'btnPedVerReserva:', 'btnPedVerPedido:',
                   'galPedPFicheiros:', 'EvReq_Pedido_Modelos.Run(', 'locFiltro: "Pedidos"'):
         assert texto in ped, texto
     assert "LookUp('Pedidos do cliente', Reserva.Reserva = g)" in ped
@@ -1006,3 +1008,95 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     assert 'Este pedido já foi tratado por outra pessoa' in res
     assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
 
+
+
+def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
+    """D1 (RF12): o ecrã das saídas só abre à equipa, chama o EvReq_Saida_Registar nas duas ações e procura pelo número ou
+    pelo código. O leitor de QR não vem no YAML (o Ricardo insere-o à mão): o ecrã só lê locCodigo, que o OnScan grava."""
+    t = _ecra('scrSaidas')
+    assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
+    assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
+    assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
+    assert 'Barcode' not in t and 'Default: =locCodigo' in t
+    assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
+    # as opções da devolução batem com os estados que o fluxo aceita
+    assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
+    fluxo = json.dumps(_acoes('EvReq_Saida_Registar'), ensure_ascii=False)
+    assert "createArray('bom','danos','falta')" in fluxo
+    # a lista «Para sair» abre 24 horas antes, como o fluxo
+    assert "'Início' <= DateAdd(Now(), 1, TimeUnit.Days)" in t and 'addHours(' in fluxo and ",-24)" in fluxo
+    # o QR também só encontra reservas Confirmadas dentro das 24 horas, e uma procura que falha limpa a reserva escolhida
+    assert "Confirmada && 'Início' <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now()" in t
+    assert '=UpdateContext({locSai: Blank()});' in t
+    # os consumíveis também podem ficar fora, e só os que voltam agora seguem para o fluxo
+    assert '["Volta agora", "Ainda não volta"]' in t and "drpSaiLVolta.Selected.Value <> \"Ainda não volta\"), {linha:" in t
+    # o acertar repara uma gravação a meio: não leva linhas e o fluxo aceita-o
+    assert 'Text(locSai.Reserva), "acertar", "[]")' in t and "'acertar'" in fluxo
+
+
+def test_alertas_so_para_o_gestor_e_com_as_regras_do_resumo():
+    """D2 (RF15, RF21): o ecrã dos alertas só abre ao Gestor, calcula os mesmos quatro alertas que o resumo diário por e-mail
+    e repõe o stock pelo EvReq_Stock_Repor. As ligações para Saídas, Reservas e Recursos passam pelas variáveis gblAbrir…,
+    que esses ecrãs leem e limpam depois da guarda."""
+    t = _ecra('scrAlertas')
+    assert 'gblSessao.perfil <> "Gestor", Navigate(scrPainel' in t
+    assert 'EvReq_Stock_Repor.Run(gblSessao.token, Text(locAleRec.Recurso), Trim(txtAleRepor.Text))' in t
+    assert "Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0)" in t
+    assert "'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', Fim < Now()" in t
+    assert "'Início' < DateAdd(Now(), 1, TimeUnit.Days)" in t
+    # os conflitos guardam só valores simples e o registo relê-se ao escolher
+    assert 'reservaid: a.Reserva' in t and 'LookUp(Reservas, Reserva = g)' in t
+    resumo = open(os.path.join(SAIDA_FLUXOS, 'EvReq_Alertas_Resumo.json'), encoding='utf-8').read()
+    assert 'addHours(utcNow(),24)' in resumo and 'gev_Recurso/gev_estado ne 727270000' in resumo
+    for ecra, var in [('scrSaidas', 'gblAbrirReserva'), ('scrReservas', 'gblAbrirReserva'), ('scrRecursos', 'gblAbrirRecurso')]:
+        e = _ecra(ecra)
+        assert f'If(!IsBlank({var}), UpdateContext(' in e and f'Set({var}, Blank())' in e, ecra
+    assert 'Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas' in t and 'Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos' in t
+
+
+def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
+    """D3 (RF18): o ecrã só abre ao Gestor, conta as seis dimensões do período e manda ao EvReq_Estatisticas_Exportar as
+    mesmas linhas que desenham as barras. Pedidos e ficheiros filtram-se por createdon (nome lógico, igual em qualquer língua)."""
+    t = _ecra('scrEstatisticas')
+    assert 'gblSessao.perfil <> "Gestor", Navigate(scrPainel' in t
+    for dim in ['Tipo de pedido', 'Origem', 'Estado da reserva', 'Cliente', 'Estado do pedido', 'Tipo de ficheiro']:
+        assert f'{{dimensao: "{dim}", valor: x.' in t and f'Filter(colEstGrupos, dimensao = "{dim}")' in t, dim
+    assert 'FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10)' in t
+    assert "createdon >= d1, createdon < d2" in t and "'Início' >= d1, 'Início' < d2" in t
+    assert 'EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact))' in t
+    fluxo = json.dumps(_acoes('EvReq_Estatisticas_Exportar'), ensure_ascii=False)
+    assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
+
+
+def test_separadores_do_mesmo_grupo_com_a_mesma_largura():
+    """No iPhone (22/12) as pílulas de filtro tinham larguras diferentes e uma ficava sozinha na segunda fila. Agora cada grupo
+    é uma grelha: todas com a mesma largura, calculada pela largura do contentor, e a altura pelas filas."""
+    grupos = {}
+    for nome, corpo in todos():
+        if corpo and re.match(r'^con\w+Separadores$', nome) and 'Children' in corpo:
+            larguras = {list(f.values())[0]['Properties']['Width'] for f in corpo['Children']}
+            grupos[nome] = (larguras, corpo['Properties']['Height'])
+    assert len(grupos) >= 8, sorted(grupos)
+    for nome, (larguras, altura) in grupos.items():
+        assert len(larguras) == 1, (nome, larguras)
+        assert next(iter(larguras)).startswith('=With({c: RoundUp('), nome
+        assert altura.endswith('* 48 - 4'), (nome, altura)
+
+
+def test_saidas_no_telemovel_sem_textos_cortados():
+    """iPhone (22/12): o título e o rótulo do código partiam em duas linhas com altura de uma, e o campo do código ficava com
+    80 px entre o Procurar e o leitor de QR."""
+    t = {n: c for n, c in todos() if c}
+    assert t['lblSaiTitulo']['Properties']['Height'].startswith('=Max(32, 4 + 26 * RoundUp(')
+    assert t['conSaiListaTopo']['Properties']['Height'] == '=Max(48, lblSaiTitulo.Height + 4)'
+    assert t['lblSaiCodigoRot']['Properties']['Text'] == '="Reserva ou código da etiqueta"'
+    assert t['conSaiProcura']['Properties']['LayoutWrap'] == '=true'
+    assert t['txtSaiCodigo']['Properties']['FillPortions'] == '=0'
+    assert 'Parent.Width - 4' in t['txtSaiCodigo']['Properties']['Width']
+    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'
+
+
+def test_dados_de_teste_13_correm_a_seco():
+    """O 13_dados_testes.js contra um Dataverse em memória: 17 reservas com linhas, sem sobreposições, faturas com IVA, idempotente."""
+    r = subprocess.run(['node', os.path.join(RAIZ, 'testes', 'dados13.mjs')], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

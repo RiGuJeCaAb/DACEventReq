@@ -52,7 +52,7 @@ function responder(metodo, url, corpo) {
     if (u.includes('connectionreferences?')) return json({ value: u.includes("'dac_") ? [{ connectionid: 'ligacao-de-teste' }] : estado.refsCriadas ? [{ connectionreferenceid: guid(801) }] : [] });
     // 08: o Site e a Chave vêm da prova de conceito (o Site com valor, a Chave com valor que nunca se lê); o URL não existe
     if (u.includes('environmentvariabledefinitions?')) {
-      if (!estado.fase08) return json({ value: [] });
+      if (!estado.fase08 && !estado.fase11) return json({ value: [] });
       if (decodeURIComponent(u).includes('defaultvalue ne null')) return json({ value: estado.predefinido && decodeURIComponent(u).includes(estado.predefinido) ? [{ environmentvariabledefinitionid: estado.predefinido }] : [] });
       if (u.includes("'gev_SiteSharePoint'")) return json({ value: [{ environmentvariabledefinitionid: guid(950), displayname: 'Site SharePoint' }] });
       if (u.includes("'gev_BibliotecaModelos'") && estado.comExcel) return json({ value: [{ environmentvariabledefinitionid: guid(952), displayname: 'Biblioteca Modelos (id)' }] });
@@ -484,6 +484,56 @@ assert.equal(JSON.parse(fluxoXlM.corpo.clientdata).properties.connectionReferenc
 assert.deepEqual(inseridas.map((p) => [p.corpo.AttributeLogicalName, p.corpo.Value, p.corpo.Label.LocalizedLabels[0].Label]), [['gev_estadoleitura', opcLeitura[0].Value + 5, 'Preenchido na app']]);
 estado.fase08 = false;
 
+// 09 · saídas e devoluções: só o fluxo, sem mexer no modelo
+const antes9 = pedidos.length;
+const r9 = await correr('09_saidas_devolucoes.js');
+const p9 = pedidos.slice(antes9);
+assert.ok(!p9.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p.url)), 'o 09 não mexe no modelo');
+const fluxos9 = p9.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos9.map((f) => f.corpo.name), ['EvReq_Saida_Registar']);
+assert.equal(r9.log.filter((l) => l.startsWith('ativar')).length, 1);
+// a ativação pede o estado Ativado (statecode 1, statuscode 2) e a resposta tem de ser 2xx
+const ativar9 = p9.filter((p) => p.metodo === 'PATCH' && /^workflows\(/.test(p.url) && p.corpo?.statecode === 1);
+assert.equal(ativar9.length, 1);
+assert.deepEqual(ativar9[0].corpo, { statecode: 1, statuscode: 2 });
+assert.match(r9.log.find((l) => l.startsWith('ativar')), /^ativar EvReq_Saida_Registar 2\d\d$/);
+
+// 10 · alertas e reposição de stock: só fluxos, sem mexer no modelo
+const antes10 = pedidos.length;
+const r10 = await correr('10_alertas_stock.js');
+const p10 = pedidos.slice(antes10);
+assert.ok(!p10.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions)/.test(p.url)), 'o 10 não mexe no modelo');
+const fluxos10 = p10.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos10.map((f) => f.corpo.name), ['EvReq_Stock_Repor', 'EvReq_Stock_Aviso', 'EvReq_Alertas_Resumo']);
+assert.equal(r10.log.filter((l) => l.startsWith('ativar')).length, 3);
+
+// 11 · estatísticas: só o fluxo da exportação, sem mexer no modelo
+const antes11 = pedidos.length;
+estado.fase11 = true; // a variável Site SharePoint e a referência do SharePoint já existem (08)
+const r11 = await correr('11_estatisticas.js');
+estado.fase11 = false;
+const p11 = pedidos.slice(antes11);
+assert.ok(!p11.some((p) => p.metodo !== 'GET' && /^(EntityDefinitions|RelationshipDefinitions|environmentvariable)/.test(p.url)), 'o 11 não mexe no modelo nem nas variáveis');
+const fluxos11 = p11.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos11.map((f) => f.corpo.name), ['EvReq_Estatisticas_Exportar']);
+assert.equal(r11.log.filter((l) => l.startsWith('ativar')).length, 1);
+
+// 12 · requisição e fatura: colunas novas, referência do OneDrive e dois fluxos
+const antes12 = pedidos.length;
+estado.fase11 = true;
+const r12 = await correr('12_requisicao_fatura.js');
+estado.fase11 = false;
+const p12 = pedidos.slice(antes12);
+const colunas12 = p12.filter((p) => p.metodo === 'POST' && /\/Attributes$/.test(p.url)).map((p) => p.corpo.SchemaName);
+assert.deepEqual(colunas12, ['gev_EstadoFatura', 'gev_FaturaSubtotal', 'gev_FaturaIva', 'gev_FaturaTotal', 'gev_FaturaPdf', 'gev_FaturaCsv', 'gev_RequisicaoPdf', 'gev_FaturaEmitidaEm', 'gev_PrecoUnidade', 'gev_QuantidadeDevolvida']);
+assert.deepEqual(p12.filter((p) => p.metodo === 'POST' && p.url === 'RelationshipDefinitions').map((p) => p.corpo.Lookup.SchemaName), ['gev_FaturaPreparadaPor', 'gev_FaturaEmitidaPor']);
+assert.ok(p12.some((p) => p.url === 'PublishXml'), 'o 12 publica as colunas');
+const ef12 = p12.find((p) => p.corpo?.SchemaName === 'gev_EstadoFatura').corpo.OptionSet.Options.map((o) => o.Value);
+assert.deepEqual(ef12, [727270000, 727270001]);
+const fluxos12 = p12.filter((p) => p.url === 'workflows' && p.metodo === 'POST');
+assert.deepEqual(fluxos12.map((f) => f.corpo.name), ['EvReq_Requisicao_Emitir', 'EvReq_Fatura_Preparar']);
+assert.equal(r12.log.filter((l) => /^ativar .* 2\d\d$/.test(l)).length, 2);
+
 // Verificações de cada definição
 const saida = join(raiz, 'testes', 'saida');
 mkdirSync(saida, { recursive: true });
@@ -498,7 +548,7 @@ function acoesDe(no, acc = {}) {
   }
   return acc;
 }
-for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
+for (const f of [...fluxos, ...fluxos4, ...fluxos8, ...fluxos9, ...fluxos10, ...fluxos11, ...fluxos12]) {
   const cd = JSON.parse(f.corpo.clientdata);
   writeFileSync(join(saida, f.corpo.name + '.json'), JSON.stringify(cd, null, 2));
   const def = cd.properties.definition;
@@ -527,7 +577,7 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   if (def.triggers.manual) assert.ok(def.triggers.manual.runtimeConfiguration.secureData);
   // Todos os Response devolvem o mesmo esquema
   const sessao = ['resultado', 'mensagem', 'token', 'nome', 'perfil', 'utilizadorid', 'clienteid', 'expira'];
-  const esquema = fluxos4.includes(f) || fluxos8.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
+  const esquema = fluxos4.includes(f) || fluxos8.includes(f) || fluxos9.includes(f) || fluxos10.includes(f) || fluxos11.includes(f) || fluxos12.includes(f) ? ['resultado', 'mensagem', 'id'] : f.corpo.name === 'EvReq_Sessao_Entrar' ? [...sessao, 'falha', 'bloqueadoate'] : sessao;
   for (const a of Object.values(todas).filter((x) => x.type === 'Response')) assert.deepEqual(Object.keys(a.inputs.body), esquema);
 }
 // EvReq_Sessao_Entrar: bloqueio de 5 minutos, a app recebe a hora do fim e o tipo de falha
@@ -625,4 +675,99 @@ for (const f of [...fluxos, ...fluxos4, ...fluxos8]) {
   assert.equal(todas.Email_cliente_d.inputs.host.operationId, 'SendEmailV2');
   assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
 }
-process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length} fluxos (definições em construcao/testes/saida)\n`);
+// EvReq_Saida_Registar: só a equipa, verifica tudo antes de gravar, stock na saída, manutenção com danos, estado da reserva
+{
+  const cd = JSON.parse(fluxos9[0].corpo.clientdata);
+  const d = cd.properties.definition;
+  const todas = acoesDe(d.actions);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences), ['shared_commondataserviceforapps']);
+  assert.deepEqual(Object.keys(d.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2', 'text_3']);
+  assert.deepEqual(Object.keys(todas.Validar.cases), ['acao', 'nao_acerta', 'linhas', 'repetida', 'nao_sai', 'nao_devolve', 'cedo', 'acabou']);
+  assert.ok(todas.So_equipa && todas.Sem_sessao && todas.Quem_inativo);
+  // só o Funcionário (727270001) e o Gestor (727270002): o Cliente (727270000) fica de fora
+  assert.equal(todas.So_equipa.expression.not.contains[0], '@createArray(727270001,727270002)');
+  // o acertar não revê linhas: o ciclo corre sobre uma lista vazia
+  assert.match(todas.Rever_linhas.foreach, /^@if\(equals\(toLower\(.*'acertar'\),json\('\[\]'\),outputs\('Ler_pedidas'\)\)$/);
+  // a reserva relê-se mesmo antes de gravar e outra vez antes de mudar o estado (cancelamento do Gestor entretanto)
+  assert.deepEqual(todas.Mudou_entretanto.runAfter, { Reler_reserva: ['Succeeded'] });
+  assert.deepEqual(todas.Aplicar.runAfter, { Mudou_entretanto: ['Succeeded'] });
+  assert.deepEqual(todas.Mudar_estado.runAfter, { Reler_reserva_fim: ['Succeeded'] });
+  assert.ok(JSON.stringify(todas.Mudar_estado.expression).includes("createArray(727270001,727270002)"), 'só muda reservas Confirmadas ou Em uso');
+  // Nada se grava no Rever_linhas: só Query, GetItem, Compose, If e variáveis
+  const rever = acoesDe(todas.Rever_linhas.actions);
+  assert.ok(Object.values(rever).every((a) => ['Query', 'Compose', 'If', 'AppendToArrayVariable'].includes(a.type) || a.inputs?.host?.operationId === 'GetItem'), 'o Rever_linhas só verifica');
+  assert.equal(todas.Rever_linhas.runtimeConfiguration.concurrency.repetitions, 1);
+  assert.equal(todas.Aplicar.runtimeConfiguration.concurrency.repetitions, 1);
+  // Saída: grava hora e quem, desconta o stock relido (nunca abaixo de 0). Devolução: repõe o que sobrou e põe em manutenção
+  const ps = JSON.stringify(todas.Gravar_saida.inputs.parameters);
+  assert.ok(ps.includes('gev_saidaem') && ps.includes('gev_SaidaPor@odata.bind'));
+  assert.ok(JSON.stringify(todas.Gravar_saida_c.inputs.parameters).includes('gev_saidaem'));
+  // o stock relido tem de chegar para a quantidade, senão a linha não sai; depois desconta-se a quantidade da linha
+  assert.deepEqual(todas.Ha_stock.expression.greaterOrEquals[1], "@items('Aplicar')?['quantidade']");
+  assert.ok(todas.Juntar_sem_stock);
+  assert.equal(todas.Gravar_stock_s.inputs.parameters['item/gev_stock'], "@sub(int(coalesce(outputs('Reler_stock_s')?['body/gev_stock'],0)),items('Aplicar')?['quantidade'])");
+  assert.deepEqual(todas.Gravar_stock_s.runAfter, { Gravar_saida_c: ['Succeeded'] });
+  const pd = JSON.stringify(todas.Gravar_devolucao.inputs.parameters);
+  assert.ok(pd.includes('gev_devolucaoem') && pd.includes('gev_DevolucaoPor@odata.bind') && pd.includes('gev_estadoequipamento'));
+  assert.equal(todas.Gravar_stock_d.inputs.parameters['item/gev_stock'], "@add(int(coalesce(outputs('Reler_stock_d')?['body/gev_stock'],0)),items('Aplicar')?['devolvida'])");
+  // devolução: primeiro Em manutenção, depois a linha, por fim o stock
+  assert.deepEqual(todas.Gravar_devolucao.runAfter, { Danificado: ['Succeeded'] });
+  assert.deepEqual(todas.Repor.runAfter, { Gravar_devolucao: ['Succeeded'] });
+  assert.equal(todas.Por_em_manutencao.inputs.parameters['item/gev_estado'], 727270001);
+  // Estado da reserva: Em uso na primeira saída (727270002), Concluída (727270003) quando nada está fora
+  // calculado das linhas: Concluída se já saiu algo, nada está fora e nada falta sair (ou o fim passou); Em uso se já saiu algo
+  assert.match(todas.Estado_novo.inputs, /^@if\(and\(greater\(sub\(length\(.*\),727270003,if\(greater\(sub\(length\(.*\),727270002,outputs\('Ler_reserva'\)\?\['body'\]\?\['gev_estado'\]\)\)$/);
+  assert.match(todas.Estado_novo.inputs, /equals\(length\(body\('Fora_depois'\)\),0\)/);
+  assert.deepEqual(d.actions.Tentar.actions.Depois_registada.runAfter, { Responder_ok: ['Succeeded'] });
+  assert.ok(!JSON.stringify(d).includes('createArray()'), 'createArray() sem argumentos');
+}
+// EvReq_Stock_Repor, EvReq_Stock_Aviso e EvReq_Alertas_Resumo: só o Gestor repõe, avisos por e-mail aos Gestores Ativos
+{
+  const def10 = (n) => JSON.parse(fluxos10.find((f) => f.corpo.name === n).corpo.clientdata);
+  const rp = def10('EvReq_Stock_Repor');
+  const tr = acoesDe(rp.properties.definition.actions);
+  assert.deepEqual(Object.keys(rp.properties.connectionReferences), ['shared_commondataserviceforapps']);
+  assert.deepEqual(Object.keys(rp.properties.definition.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2']);
+  assert.ok(tr.So_gestor && tr.Qtd_invalida && tr.Sem_sessao && tr.Quem_inativo);
+  assert.deepEqual(Object.keys(tr.Validar.cases), ['tipo', 'inativo', 'maximo']);
+  assert.match(tr.Stock_novo.inputs, /^@add\(outputs\('Stock_antes'\)/);
+  assert.deepEqual(tr.Gravar_stock.runAfter, { Stock_novo: ['Succeeded'] });
+  assert.deepEqual(rp.properties.definition.actions.Tentar.actions.Depois_reposto.runAfter, { Responder_ok: ['Succeeded'] });
+  const av = def10('EvReq_Stock_Aviso');
+  const g = av.properties.definition.triggers.Ao_mudar_stock;
+  assert.equal(g.inputs.host.operationId, 'SubscribeWebhookTrigger');
+  assert.equal(g.inputs.parameters['subscriptionRequest/filteringattributes'], 'gev_stock,gev_stockminimo');
+  const ta = acoesDe(av.properties.definition.actions);
+  assert.deepEqual(Object.keys(av.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_office365']);
+  assert.match(ta.Ler_gestores.inputs.parameters.$filter, /gev_perfil eq 727270002 and gev_estadoconta eq 727270001/);
+  assert.equal(ta.Avisar.inputs.host.operationId, 'SendEmailV2');
+  assert.deepEqual(ta.Avisar.runAfter, { Sem_gestores: ['Succeeded'] });
+  const rs = def10('EvReq_Alertas_Resumo');
+  const t = rs.properties.definition.triggers.Todos_os_dias;
+  assert.equal(t.type, 'Recurrence');
+  assert.deepEqual([t.recurrence.frequency, t.recurrence.timeZone, t.recurrence.schedule.hours], ['Day', 'GMT Standard Time', ['8']]);
+  const tz = acoesDe(rs.properties.definition.actions);
+  assert.match(tz.Ler_atrasadas.inputs.parameters.$filter, /gev_estado eq 727270002 and gev_fim lt/);
+  assert.match(tz.Ler_por_validar.inputs.parameters.$filter, /gev_estado eq 727270000 and gev_inicio lt @\{addHours\(utcNow\(\),24\)\}/);
+  assert.match(tz.Ler_conflitos.inputs.parameters.$filter, /gev_Recurso\/gev_estado ne 727270000/);
+  assert.deepEqual(tz.Ler_gestores.runAfter, { Sem_alertas: ['Succeeded'] });
+  assert.deepEqual(tz.Enviar_resumo.runAfter, { Lista_conflitos: ['Succeeded'] });
+}
+// EvReq_Estatisticas_Exportar: só o Gestor, CSV com ; e marca UTF-8, gravado no SharePoint pelo parâmetro do site
+{
+  const cd = JSON.parse(fluxos11[0].corpo.clientdata);
+  const d = cd.properties.definition;
+  const t = acoesDe(d.actions);
+  assert.deepEqual(Object.keys(cd.properties.connectionReferences).sort(), ['shared_commondataserviceforapps', 'shared_sharepointonline']);
+  assert.ok(d.parameters['Site SharePoint (gev_SiteSharePoint)'], 'o site vem da variável de ambiente');
+  assert.deepEqual(Object.keys(d.triggers.manual.inputs.schema.properties), ['text', 'text_1', 'text_2']);
+  assert.ok(t.So_gestor && t.Linhas_validas && t.Sem_sessao);
+  assert.equal(t.Gravar_csv.inputs.host.operationId, 'CreateFile');
+  assert.equal(t.Gravar_csv.inputs.parameters.dataset, "@parameters('Site SharePoint (gev_SiteSharePoint)')");
+  assert.equal(t.Gravar_csv.inputs.parameters.folderPath, '/Pedidos/Estatisticas');
+  assert.match(t.Conteudo_csv.inputs, /^@concat\(decodeUriComponent\('%EF%BB%BF'\),'Estatísticas DACEventReq;'/);
+  assert.match(t.Conteudo_csv.inputs, /'Dimensão;Valor;Quantidade'/);
+  assert.ok(!JSON.stringify(d).includes('contoso'), 'nenhum endereço escrito no fluxo');
+  assert.deepEqual(d.actions.Tentar.actions.Depois_exportadas.runAfter, { Responder_ok: ['Succeeded'] });
+}
+process.stdout.write(`ok · ${tabelas.length} tabelas, ${colunas.length} colunas, ${funcoes.length} funções, ${fluxos.length + fluxos4.length + fluxos8.length + fluxos9.length + fluxos10.length + fluxos11.length + fluxos12.length} fluxos (definições em construcao/testes/saida)\n`);

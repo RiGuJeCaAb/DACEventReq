@@ -14,14 +14,14 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
   carregando um ficheiro, sem escrever os dados à mão, porque a app lê-os da ficha de pedido (XLSX, DOCX, ODT ou PDF
   preenchível, até 20 MB).
 - **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e cancela as que registou e ainda estão por
-  validar. *Por fazer:* saídas e devoluções de equipamento.
-- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas.
-  *Por fazer:* alertas e estatísticas.
+  validar, e regista a saída e a devolução de equipamento (com o QR da etiqueta na app móvel).
+- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas, e os
+  alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock, e as estatísticas.
 
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
 
-## Estado (21/12/2026)
+## Estado (24/12/2026)
 
 | Parte | Estado |
 |---|---|
@@ -30,9 +30,13 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega B: reservas, validação e rejeição com e-mail ao cliente, cancelamento com motivo e e-mail, os meus pedidos | Feito e testado (B-T01 a B-T10) |
 | Interface responsiva (computador, tablet, telemóvel de pé e deitado) | Feito, validado no Studio e num telemóvel |
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
+| Dados para os testes D1 a D4 (reservas, recursos e pedidos com datas a contar do dia dos testes) | Feito (script 13), corrido no ambiente a 23/12 |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
 | Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e testado (C2-T01 a C2-T15) |
-| Saídas e devoluções, alertas, estatísticas | Por fazer |
+| Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito e publicado. D1-T01 a T14 validados |
+| Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito e publicado. D2-T01 a T10 validados |
+| Entrega D3: estatísticas por período (tipo de pedido, origem, estado, cliente, pedidos e tipo de ficheiro) com exportação CSV para o Excel | Feito e publicado. D3-T01 a T08 validados |
+| Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito e publicado. D4-T01 a T12 validados |
 | Solução exportada e desempacotada em `src/` | No fim |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).
@@ -66,6 +70,7 @@ Precisas de Node.js e de Python 3 com o pytest e o PyYAML (`python3 -m pip insta
 
 ```bash
 node construcao/testes/simular.mjs        # corre os scripts contra uma Web API simulada
+node construcao/testes/dados13.mjs        # corre os dados de teste (13) contra um Dataverse em memória
 python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
 ```
 
