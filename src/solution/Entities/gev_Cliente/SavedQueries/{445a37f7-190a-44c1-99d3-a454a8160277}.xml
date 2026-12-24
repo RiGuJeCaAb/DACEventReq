@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{445a37f7-190a-44c1-99d3-a454a8160277}</savedqueryid>
+    <layoutxml>
+      <grid name="gev_clientes" jump="gev_nome" select="1" icon="1" preview="0">
+        <row name="gev_cliente" id="gev_clienteid">
+          <cell name="gev_nome" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>64</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="gev_cliente">
+          <attribute name="gev_clienteid" />
+          <attribute name="gev_nome" />
+          <attribute name="createdon" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Vista de Pesquisa de Cliente" languagecode="2070" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

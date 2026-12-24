@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26113.166" SolutionPackageVersion="9.2" languagecode="2070" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26113.166" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26113.00166">
+  <SolutionManifest>
+    <UniqueName>DACEventReq</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="DACEventReq" languagecode="2070" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="App DACEventReq da GesEventos S.A.: pedidos e reservas de salas e equipamentos." languagecode="2070" />
+    </Descriptions>
+    <Version>1.0.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>GesEventos</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="GesEventos S.A." languagecode="2070" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="Editor das soluções da app DACEventReq (trabalho final de DAC)." languagecode="2070" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>gev</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>72727</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="1" schemaName="gev_atividade" behavior="0" />
+      <RootComponent type="1" schemaName="gev_cliente" behavior="0" />
+      <RootComponent type="1" schemaName="gev_ficheiropedido" behavior="0" />
+      <RootComponent type="1" schemaName="gev_linhareserva" behavior="0" />
+      <RootComponent type="1" schemaName="gev_pedidocliente" behavior="0" />
+      <RootComponent type="1" schemaName="gev_recurso" behavior="0" />
+      <RootComponent type="1" schemaName="gev_reserva" behavior="0" />
+      <RootComponent type="1" schemaName="gev_sessao" behavior="0" />
+      <RootComponent type="1" schemaName="gev_utilizador" behavior="0" />
+      <RootComponent type="20" id="{410b551f-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="20" id="{520b551f-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="20" id="{760b551f-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="20" id="{adaf7435-f0f6-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{0e0eeb80-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{209563fd-21fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{2c607f26-22fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{2dca1623-f6fa-f111-a2cf-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{3f930622-aaf7-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{5a715e03-22fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{5cd26f9d-73f9-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{604fe858-c6fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{715408d1-f0f6-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{724fe858-c6fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{72d7d12d-16fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{76715e03-22fe-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{7e01071c-aaf7-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{81224e69-2afd-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{92807541-d3fa-f111-a2cf-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{a2807541-d3fa-f111-a2cf-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{c97af27a-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{ce0deb80-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{d73d4816-24f6-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{de0deb80-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{ee0deb80-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{f8b505d7-f0f6-f111-a2d0-0022489e7a0d}" behavior="0" />
+      <RootComponent type="29" id="{fe0deb80-cef4-f111-84e9-0022489e7a0d}" behavior="0" />
+      <RootComponent type="300" schemaName="gev_daceventreq_38146" behavior="0" />
+      <RootComponent type="372" id="{b7f30a66-d52e-4405-b9d1-b82891ee6fe1}" schemaName="dac_5Fdac2627-2Dservicohash" behavior="0" />
+    </RootComponents>
+    <MissingDependencies />
+  </SolutionManifest>
+</ImportExportXml>

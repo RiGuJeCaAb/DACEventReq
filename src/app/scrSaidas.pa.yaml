@@ -1,0 +1,1255 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrSaidas:
+    Properties:
+      Fill: =evFundo
+      OnVisible: |-
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locFiltro: "Para sair", locSai: Blank(), locCodigo: ""}); UpdateContext({locGuarda: true})
+    Children:
+      - conSaidasEcra:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =evFundo
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Horizontal
+            Width: =Parent.Width
+          Children:
+            - conNavSaidas:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =evVerdeEscuro
+                  FillPortions: =0
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =8
+                  PaddingBottom: =16
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =18
+                  Visible: =scrSaidas.Size >= ScreenSize.Large
+                  Width: =232
+                Children:
+                  - conNavSaidasMarca:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =48
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =10
+                      Children:
+                        - btnNavSaidasLogo:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderThickness: =0
+                              Color: =evVerdeEscuro
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evTerra
+                              FontWeight: =FontWeight.Bold
+                              Text: ="DE"
+                              Width: =40
+                        - conNavSaidasMarcaTexto:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              DropShadow: =DropShadow.None
+                              Height: =44
+                              LayoutDirection: =LayoutDirection.Vertical
+                            Children:
+                              - lblNavSaidasApp:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =Color.White
+                                    FocusedBorderThickness: =2
+                                    FontWeight: =FontWeight.Semibold
+                                    Height: =24
+                                    Size: =evTamSeccao
+                                    Text: ="DACEventReq"
+                              - lblNavSaidasEmpresa:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evNavSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =20
+                                    Size: =evTamMeta
+                                    Text: ="GesEventos S.A."
+                  - lblNavSaidasSeccao:
+                      Control: Label@2.5.1
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        Color: =evNavSuave
+                        FocusedBorderThickness: =2
+                        FontWeight: =FontWeight.Semibold
+                        Height: =36
+                        PaddingLeft: =14
+                        Size: =11
+                        Text: =Upper(gblSessao.perfil)
+                        VerticalAlign: =VerticalAlign.Bottom
+                  - galNavSaidas:
+                      Control: Gallery@2.15.0
+                      Variant: Vertical
+                      Properties:
+                        AccessibleLabel: ="Áreas da app"
+                        FocusedBorderColor: =evVerde
+                        FocusedBorderThickness: =1
+                        Items: |-
+                          =Filter(
+                              Table(
+                                  {id: "inicio", titulo: "Início", texto: "Painel", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Home, pronto: true},
+                                  {id: "utilizadores", titulo: "Utilizadores", texto: "Aprovar, recusar e bloquear contas e mudar perfis.", perfis: "Gestor", incremento: 1, icone: Icon.People, pronto: true},
+                                  {id: "conta", titulo: "A minha conta", texto: "Os teus dados e a mudança da palavra-passe.", perfis: "Cliente,Funcionário,Gestor", incremento: 1, icone: Icon.Person, pronto: true},
+                                  {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
+                                  {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
+                                  {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
+                                  {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
+                                  {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
+                                  {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
+                                  {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
+                              ),
+                              IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
+                          )
+                        OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
+                        ShowScrollbar: =false
+                        TabIndex: =0
+                        TemplatePadding: =0
+                        TemplateSize: =46
+                      Children:
+                        - btnNavSaidasItem:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Align: =Align.Left
+                              BorderThickness: =0
+                              Color: =If(ThisItem.id = "saidas", evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))
+                              DisabledColor: =evNavSuave
+                              DisabledFill: =Color.Transparent
+                              DisplayMode: =If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)
+                              Fill: =If(ThisItem.id = "saidas", evFundo, Color.Transparent)
+                              FontWeight: =If(ThisItem.id = "saidas", FontWeight.Semibold, FontWeight.Normal)
+                              Height: =42
+                              HoverColor: =If(ThisItem.id = "saidas", evVerdeEscuro, Color.White)
+                              HoverFill: =If(ThisItem.id = "saidas", evFundo, evVerdeHover)
+                              OnSelect: =Select(Parent)
+                              PaddingLeft: =44
+                              PressedColor: =Color.White
+                              PressedFill: =evVerde
+                              Size: =evTamCorpo
+                              Text: =ThisItem.titulo
+                              Width: =Parent.TemplateWidth
+                              Y: =2
+                        - icoNavSaidasItem:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              Color: =If(ThisItem.id = "saidas", evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))
+                              Height: =20
+                              Icon: =ThisItem.icone
+                              Width: =20
+                              X: =14
+                              Y: =13
+                        - lblNavSaidasBreve:
+                            Control: Label@2.5.1
+                            Properties:
+                              Align: =Align.Right
+                              Color: =evNavSuave
+                              Height: =42
+                              Size: =11
+                              Text: ="em breve"
+                              Visible: =!ThisItem.pronto
+                              Width: =70
+                              X: =Parent.TemplateWidth - 80
+                              Y: =2
+                  - conNavSaidasSep:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        Fill: =evVerde
+                        FillPortions: =0
+                        Height: =1
+                        LayoutDirection: =LayoutDirection.Vertical
+                  - conNavSaidasPessoa:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =52
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =10
+                      Children:
+                        - btnNavSaidasAvatar:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderThickness: =0
+                              Color: =evVerdeEscuro
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evTerra
+                              FontWeight: =FontWeight.Bold
+                              Height: =36
+                              RadiusBottomLeft: =18
+                              RadiusBottomRight: =18
+                              RadiusTopLeft: =18
+                              RadiusTopRight: =18
+                              Size: =evTamMeta
+                              Text: =Upper(Left(gblSessao.nome, 1) & If(CountRows(Split(Trim(gblSessao.nome), " ")) > 1, Left(Last(Split(Trim(gblSessao.nome), " ")).Value, 1), ""))
+                              Width: =36
+                        - conNavSaidasPessoaTexto:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              DropShadow: =DropShadow.None
+                              Height: =44
+                              LayoutDirection: =LayoutDirection.Vertical
+                              LayoutMinWidth: =0
+                            Children:
+                              - lblNavSaidasNome:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =Color.White
+                                    FocusedBorderThickness: =2
+                                    FontWeight: =FontWeight.Semibold
+                                    Height: =24
+                                    Text: |-
+                                      =With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))
+                                    Wrap: =false
+                              - lblNavSaidasPerfil:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Stretch
+                                    Color: =evNavSuave
+                                    FocusedBorderThickness: =2
+                                    Height: =20
+                                    Size: =evTamMeta
+                                    Text: =gblSessao.perfil & " · até " & Text(gblSessao.expira, "hh:mm")
+                                    Wrap: =false
+                  - btnNavSaidasSair:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        BorderColor: =evNavSuave
+                        BorderThickness: =1
+                        Color: =Color.White
+                        DisabledBorderColor: =evLinha
+                        DisabledColor: =evTextoSuave
+                        DisabledFill: =evSuperficie
+                        Fill: =Color.Transparent
+                        HoverColor: =Color.White
+                        HoverFill: =evVerdeHover
+                        OnSelect: =IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSessao, Blank()); Set(gblAviso, "Saíste da app."); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade)
+                        PressedColor: =Color.White
+                        PressedFill: =evVerde
+                        Size: =evTamCorpo
+                        Text: ="Sair"
+            - conSaidasColuna:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  LayoutDirection: =LayoutDirection.Vertical
+                Children:
+                  - conCabSaidas:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        Fill: =evVerdeEscuro
+                        FillPortions: =0
+                        Height: =64
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =12
+                        PaddingLeft: =12
+                        PaddingRight: =12
+                        Visible: =scrSaidas.Size < ScreenSize.Large
+                      Children:
+                        - icoSaidasVoltar:
+                            Control: Classic/Icon@2.5.0
+                            Properties:
+                              AccessibleLabel: ="Voltar ao painel"
+                              Color: =Color.White
+                              Height: =44
+                              Icon: =Icon.ArrowLeft
+                              OnSelect: =Navigate(scrPainel, ScreenTransition.UnCover)
+                              TabIndex: =0
+                              Width: =44
+                        - btnSaidasLogo:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderThickness: =0
+                              Color: =evVerdeEscuro
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evTerra
+                              FontWeight: =FontWeight.Bold
+                              Text: ="DE"
+                              Width: =40
+                        - lblSaidasCab:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =Color.White
+                              FillPortions: =1
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              Size: =16
+                              Text: ="Saídas e devoluções"
+                              Wrap: =false
+                        - btnSaidasSair:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =evBorda
+                              BorderThickness: =1
+                              Color: =evTexto
+                              DisabledBorderColor: =evLinha
+                              DisabledColor: =evTextoSuave
+                              DisabledFill: =evSuperficie
+                              Fill: =Color.White
+                              Height: =44
+                              HoverColor: =evTexto
+                              HoverFill: =evSuperficie
+                              OnSelect: =IfError(EvReq_Sessao_Terminar.Run(gblSessao.token), Blank()); Set(gblSessao, Blank()); Set(gblAviso, "Saíste da app."); Set(gblAvisoTipo, "ok"); Navigate(scrEntrar, ScreenTransition.Fade)
+                              PressedColor: =evTexto
+                              PressedFill: =evSuperficie
+                              Size: =evTamCorpo
+                              Text: ="Sair"
+                              Width: =80
+                  - conTopoSaidas:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        Fill: =Color.White
+                        FillPortions: =0
+                        Height: =64
+                        LayoutAlignItems: =LayoutAlignItems.Center
+                        LayoutDirection: =LayoutDirection.Horizontal
+                        LayoutGap: =12
+                        PaddingLeft: =32
+                        PaddingRight: =32
+                        Visible: =scrSaidas.Size >= ScreenSize.Large
+                      Children:
+                        - lblSaidasTopo:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =evTexto
+                              FillPortions: =1
+                              FocusedBorderThickness: =2
+                              FontWeight: =FontWeight.Semibold
+                              Size: =18
+                              Text: ="Saídas e devoluções"
+                        - btnSaidasTopoPerfil:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              BorderThickness: =1
+                              Color: =evVerdeEscuro
+                              DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
+                              DisabledColor: =evVerdeEscuro
+                              DisabledFill: =evVerdeFundo
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evVerdeFundo
+                              Height: =28
+                              LayoutMinWidth: =0
+                              Size: =evTamMeta
+                              Text: =gblSessao.perfil
+                              Width: =110
+                        - btnSaidasTopoSessao:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =ColorFade(evMetalTexto, 0.6)
+                              BorderThickness: =1
+                              Color: =evMetalTexto
+                              DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
+                              DisabledColor: =evMetalTexto
+                              DisabledFill: =evSuperficie
+                              DisplayMode: =DisplayMode.View
+                              Fill: =evSuperficie
+                              Height: =28
+                              LayoutMinWidth: =0
+                              Size: =evTamMeta
+                              Text: ="Sessão até " & Text(gblSessao.expira, "hh:mm")
+                              Width: =150
+                  - conSaidasTopoLinha:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        Fill: =evLinha
+                        FillPortions: =0
+                        Height: =1
+                        LayoutDirection: =LayoutDirection.Vertical
+                  - conSaiConteudo:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        DropShadow: =DropShadow.None
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutOverflowY: =LayoutOverflow.Scroll
+                        PaddingBottom: =16
+                        PaddingLeft: =16
+                        PaddingRight: =16
+                        PaddingTop: =16
+                      Children:
+                        - conSaiPaineis:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 1100, conSaiConteudo.Height - 32 < 560, 1100, conSaiConteudo.Height - 32)
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =16
+                              LayoutWrap: =true
+                              PaddingRight: =2
+                            Children:
+                              - conSaiLista:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =12
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =16
+                                    PaddingLeft: =16
+                                    PaddingRight: =16
+                                    PaddingTop: =16
+                                    RadiusBottomLeft: =26
+                                    RadiusBottomRight: =26
+                                    RadiusTopLeft: =26
+                                    RadiusTopRight: =26
+                                    Width: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
+                                  Children:
+                                    - conSaiListaTopo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(48, lblSaiTitulo.Height + 4)
+                                          LayoutAlignItems: =LayoutAlignItems.Center
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          PaddingBottom: =2
+                                          PaddingRight: =2
+                                          PaddingTop: =2
+                                        Children:
+                                          - lblSaiTitulo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Size: =evTamSeccao
+                                                Text: ="Saídas e devoluções"
+                                          - btnSaiAtualizar:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =Color.White
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: |-
+                                                  =IfError(Refresh(Reservas), false); IfError(Refresh('Linhas de reserva'), false); UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))})
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                Size: =evTamCorpo
+                                                Text: ="Atualizar"
+                                                Width: =110
+                                    - lblSaiCodigoRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =24
+                                          Size: =evTamCorpo
+                                          Text: ="Reserva ou código da etiqueta"
+                                    - conSaiProcura:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =If(Self.Width < 200 + 8 + 110 + 8 + 120 + 2, 48 + 8 + 44 + 4, 52)
+                                          LayoutAlignItems: =LayoutAlignItems.Center
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          LayoutWrap: =true
+                                          PaddingBottom: =2
+                                          PaddingRight: =2
+                                          PaddingTop: =2
+                                        Children:
+                                          - txtSaiCodigo:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Número da reserva ou código da etiqueta"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =locCodigo
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =48
+                                                HintText: ="R-0001 ou EQ-0003"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                MaxLength: =20
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                Width: =If(Parent.Width < 200 + 8 + 110 + 8 + 120 + 2, Parent.Width - 4, Parent.Width - 2 - 110 - 8 - 120 - 8 - 2)
+                                          - btnSaiProcurar:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =Color.White
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: |-
+                                                  =UpdateContext({locSai: Blank()});
+                                                  With(
+                                                      {c: Upper(Trim(Coalesce(txtSaiCodigo.Text, locCodigo)))},
+                                                      If(
+                                                          IsBlank(c), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o número da reserva (R-0001) ou o código da etiqueta (EQ-0003), ou lê o QR."}),
+                                                          StartsWith(c, "R-"),
+                                                          With({a: LookUp(Reservas, Número = c)}, If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não há nenhuma reserva " & c & "."}), UpdateContext({locSai: a, locMsg: ""}))),
+                                                          With({rc: LookUp(Recursos, Código = c)},
+                                                              If(
+                                                                  IsBlank(rc), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Não há nenhum recurso com o código " & c & "."}),
+                                                                  With(
+                                                                      {g: rc.Recurso},
+                                                                      With({a: First(Sort(Filter(ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, IsBlank('Devolução em')) As l, LookUp(Reservas, Reserva = l.Reserva.Reserva)),
+                                                                          'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' || ('Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && Início <= DateAdd(Now(), 1, TimeUnit.Days) && Fim > Now())), Início))},
+                                                                          If(IsBlank(a), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O recurso " & rc.Nome & " (" & c & ") não está em nenhuma reserva por sair (nas próximas 24 horas) nem fora."}), UpdateContext({locSai: a, locMsg: ""}))
+                                                                      )
+                                                                  )
+                                                              )
+                                                          )
+                                                      )
+                                                  );
+                                                  If(!IsBlank(locSai), UpdateContext({locFiltro: Switch(locSai.'Estado da reserva', 'Estado da reserva (Reservas)'.'Em uso', "Fora", 'Estado da reserva (Reservas)'.Concluída, "Concluídas", 'Estado da reserva (Reservas)'.Confirmada, "Para sair", locFiltro)}))
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                Size: =evTamCorpo
+                                                Text: ="Procurar"
+                                                Width: =110
+                                          - bcrSaiLer:
+                                              Control: BarcodeReader@1.0.25
+                                              Properties:
+                                                BarcodeType: ="QR code"
+                                                BorderFillColor: =evVerde
+                                                BorderThickness: =1
+                                                Height: =44
+                                                LayoutMinHeight: =16
+                                                LayoutMinWidth: =16
+                                                OnScan: |-
+                                                  =UpdateContext({locCodigo: First(Self.Barcodes).Value}); Reset(txtSaiCodigo); Select(btnSaiProcurar)
+                                                Text: ="Ler QR"
+                                                Width: =120
+                                    - conSaiSeparadores:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =RoundUp(3 / Max(1, Min(3, RoundDown((Self.Width - 2 + 8) / (96 + 8), 0))), 0) * 48 - 4
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          LayoutWrap: =true
+                                        Children:
+                                          - btnSaiSepParaSair:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Para sair", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Para sair", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Para sair", evVerde, Color.White)
+                                                HoverColor: =If(locFiltro = "Para sair", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Para sair", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Para sair", locSai: Blank()})
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                Size: =evTamMeta
+                                                Text: ="Para sair"
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                          - btnSaiSepFora:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Fora", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Fora", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Fora", evVerde, Color.White)
+                                                HoverColor: =If(locFiltro = "Fora", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Fora", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Fora", locSai: Blank()})
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                Size: =evTamMeta
+                                                Text: ="Fora"
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                          - btnSaiSepConcluidas:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =If(locFiltro = "Concluídas", evVerde, evLinha)
+                                                BorderThickness: =1
+                                                Color: =If(locFiltro = "Concluídas", Color.White, evTexto)
+                                                Fill: =If(locFiltro = "Concluídas", evVerde, Color.White)
+                                                HoverColor: =If(locFiltro = "Concluídas", Color.White, evTexto)
+                                                HoverFill: =If(locFiltro = "Concluídas", evVerdeEscuro, evSuperficie)
+                                                OnSelect: |-
+                                                  =UpdateContext({locFiltro: "Concluídas", locSai: Blank()})
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerdeEscuro
+                                                Size: =evTamMeta
+                                                Text: ="Concluídas"
+                                                Width: |-
+                                                  =With({c: RoundUp(3 / RoundUp(3 / Max(1, Min(3, RoundDown((Parent.Width - 2 + 8) / (96 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 3, Min(180, w), w)))
+                                    - lblSaiVazio:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =32
+                                          Text: =Switch(locFiltro, "Para sair", "Não há reservas Confirmadas a começar nas próximas 24 horas.", "Fora", "Não há nada fora.", "Ainda não há reservas Concluídas.")
+                                          VerticalAlign: =VerticalAlign.Top
+                                          Visible: =IsEmpty(galSaiLista.AllItems)
+                                    - galSaiLista:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Reservas para saída e devolução"
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Items: |-
+                                            =If(gblSessao.perfil in ["Funcionário", "Gestor"], Switch(
+                                                locFiltro,
+                                                "Para sair", Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada, Início <= DateAdd(Now(), 1, TimeUnit.Days), Fim > Now()), Início),
+                                                "Fora", Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso'), Fim),
+                                                Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.Concluída), Fim, SortOrder.Descending)
+                                            ))
+                                          LayoutMinHeight: =120
+                                          OnSelect: |-
+                                            =UpdateContext({locSai: ThisItem, locMsg: ""})
+                                          TabIndex: =0
+                                          TemplateFill: =If(!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva, evVerdeFundo, Color.White)
+                                          TemplatePadding: =0
+                                          TemplateSize: =If(Self.Width < 520 + 16, 112, 72)
+                                          Visible: =!IsEmpty(Self.AllItems)
+                                        Children:
+                                          - lblSaiGNome:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =28
+                                                OnSelect: =Select(Parent)
+                                                Text: =ThisItem.Número & "  ·  " & ThisItem.Cliente.Nome
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnSaiGEstado.Width - 48)
+                                                Wrap: =false
+                                                X: =16
+                                                Y: =If(Parent.TemplateWidth < 520, 12, 8)
+                                          - lblSaiGInfo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                Height: =24
+                                                OnSelect: =Select(Parent)
+                                                Size: =evTamMeta
+                                                Text: =Text(ThisItem.Início, "dd/mm hh:mm") & " – " & If(Text(ThisItem.Início, "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
+                                                Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnSaiGEstado.Width - 48)
+                                                Wrap: =false
+                                                X: =16
+                                                Y: =If(Parent.TemplateWidth < 520, 42, 38)
+                                          - btnSaiGEstado:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                BorderColor: =ColorFade(If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)), 0.6)
+                                                BorderThickness: =1
+                                                Color: =If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto))
+                                                DisabledBorderColor: =ColorFade(If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)), 0.6)
+                                                DisabledColor: =If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto))
+                                                DisabledFill: =If(!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva, Color.White, If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoFundo, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie)))
+                                                DisplayMode: =DisplayMode.View
+                                                Fill: =If(!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva, Color.White, If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoFundo, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie)))
+                                                Height: =28
+                                                Size: =evTamMeta
+                                                Text: =If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), "Atrasada", Text(ThisItem.'Estado da reserva'))
+                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Y: =If(Parent.TemplateWidth < 520, 72, 22)
+                                          - recSaiGLinha:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =evLinha
+                                                Height: =1
+                                                OnSelect: =Select(Parent)
+                                                Width: =Parent.TemplateWidth
+                                                Y: =Parent.TemplateHeight - 1
+                              - conSaiDetalhe:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 1100, Parent.Height)
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =10
+                                    LayoutMinWidth: =0
+                                    LayoutOverflowY: =LayoutOverflow.Scroll
+                                    PaddingBottom: =16
+                                    PaddingLeft: =20
+                                    PaddingRight: =20
+                                    PaddingTop: =16
+                                    RadiusBottomLeft: =26
+                                    RadiusBottomRight: =26
+                                    RadiusTopLeft: =26
+                                    RadiusTopRight: =26
+                                    Width: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
+                                  Children:
+                                    - lblSaiDetTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                                          Size: =evTamSeccao
+                                          Text: =If(IsBlank(locSai), "Escolhe uma reserva na lista ou procura-a", "Reserva " & locSai.Número)
+                                          VerticalAlign: =VerticalAlign.Top
+                                    - lblSaiDetSub:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =24
+                                          Size: =evTamMeta
+                                          Text: |-
+                                            =If(IsBlank(locSai), "Para sair: reservas Confirmadas que começam nas próximas 24 horas. Fora: reservas Em uso, as atrasadas a vermelho.", locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', "Escolhe como volta cada recurso. Nos consumíveis indica quantos sobraram (voltam ao stock). Ainda não volta deixa-o fora.", "")
+                                          VerticalAlign: =VerticalAlign.Top
+                                    - conSaiDetCliente:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblSaiDetClienteRot.Height, lblSaiDetCliente.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!IsBlank(locSai)
+                                        Children:
+                                          - lblSaiDetClienteRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Cliente"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblSaiDetCliente:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: =locSai.Cliente.Nome
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - conSaiDetPeriodo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblSaiDetPeriodoRot.Height, lblSaiDetPeriodo.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!IsBlank(locSai)
+                                        Children:
+                                          - lblSaiDetPeriodoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Período"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblSaiDetPeriodo:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: =Text(locSai.Início, "dd/mm/yyyy hh:mm") & " – " & If(Text(locSai.Início, "yyyymmdd") = Text(locSai.Fim, "yyyymmdd"), Text(locSai.Fim, "hh:mm"), Text(locSai.Fim, "dd/mm/yyyy hh:mm"))
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - conSaiDetEstado:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblSaiDetEstadoRot.Height, lblSaiDetEstado.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!IsBlank(locSai)
+                                        Children:
+                                          - lblSaiDetEstadoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Estado"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblSaiDetEstado:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: |-
+                                                  =Text(locSai.'Estado da reserva') & If(locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && locSai.Fim < Now(), " (atrasada: o fim já passou)", "")
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - conSaiDetObs:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =Max(lblSaiDetObsRot.Height, lblSaiDetObs.Height)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =12
+                                          PaddingRight: =2
+                                          Visible: =!IsBlank(locSai) && !IsBlank(locSai.Observações)
+                                        Children:
+                                          - lblSaiDetObsRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamMeta
+                                                Text: ="Observações"
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Width: =140
+                                          - lblSaiDetObs:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FillPortions: =1
+                                                FocusedBorderThickness: =2
+                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                LayoutMinWidth: =0
+                                                Text: =locSai.Observações
+                                                VerticalAlign: =VerticalAlign.Top
+                                    - lblSaiLinhasTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Semibold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Recursos"
+                                          Visible: =!IsBlank(locSai)
+                                    - galSaiLinhas:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Recursos da reserva"
+                                          FillPortions: =0
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Height: =Max(1, galSaiLinhas.AllItemsCount) * If(locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', 112, 60)
+                                          Items: |-
+                                            =With({g: locSai.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
+                                          ShowScrollbar: =false
+                                          TabIndex: =0
+                                          TemplatePadding: =0
+                                          TemplateSize: =If(locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', 112, 60)
+                                          Visible: =!IsBlank(locSai)
+                                        Children:
+                                          - icoSaiLIcone:
+                                              Control: Classic/Icon@2.5.0
+                                              Properties:
+                                                Color: =If(!IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em'), evAgua, evVerde)
+                                                Height: =20
+                                                Icon: =If(IsBlank(ThisItem.'Saída em'), Icon.Clock, IsBlank(ThisItem.'Devolução em'), Icon.Reload, Icon.Check)
+                                                Width: =20
+                                                X: =4
+                                                Y: =10
+                                          - lblSaiLNome:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                Height: =26
+                                                Text: =ThisItem.Nome
+                                                Width: =Parent.TemplateWidth - 40
+                                                Wrap: =false
+                                                X: =36
+                                                Y: =4
+                                          - lblSaiLEstado:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                Height: =22
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.Recurso.Código & "  ·  " & If(IsBlank(ThisItem.'Saída em'), "Por sair", IsBlank(ThisItem.'Devolução em'), "Fora desde " & Text(ThisItem.'Saída em', "dd/mm hh:mm") & If(IsBlank(ThisItem.'Saída por'), "", " (" & ThisItem.'Saída por'.Nome & ")"), "Voltou " & Text(ThisItem.'Devolução em', "dd/mm hh:mm") & " · " & Text(ThisItem.'Estado do equipamento'))
+                                                Width: =Parent.TemplateWidth - 40
+                                                Wrap: =false
+                                                X: =36
+                                                Y: =30
+                                          - drpSaiLVolta:
+                                              Control: Classic/DropDown@2.3.1
+                                              Properties:
+                                                AccessibleLabel: ="Como volta " & ThisItem.Nome
+                                                BorderColor: =evBorda
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
+                                                Color: =evTexto
+                                                Default: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.Consumível, "Volta agora", "Bom")
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                Height: =44
+                                                HoverFill: =evVerdeFundo
+                                                Items: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.Consumível, ["Volta agora", "Ainda não volta"], ["Bom", "Com danos", "Em falta", "Ainda não volta"])
+                                                Items.Value: =Value
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')
+                                                Width: =If(ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.Consumível, If(Self.Selected.Value = "Ainda não volta", 200, 160), Min(240, Parent.TemplateWidth - 40))
+                                                X: =36
+                                                Y: =58
+                                          - txtSaiLSobra:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Quantos sobraram"
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: ="0"
+                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Format: =TextFormat.Number
+                                                Height: =44
+                                                HintText: ="0"
+                                                HoverBorderColor: =evVerde
+                                                MaxLength: =6
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.Consumível && drpSaiLVolta.Selected.Value <> "Ainda não volta"
+                                                Width: =72
+                                                X: =204
+                                                Y: =58
+                                          - lblSaiLSobraRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTextoSuave
+                                                Height: =44
+                                                Size: =evTamMeta
+                                                Text: ="de " & ThisItem.Quantidade & " sobraram"
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.Consumível && drpSaiLVolta.Selected.Value <> "Ainda não volta"
+                                                Width: =Max(40, Parent.TemplateWidth - 284)
+                                                Wrap: =false
+                                                X: =284
+                                                Y: =58
+                                          - recSaiLLinha:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =evLinha
+                                                Height: =1
+                                                Width: =Parent.TemplateWidth
+                                                Y: =Parent.TemplateHeight - 1
+                                    - conSaiSepAcoes:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          DropShadow: =DropShadow.None
+                                          Fill: =evLinha
+                                          FillPortions: =0
+                                          Height: =1
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                    - btnSaiSair:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Start
+                                          BorderColor: =evVerde
+                                          BorderThickness: =1
+                                          Color: =Color.White
+                                          DisabledBorderColor: =evLinha
+                                          DisabledColor: =evTextoSuave
+                                          DisabledFill: =evSuperficie
+                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                          Fill: =evVerde
+                                          Height: =44
+                                          HoverColor: =Color.White
+                                          HoverFill: =evVerdeEscuro
+                                          OnSelect: |-
+                                            =If(
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                IsEmpty(ForAll(Filter(galSaiLinhas.AllItems, IsBlank('Saída em')), {linha: Text(ThisRecord.'Linha de reserva')})), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Já saiu tudo desta reserva."}),
+                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                With(
+                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(ForAll(Filter(galSaiLinhas.AllItems, IsBlank('Saída em')), {linha: Text(ThisRecord.'Linha de reserva')}), JSONFormat.Compact)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);
+                                                    UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});
+                                                    If(
+                                                        r.resultado = "ok",
+                                                        UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                        UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                    )
+                                                )
+                                            )
+                                          PressedColor: =Color.White
+                                          PressedFill: =evVerdeEscuro
+                                          Size: =evTamCorpo
+                                          Text: =If(locAOcupado, "A gravar…", "Registar saída (" & CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) & ")")
+                                          Visible: =!IsBlank(locSai) && (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada || locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso') && CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) > 0
+                                          Width: =Min(260, Parent.Width - 42)
+                                    - btnSaiDevolver:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Start
+                                          BorderColor: =evBorda
+                                          BorderThickness: =1
+                                          Color: =evTexto
+                                          DisabledBorderColor: =evLinha
+                                          DisabledColor: =evTextoSuave
+                                          DisabledFill: =evSuperficie
+                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                          Fill: =Color.White
+                                          Height: =44
+                                          HoverColor: =evTexto
+                                          HoverFill: =evSuperficie
+                                          OnSelect: |-
+                                            =If(
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                IsEmpty(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && drpSaiLVolta.Selected.Value <> "Ainda não volta"), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)})), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escolhe pelo menos um recurso que volta agora."}),
+                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                With(
+                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(ForAll(Filter(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em') && drpSaiLVolta.Selected.Value <> "Ainda não volta"), {linha: Text(ThisRecord.'Linha de reserva'), estado: Switch(drpSaiLVolta.Selected.Value, "Com danos", "danos", "Em falta", "falta", "bom"), devolvida: IfError(Value(txtSaiLSobra.Text), -1)}), JSONFormat.Compact)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);
+                                                    UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});
+                                                    If(
+                                                        r.resultado = "ok",
+                                                        UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                        UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                    )
+                                                )
+                                            )
+                                          PressedColor: =evTexto
+                                          PressedFill: =evSuperficie
+                                          Size: =evTamCorpo
+                                          Text: =If(locAOcupado, "A gravar…", "Registar devolução")
+                                          Visible: =!IsBlank(locSai) && locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) > 0
+                                          Width: =Min(260, Parent.Width - 42)
+                                    - btnSaiAcertar:
+                                        Control: Classic/Button@2.2.0
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Start
+                                          BorderColor: =evBorda
+                                          BorderThickness: =1
+                                          Color: =evTexto
+                                          DisabledBorderColor: =evLinha
+                                          DisabledColor: =evTextoSuave
+                                          DisabledFill: =evSuperficie
+                                          DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                          Fill: =Color.White
+                                          Height: =44
+                                          HoverColor: =evTexto
+                                          HoverFill: =evSuperficie
+                                          OnSelect: |-
+                                            =If(
+                                                Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                With(
+                                                    {r: IfError(EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "acertar", "[]"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                    UpdateContext({locAOcupado: false});
+                                                    IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false);
+                                                    UpdateContext({locSai: With({g: locSai.Reserva}, LookUp(Reservas, Reserva = g))});
+                                                    If(
+                                                        r.resultado = "ok",
+                                                        UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                        UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                    )
+                                                )
+                                            )
+                                          PressedColor: =evTexto
+                                          PressedFill: =evSuperficie
+                                          Size: =evTamCorpo
+                                          Text: =If(locAOcupado, "A gravar…", "Acertar estado da reserva")
+                                          Visible: =!IsBlank(locSai) && ((locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em')) > 0) || (locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && CountIf(galSaiLinhas.AllItems, !IsBlank('Saída em') && IsBlank('Devolução em')) = 0 && (CountIf(galSaiLinhas.AllItems, IsBlank('Saída em')) = 0 || locSai.Fim < Now())))
+                                          Width: =Min(260, Parent.Width - 42)
+                                    - lblSaiNota:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          AutoHeight: =true
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Size: =evTamMeta
+                                          Text: ="A saída regista-se a partir de 24 horas antes do início e desconta os consumíveis do stock. Um recurso que volta com danos ou em falta passa a Em manutenção. A reserva fica Concluída quando tudo voltou."
+                                          VerticalAlign: =VerticalAlign.Top
+                                          Visible: =!IsBlank(locSai)
+      - tmrSaidasSessao:
+          Control: Timer@2.1.1
+          Properties:
+            AutoStart: =true
+            OnTimerEnd: =If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None))
+            Repeat: =true
+            Visible: =false
+      - tmrSaidasGuarda:
+          Control: Timer@2.1.1
+          Properties:
+            Duration: =1
+            OnTimerEnd: |-
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), If(!IsBlank(gblAbrirReserva), UpdateContext({locSai: gblAbrirReserva, locFiltro: If(gblAbrirReserva.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', "Fora", "Para sair")}); Set(gblAbrirReserva, Blank())))
+            Start: =locGuarda
+            Visible: =false
+      - conSaidasMensagem:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.Regular
+            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Height: =Max(56, lblSaidasMensagem.Height + 16)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =12
+            PaddingBottom: =8
+            PaddingLeft: =16
+            PaddingRight: =8
+            PaddingTop: =8
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
+            Visible: =!IsBlank(locMsg)
+            Width: =Min(600, Parent.Width - 32)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =If(scrSaidas.Size >= ScreenSize.Large, 4, 64 + 8)
+          Children:
+            - icoSaidasMsgIcone:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
+                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  Height: =24
+                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Width: =24
+            - lblSaidasMensagem:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  FillPortions: =1
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Semibold
+                  Text: =locMsg
+            - icoSaidasFecharMsg:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Fechar mensagem"
+                  Color: =evTextoSuave
+                  Height: =44
+                  Icon: =Icon.Cancel
+                  OnSelect: |-
+                    =UpdateContext({locMsg: "", locMsgTempo: false})
+                  TabIndex: =0
+                  Width: =44
+      - tmrSaidasMensagem:
+          Control: Timer@2.1.1
+          Properties:
+            Duration: =6000
+            OnTimerEnd: |-
+              =UpdateContext({locMsg: "", locMsgTempo: false})
+            Start: =locMsgTempo
+            Visible: =false
+      - lblSaidasAnuncio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =Color.Transparent
+            FocusedBorderThickness: =2
+            Height: =1
+            Live: =Live.Assertive
+            Text: =locMsg
+            Width: =1

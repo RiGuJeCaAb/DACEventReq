@@ -1,0 +1,865 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqservicohash"
+        },
+        "api": {
+          "name": "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc",
+          "logicalName": "dac_5Fdac2627-2Dservicohash"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqoutlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Email",
+                  "type": "string",
+                  "description": "E-mail da conta",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "Codigo",
+                  "type": "string",
+                  "description": "Código de 6 algarismos recebido por e-mail",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "NovaPassword",
+                  "type": "string",
+                  "description": "Palavra-passe nova, 15 a 128 carateres",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2"
+              ]
+            }
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Tentar": {
+          "actions": {
+            "Procurar": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "$top": 1,
+                  "$select": "gev_utilizadorid,gev_email,gev_codigorecuperacao,gev_codigoexpira,gev_codigotentativas",
+                  "$filter": "gev_email eq '@{replace(toLower(trim(coalesce(triggerBody()?['text'],''))),'''','''''')}' and gev_estadoconta eq 727270001"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_codigo": {
+              "actions": {
+                "Responder_sem_codigo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Código inválido ou expirado. Pede um código novo.",
+                      "token": "",
+                      "nome": "",
+                      "perfil": "",
+                      "utilizadorid": "",
+                      "clienteid": "",
+                      "expira": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_codigo": {
+                  "runAfter": {
+                    "Responder_sem_codigo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "runAfter": {
+                "Procurar": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@length(outputs('Procurar')?['body/value'])",
+                      0
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@empty(first(outputs('Procurar')?['body/value'])?['gev_codigorecuperacao'])",
+                      true
+                    ]
+                  },
+                  {
+                    "less": [
+                      "@ticks(coalesce(first(outputs('Procurar')?['body/value'])?['gev_codigoexpira'],'1900-01-01T00:00:00Z'))",
+                      "@ticks(utcNow())"
+                    ]
+                  },
+                  {
+                    "greaterOrEquals": [
+                      "@coalesce(first(outputs('Procurar')?['body/value'])?['gev_codigotentativas'],0)",
+                      5
+                    ]
+                  }
+                ]
+              },
+              "type": "If"
+            },
+            "Codigo_errado": {
+              "actions": {
+                "Contar_erro": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_utilizadors",
+                      "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                      "item/gev_codigotentativas": "@add(coalesce(first(outputs('Procurar')?['body/value'])?['gev_codigotentativas'],0),1)"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Responder_codigo_errado": {
+                  "runAfter": {
+                    "Contar_erro": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "O código não está certo. Confirma o último e-mail recebido.",
+                      "token": "",
+                      "nome": "",
+                      "perfil": "",
+                      "utilizadorid": "",
+                      "clienteid": "",
+                      "expira": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_codigo_errado": {
+                  "runAfter": {
+                    "Responder_codigo_errado": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "runAfter": {
+                "Sem_codigo": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@trim(coalesce(triggerBody()?['text_1'],''))",
+                    "@first(outputs('Procurar')?['body/value'])?['gev_codigorecuperacao']"
+                  ]
+                }
+              },
+              "type": "If"
+            },
+            "Tamanho": {
+              "actions": {
+                "Responder_tamanho": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A palavra-passe nova tem de ter entre 15 e 128 carateres.",
+                      "token": "",
+                      "nome": "",
+                      "perfil": "",
+                      "utilizadorid": "",
+                      "clienteid": "",
+                      "expira": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "token": {
+                          "title": "token",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "nome": {
+                          "title": "nome",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "perfil": {
+                          "title": "perfil",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "utilizadorid": {
+                          "title": "utilizadorid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "clienteid": {
+                          "title": "clienteid",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "expira": {
+                          "title": "expira",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_tamanho": {
+                  "runAfter": {
+                    "Responder_tamanho": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "runAfter": {
+                "Codigo_errado": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "or": [
+                  {
+                    "less": [
+                      "@length(coalesce(triggerBody()?['text_2'],''))",
+                      15
+                    ]
+                  },
+                  {
+                    "greater": [
+                      "@length(coalesce(triggerBody()?['text_2'],''))",
+                      128
+                    ]
+                  }
+                ]
+              },
+              "type": "If"
+            },
+            "Gerar_resumo": {
+              "runAfter": {
+                "Tamanho": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc",
+                  "operationId": "GerarHash",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_dac-5Fdac2627-2Dservicohash-5F8e4ce826bfe060bc"
+                },
+                "parameters": {
+                  "body/password": "@triggerBody()?['text_2']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Ler_sessoes_recuperar": {
+              "runAfter": {
+                "Gerar_resumo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$select": "gev_sessaoid",
+                  "$filter": "_gev_utilizador_value eq @{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']} and gev_terminadaem eq null and gev_expiraem gt @{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Terminar_sessoes_recuperar": {
+              "foreach": "@outputs('Ler_sessoes_recuperar')?['body/value']",
+              "actions": {
+                "Terminar_sessao_recuperar": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_sessaos",
+                      "recordId": "@items('Terminar_sessoes_recuperar')?['gev_sessaoid']",
+                      "item/gev_terminadaem": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Ler_sessoes_recuperar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach"
+            },
+            "Gravar_resumo": {
+              "runAfter": {
+                "Terminar_sessoes_recuperar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']",
+                  "item/gev_resumopassword": "@body('Gerar_resumo')?['hash']",
+                  "item/gev_salpassword": "@body('Gerar_resumo')?['salt']",
+                  "item/gev_iteracoes": "@body('Gerar_resumo')?['iteracoes']",
+                  "item/gev_algoritmo": "@body('Gerar_resumo')?['algoritmo']",
+                  "item/gev_codigorecuperacao": null,
+                  "item/gev_codigoexpira": null,
+                  "item/gev_codigotentativas": 0,
+                  "item/gev_tentativasfalhadas": 0,
+                  "item/gev_bloqueadoate": null
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Gravada_em": {
+              "runAfter": {
+                "Gravar_resumo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@addSeconds(utcNow(),1,'yyyy-MM-ddTHH:mm:ssZ')"
+            },
+            "Ler_sessoes_recuperar_depois": {
+              "runAfter": {
+                "Gravada_em": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$select": "gev_sessaoid",
+                  "$filter": "_gev_utilizador_value eq @{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']} and gev_terminadaem eq null and gev_expiraem gt @{utcNow()} and createdon le @{outputs('Gravada_em')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Terminar_sessoes_recuperar_depois": {
+              "foreach": "@outputs('Ler_sessoes_recuperar_depois')?['body/value']",
+              "actions": {
+                "Terminar_sessao_recuperar_depois": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_sessaos",
+                      "recordId": "@items('Terminar_sessoes_recuperar_depois')?['gev_sessaoid']",
+                      "item/gev_terminadaem": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Ler_sessoes_recuperar_depois": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach"
+            },
+            "Responder_ok": {
+              "runAfter": {
+                "Terminar_sessoes_recuperar_depois": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Palavra-passe definida. Já podes entrar com ela.",
+                  "token": "",
+                  "nome": "",
+                  "perfil": "",
+                  "utilizadorid": "",
+                  "clienteid": "",
+                  "expira": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "token": {
+                      "title": "token",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "nome": {
+                      "title": "nome",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "perfil": {
+                      "title": "perfil",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "utilizadorid": {
+                      "title": "utilizadorid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "clienteid": {
+                      "title": "clienteid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "expira": {
+                      "title": "expira",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_resposta": {
+              "actions": {
+                "Atividade_definir": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Palavra-passe redefinida com código",
+                      "item/gev_tabela": "Utilizador",
+                      "item/gev_registo": "@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']}",
+                      "item/gev_detalhe": "",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{first(outputs('Procurar')?['body/value'])?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Avisar_mudanca": {
+                  "runAfter": {
+                    "Atividade_definir": [
+                      "Succeeded",
+                      "Failed"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@{first(outputs('Procurar')?['body/value'])?['gev_email']}",
+                      "emailMessage/Subject": "DACEventReq: a tua palavra-passe mudou",
+                      "emailMessage/Body": "<p>A palavra-passe da tua conta na app DACEventReq foi redefinida com um código de recuperação. Se não foste tu, fala de imediato com a GesEventos.</p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Responder_ok": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope"
+            },
+            "Fim_resposta": {
+              "runAfter": {
+                "Depois_resposta": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          },
+          "runAfter": {},
+          "type": "Scope"
+        },
+        "Tratar_erro": {
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível confirmar a mudança: o servidor ou o serviço de verificação não respondeu. Experimenta entrar com a palavra-passe nova e, se não der, tenta de novo dentro de momentos.",
+                  "token": "",
+                  "nome": "",
+                  "perfil": "",
+                  "utilizadorid": "",
+                  "clienteid": "",
+                  "expira": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "token": {
+                      "title": "token",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "nome": {
+                      "title": "nome",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "perfil": {
+                      "title": "perfil",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "utilizadorid": {
+                      "title": "utilizadorid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "clienteid": {
+                      "title": "clienteid",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "expira": {
+                      "title": "expira",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

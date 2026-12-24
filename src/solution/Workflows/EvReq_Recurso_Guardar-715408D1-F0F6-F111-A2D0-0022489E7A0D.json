@@ -1,0 +1,1051 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "RecursoId",
+                  "type": "string",
+                  "description": "GUID do recurso a alterar, ou vazio para criar",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Nome",
+                  "type": "string",
+                  "description": "Nome, 2 a 160 carateres",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "Codigo",
+                  "type": "string",
+                  "description": "Ignorado (o código da etiqueta é gerado pelo fluxo)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "title": "Tipo",
+                  "type": "string",
+                  "description": "sala, equipamento ou consumivel",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_5": {
+                  "title": "Capacidade",
+                  "type": "string",
+                  "description": "Lugares (só salas), inteiro, ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_6": {
+                  "title": "NumeroSerie",
+                  "type": "string",
+                  "description": "N.º de série (só equipamentos), ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_7": {
+                  "title": "Estado",
+                  "type": "string",
+                  "description": "disponivel, manutencao ou inativo",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_8": {
+                  "title": "PrecoHora",
+                  "type": "string",
+                  "description": "Preço por hora (salas e equipamentos) ou por unidade (consumíveis, desde o 12), com ponto decimal, ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_9": {
+                  "title": "Stock",
+                  "type": "string",
+                  "description": "Stock (só consumíveis), inteiro, ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_10": {
+                  "title": "StockMinimo",
+                  "type": "string",
+                  "description": "Stock mínimo (só consumíveis), inteiro, ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3",
+                "text_4",
+                "text_5",
+                "text_6",
+                "text_7",
+                "text_8",
+                "text_9",
+                "text_10"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Tentar": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_gestor": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_perfil']",
+                    727270002
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_so_gestor": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só o Gestor cria e altera recursos.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_gestor": {
+                  "runAfter": {
+                    "Responder_so_gestor": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "So_gestor": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(or(less(length(trim(coalesce(triggerBody()?['text_2'],''))),2),greater(length(trim(coalesce(triggerBody()?['text_2'],''))),160)),'nome',if(not(contains(createArray('sala','equipamento','consumivel'),toLower(trim(coalesce(triggerBody()?['text_4'],''))))),'tipo',if(not(contains(createArray('disponivel','manutencao','inativo'),toLower(trim(coalesce(triggerBody()?['text_7'],''))))),'estado',if(and(not(empty(trim(coalesce(triggerBody()?['text_5'],'')))),or(not(isInt(trim(coalesce(triggerBody()?['text_5'],'')))),less(int(if(isInt(trim(coalesce(triggerBody()?['text_5'],''))),trim(coalesce(triggerBody()?['text_5'],'')),'0')),0),greater(int(if(isInt(trim(coalesce(triggerBody()?['text_5'],''))),trim(coalesce(triggerBody()?['text_5'],'')),'0')),100000))),'capacidade',if(greater(length(trim(coalesce(triggerBody()?['text_6'],''))),60),'serie',if(and(not(empty(trim(coalesce(triggerBody()?['text_8'],'')))),or(not(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2)))),less(float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),0),greater(float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),1000000))),'preco',if(or(and(not(empty(trim(coalesce(triggerBody()?['text_9'],'')))),or(not(isInt(trim(coalesce(triggerBody()?['text_9'],'')))),less(int(if(isInt(trim(coalesce(triggerBody()?['text_9'],''))),trim(coalesce(triggerBody()?['text_9'],'')),'0')),0),greater(int(if(isInt(trim(coalesce(triggerBody()?['text_9'],''))),trim(coalesce(triggerBody()?['text_9'],'')),'0')),1000000))),and(not(empty(trim(coalesce(triggerBody()?['text_10'],'')))),or(not(isInt(trim(coalesce(triggerBody()?['text_10'],'')))),less(int(if(isInt(trim(coalesce(triggerBody()?['text_10'],''))),trim(coalesce(triggerBody()?['text_10'],'')),'0')),0),greater(int(if(isInt(trim(coalesce(triggerBody()?['text_10'],''))),trim(coalesce(triggerBody()?['text_10'],'')),'0')),1000000)))),'stock','ok')))))))",
+              "cases": {
+                "nome": {
+                  "case": "nome",
+                  "actions": {
+                    "Responder_nome": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escreve o nome do recurso (2 a 160 carateres).",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_nome": {
+                      "runAfter": {
+                        "Responder_nome": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "tipo": {
+                  "case": "tipo",
+                  "actions": {
+                    "Responder_tipo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe o tipo: sala, equipamento ou consumível.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_tipo": {
+                      "runAfter": {
+                        "Responder_tipo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "estado": {
+                  "case": "estado",
+                  "actions": {
+                    "Responder_estado": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe o estado: disponível, em manutenção ou inativo.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_estado": {
+                      "runAfter": {
+                        "Responder_estado": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "capacidade": {
+                  "case": "capacidade",
+                  "actions": {
+                    "Responder_capacidade": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "A capacidade é um número inteiro de lugares, entre 0 e 100 000.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_capacidade": {
+                      "runAfter": {
+                        "Responder_capacidade": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "serie": {
+                  "case": "serie",
+                  "actions": {
+                    "Responder_serie": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O número de série tem no máximo 60 carateres.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_serie": {
+                      "runAfter": {
+                        "Responder_serie": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "preco": {
+                  "case": "preco",
+                  "actions": {
+                    "Responder_preco": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O preço é um número entre 0 e 1 000 000, com até duas casas decimais.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_preco": {
+                      "runAfter": {
+                        "Responder_preco": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "stock": {
+                  "case": "stock",
+                  "actions": {
+                    "Responder_stock": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O stock e o stock mínimo são números inteiros, entre 0 e 1 000 000.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_stock": {
+                      "runAfter": {
+                        "Responder_stock": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Gravar": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(trim(coalesce(triggerBody()?['text_1'],'')))",
+                  true
+                ]
+              },
+              "actions": {
+                "Listar_codigos": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_recursos",
+                      "$select": "gev_codigo",
+                      "$top": 5000,
+                      "$filter": "startswith(gev_codigo,'@{if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),'SL-',if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),'EQ-','CN-'))}')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Numeros": {
+                  "runAfter": {
+                    "Listar_codigos": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Select",
+                  "inputs": {
+                    "from": "@outputs('Listar_codigos')?['body/value']",
+                    "select": "@int(if(isInt(last(split(coalesce(item()?['gev_codigo'],''),'-'))),last(split(coalesce(item()?['gev_codigo'],''),'-')),'0'))"
+                  }
+                },
+                "Criar": {
+                  "runAfter": {
+                    "Numeros": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_recursos",
+                      "item/gev_nome": "@{trim(coalesce(triggerBody()?['text_2'],''))}",
+                      "item/gev_estado": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_7'],''))),'disponivel'),727270000,if(equals(toLower(trim(coalesce(triggerBody()?['text_7'],''))),'manutencao'),727270001,727270002))",
+                      "item/gev_capacidade": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),not(empty(trim(coalesce(triggerBody()?['text_5'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_5'],''))),trim(coalesce(triggerBody()?['text_5'],'')),'0')),null)",
+                      "item/gev_numeroserie": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),not(empty(trim(coalesce(triggerBody()?['text_6'],''))))),trim(coalesce(triggerBody()?['text_6'],'')),null)",
+                      "item/gev_precohora": "@if(and(not(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel')),not(empty(trim(coalesce(triggerBody()?['text_8'],''))))),float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),null)",
+                      "item/gev_precounidade": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_8'],''))))),float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),null)",
+                      "item/gev_stock": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_9'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_9'],''))),trim(coalesce(triggerBody()?['text_9'],'')),'0')),null)",
+                      "item/gev_stockminimo": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_10'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_10'],''))),trim(coalesce(triggerBody()?['text_10'],'')),'0')),null)",
+                      "item/gev_codigo": "@{concat(if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),'SL-',if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),'EQ-','CN-')),formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000'))}",
+                      "item/gev_tipo": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),727270000,if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),727270001,727270002))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Responder_criado": {
+                  "runAfter": {
+                    "Criar": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "ok",
+                      "mensagem": "Recurso criado com o código @{concat(if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),'SL-',if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),'EQ-','CN-')),formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000'))}.",
+                      "id": "@{outputs('Criar')?['body/gev_recursoid']}"
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Depois_criado": {
+                  "runAfter": {
+                    "Responder_criado": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Scope",
+                  "actions": {
+                    "Atividade_criado": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "gev_atividades",
+                          "item/gev_acao": "Recurso criado",
+                          "item/gev_tabela": "Recurso",
+                          "item/gev_registo": "@{outputs('Criar')?['body/gev_recursoid']}",
+                          "item/gev_detalhe": "@{concat(if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),'SL-',if(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),'EQ-','CN-')),formatNumber(add(max(union(body('Numeros'),createArray(0))),1),'0000'))} · @{trim(coalesce(triggerBody()?['text_2'],''))}",
+                          "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  }
+                },
+                "Fim_criado": {
+                  "runAfter": {
+                    "Depois_criado": [
+                      "Succeeded",
+                      "Failed",
+                      "Skipped",
+                      "TimedOut"
+                    ]
+                  },
+                  "type": "Compose",
+                  "inputs": "fim"
+                }
+              },
+              "else": {
+                "actions": {
+                  "Alterar": {
+                    "runAfter": {},
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "gev_recursos",
+                        "recordId": "@trim(coalesce(triggerBody()?['text_1'],''))",
+                        "item/gev_nome": "@{trim(coalesce(triggerBody()?['text_2'],''))}",
+                        "item/gev_estado": "@if(equals(toLower(trim(coalesce(triggerBody()?['text_7'],''))),'disponivel'),727270000,if(equals(toLower(trim(coalesce(triggerBody()?['text_7'],''))),'manutencao'),727270001,727270002))",
+                        "item/gev_capacidade": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'sala'),not(empty(trim(coalesce(triggerBody()?['text_5'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_5'],''))),trim(coalesce(triggerBody()?['text_5'],'')),'0')),null)",
+                        "item/gev_numeroserie": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'equipamento'),not(empty(trim(coalesce(triggerBody()?['text_6'],''))))),trim(coalesce(triggerBody()?['text_6'],'')),null)",
+                        "item/gev_precohora": "@if(and(not(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel')),not(empty(trim(coalesce(triggerBody()?['text_8'],''))))),float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),null)",
+                        "item/gev_precounidade": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_8'],''))))),float(if(and(isFloat(trim(coalesce(triggerBody()?['text_8'],'')),'en-US'),not(contains(trim(coalesce(triggerBody()?['text_8'],'')),',')),or(not(contains(trim(coalesce(triggerBody()?['text_8'],'')),'.')),lessOrEquals(length(last(split(trim(coalesce(triggerBody()?['text_8'],'')),'.'))),2))),trim(coalesce(triggerBody()?['text_8'],'')),'0'),'en-US'),null)",
+                        "item/gev_stock": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_9'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_9'],''))),trim(coalesce(triggerBody()?['text_9'],'')),'0')),null)",
+                        "item/gev_stockminimo": "@if(and(equals(toLower(trim(coalesce(triggerBody()?['text_4'],''))),'consumivel'),not(empty(trim(coalesce(triggerBody()?['text_10'],''))))),int(if(isInt(trim(coalesce(triggerBody()?['text_10'],''))),trim(coalesce(triggerBody()?['text_10'],'')),'0')),null)"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Responder_alterado": {
+                    "runAfter": {
+                      "Alterar": [
+                        "Succeeded"
+                      ]
+                    },
+                    "type": "Response",
+                    "kind": "PowerApp",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "resultado": "ok",
+                        "mensagem": "Recurso @{trim(coalesce(triggerBody()?['text_2'],''))} alterado.",
+                        "id": "@{trim(coalesce(triggerBody()?['text_1'],''))}"
+                      },
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "resultado": {
+                            "title": "resultado",
+                            "type": "string",
+                            "x-ms-dynamically-added": true
+                          },
+                          "mensagem": {
+                            "title": "mensagem",
+                            "type": "string",
+                            "x-ms-dynamically-added": true
+                          },
+                          "id": {
+                            "title": "id",
+                            "type": "string",
+                            "x-ms-dynamically-added": true
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Depois_alterado": {
+                    "runAfter": {
+                      "Responder_alterado": [
+                        "Succeeded"
+                      ]
+                    },
+                    "type": "Scope",
+                    "actions": {
+                      "Atividade_alterado": {
+                        "runAfter": {},
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "CreateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "gev_atividades",
+                            "item/gev_acao": "Recurso alterado",
+                            "item/gev_tabela": "Recurso",
+                            "item/gev_registo": "@{trim(coalesce(triggerBody()?['text_1'],''))}",
+                            "item/gev_detalhe": "@{trim(coalesce(triggerBody()?['text_2'],''))}",
+                            "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    }
+                  },
+                  "Fim_alterado": {
+                    "runAfter": {
+                      "Depois_alterado": [
+                        "Succeeded",
+                        "Failed",
+                        "Skipped",
+                        "TimedOut"
+                      ]
+                    },
+                    "type": "Compose",
+                    "inputs": "fim"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível gravar o recurso. Confirma que ainda existe e tenta de novo. Se estavas a criar, outra pessoa pode ter criado um recurso do mesmo tipo ao mesmo tempo: tenta outra vez.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

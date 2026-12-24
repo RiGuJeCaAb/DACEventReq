@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{410b551f-cef4-f111-84e9-0022489e7a0d}" name="DACEventReq Cliente" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <Description>Função da app DACEventReq (Cliente). Dar junto com «Utilizador Básico».</Description>
+  <RolePrivileges>
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvReadgev_Cliente" level="Basic" />
+    <RolePrivilege name="prvReadgev_FicheiroPedido" level="Basic" />
+    <RolePrivilege name="prvReadgev_LinhaReserva" level="Basic" />
+    <RolePrivilege name="prvReadgev_PedidoCliente" level="Basic" />
+    <RolePrivilege name="prvReadgev_Recurso" level="Global" />
+    <RolePrivilege name="prvReadgev_Reserva" level="Basic" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

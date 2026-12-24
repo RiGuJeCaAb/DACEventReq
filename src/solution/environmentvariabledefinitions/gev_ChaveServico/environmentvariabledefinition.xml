@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="gev_ChaveServico">
+  <description default="A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução.">
+    <label description="A DAC_CHAVE_API do App Service. Preenchida à mão no portal; tirar o valor antes de exportar a solução." languagecode="2070" />
+  </description>
+  <displayname default="Chave do serviço de leitura">
+    <label description="Chave do serviço de leitura" languagecode="2070" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

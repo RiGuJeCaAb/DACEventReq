@@ -1,0 +1,324 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqoutlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Todos_os_dias": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "GMT Standard Time",
+            "schedule": {
+              "hours": [
+                "8"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Ler_atrasadas": {
+          "runAfter": {},
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_reservas",
+              "$select": "gev_numero,gev_fim",
+              "$orderby": "gev_fim asc",
+              "$top": 50,
+              "$filter": "gev_estado eq 727270002 and gev_fim lt @{utcNow()}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Ler_por_validar": {
+          "runAfter": {
+            "Ler_atrasadas": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_reservas",
+              "$select": "gev_numero,gev_inicio",
+              "$orderby": "gev_inicio asc",
+              "$top": 50,
+              "$filter": "gev_estado eq 727270000 and gev_inicio lt @{addHours(utcNow(),24)}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Ler_consumiveis": {
+          "runAfter": {
+            "Ler_por_validar": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_recursos",
+              "$select": "gev_nome,gev_codigo,gev_stock,gev_stockminimo",
+              "$orderby": "gev_nome asc",
+              "$top": 500,
+              "$filter": "gev_tipo eq 727270002 and gev_estado ne 727270002"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Abaixo_minimo": {
+          "runAfter": {
+            "Ler_consumiveis": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('Ler_consumiveis')?['body/value']",
+            "where": "@less(int(coalesce(item()?['gev_stock'],0)),int(coalesce(item()?['gev_stockminimo'],0)))"
+          }
+        },
+        "Ler_conflitos": {
+          "runAfter": {
+            "Abaixo_minimo": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_linhareservas",
+              "$select": "gev_nome,gev_inicio,_gev_reserva_value",
+              "$orderby": "gev_inicio asc",
+              "$top": 50,
+              "$filter": "gev_fim gt @{utcNow()} and gev_saidaem eq null and gev_Recurso/gev_tipo ne 727270002 and gev_Recurso/gev_estado ne 727270000 and (gev_Reserva/gev_estado eq 727270000 or gev_Reserva/gev_estado eq 727270001)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Total": {
+          "runAfter": {
+            "Ler_conflitos": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@add(add(add(length(outputs('Ler_atrasadas')?['body/value']),length(body('Abaixo_minimo'))),length(outputs('Ler_por_validar')?['body/value'])),length(outputs('Ler_conflitos')?['body/value']))"
+        },
+        "Sem_alertas": {
+          "runAfter": {
+            "Total": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@outputs('Total')",
+              0
+            ]
+          },
+          "actions": {
+            "Terminar_sem_alertas": {
+              "runAfter": {},
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Ler_gestores": {
+          "runAfter": {
+            "Sem_alertas": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "gev_utilizadors",
+              "$select": "gev_nome,gev_email",
+              "$filter": "gev_perfil eq 727270002 and gev_estadoconta eq 727270001 and gev_email ne null"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Emails_gestores": {
+          "runAfter": {
+            "Ler_gestores": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_gestores')?['body/value']",
+            "select": "@item()?['gev_email']"
+          }
+        },
+        "Sem_gestores": {
+          "runAfter": {
+            "Emails_gestores": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@length(body('Emails_gestores'))",
+              0
+            ]
+          },
+          "actions": {
+            "Terminar_sem_gestores": {
+              "runAfter": {},
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Lista_atrasadas": {
+          "runAfter": {
+            "Sem_gestores": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_atrasadas')?['body/value']",
+            "select": "@concat('<li>',replace(replace(replace(string(item()?['gev_numero']),'&','&amp;'),'<','&lt;'),'>','&gt;'),' · o fim foi a ',convertFromUtc(item()?['gev_fim'],'GMT Standard Time','dd/MM/yyyy HH:mm'),'</li>')"
+          }
+        },
+        "Lista_stock": {
+          "runAfter": {
+            "Lista_atrasadas": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Abaixo_minimo')",
+            "select": "@concat('<li>',replace(replace(replace(string(item()?['gev_nome']),'&','&amp;'),'<','&lt;'),'>','&gt;'),' (',replace(replace(replace(string(item()?['gev_codigo']),'&','&amp;'),'<','&lt;'),'>','&gt;'),'): ',string(int(coalesce(item()?['gev_stock'],0))),' de mínimo ',string(int(coalesce(item()?['gev_stockminimo'],0))),'</li>')"
+          }
+        },
+        "Lista_por_validar": {
+          "runAfter": {
+            "Lista_stock": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_por_validar')?['body/value']",
+            "select": "@concat('<li>',replace(replace(replace(string(item()?['gev_numero']),'&','&amp;'),'<','&lt;'),'>','&gt;'),' · começa a ',convertFromUtc(item()?['gev_inicio'],'GMT Standard Time','dd/MM/yyyy HH:mm'),'</li>')"
+          }
+        },
+        "Lista_conflitos": {
+          "runAfter": {
+            "Lista_por_validar": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('Ler_conflitos')?['body/value']",
+            "select": "@concat('<li>',replace(replace(replace(string(coalesce(item()?['_gev_reserva_value@OData.Community.Display.V1.FormattedValue'],'reserva')),'&','&amp;'),'<','&lt;'),'>','&gt;'),' · ',replace(replace(replace(string(item()?['gev_nome']),'&','&amp;'),'<','&lt;'),'>','&gt;'),' · a partir de ',convertFromUtc(item()?['gev_inicio'],'GMT Standard Time','dd/MM/yyyy HH:mm'),', mas está em manutenção ou inativo','</li>')"
+          }
+        },
+        "Enviar_resumo": {
+          "runAfter": {
+            "Lista_conflitos": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_office365",
+              "operationId": "SendEmailV2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+            },
+            "parameters": {
+              "emailMessage/To": "@{join(body('Emails_gestores'),';')}",
+              "emailMessage/Subject": "DACEventReq: @{outputs('Total')} @{if(equals(outputs('Total'),1),'alerta','alertas')} de hoje",
+              "emailMessage/Body": "<p>Bom dia. Estes são os alertas da app DACEventReq às 8:00.</p>@{if(greater(length(body('Lista_atrasadas')),0),concat('<h3>Devoluções em atraso (',string(length(body('Lista_atrasadas'))),')</h3><ul>',join(body('Lista_atrasadas'),''),'</ul>'),'')}@{if(greater(length(body('Lista_stock')),0),concat('<h3>Consumíveis abaixo do mínimo (',string(length(body('Lista_stock'))),')</h3><ul>',join(body('Lista_stock'),''),'</ul>'),'')}@{if(greater(length(body('Lista_por_validar')),0),concat('<h3>Por validar nas próximas 24 horas (',string(length(body('Lista_por_validar'))),')</h3><ul>',join(body('Lista_por_validar'),''),'</ul>'),'')}@{if(greater(length(body('Lista_conflitos')),0),concat('<h3>Conflitos: recursos em manutenção ou inativos (',string(length(body('Lista_conflitos'))),')</h3><ul>',join(body('Lista_conflitos'),''),'</ul>'),'')}<p style=\"color:#5f6b66\">Mensagem automática da app DACEventReq (GesEventos). Os alertas também se veem no ecrã Alertas.</p>",
+              "emailMessage/Importance": "Normal"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

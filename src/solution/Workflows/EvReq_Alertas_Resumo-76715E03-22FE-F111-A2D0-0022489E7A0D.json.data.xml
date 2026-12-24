@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{76715e03-22fe-f111-a2d0-0022489e7a0d}" Name="EvReq_Alertas_Resumo" Description="DACEventReq · RF15. Todos os dias às 8:00, e-mail aos Gestores com devoluções em atraso, consumíveis abaixo do mínimo, reservas por validar e conflitos." xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <JsonFileName>/Workflows/EvReq_Alertas_Resumo-76715E03-22FE-F111-A2D0-0022489E7A0D.json</JsonFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>5</Category>
+  <Mode>0</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>1</StateCode>
+  <StatusCode>2</StatusCode>
+  <RunAs>1</RunAs>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>none</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="2070" description="EvReq_Alertas_Resumo" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="2070" description="DACEventReq · RF15. Todos os dias às 8:00, e-mail aos Gestores com devoluções em atraso, consumíveis abaixo do mínimo, reservas por validar e conflitos." />
+  </Descriptions>
+</Workflow>

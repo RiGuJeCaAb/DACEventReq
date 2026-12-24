@@ -1,0 +1,55 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+App:
+  Properties:
+    Formulas: |-
+      =// Paleta da DACEventReq (tema verde da GesEventos). Todas as cores da app passam por aqui.
+      // Madeira: ação principal
+      evVerde = ColorValue("#2F6B4F");
+      evVerdeEscuro = ColorValue("#1F4A36");
+      evVerdeHover = ColorValue("#285A42");
+      evVerdeFundo = ColorValue("#E2EEE7");
+      // Terra: marca e destaques (sem texto claro por cima)
+      evTerra = ColorValue("#E9C27A");
+      evTerraFundo = ColorValue("#F6EBD6");
+      evTerraTexto = ColorValue("#7A4E0E");
+      // Água: texto e informação
+      evTexto = ColorValue("#1C2B33");
+      evTextoSuave = ColorValue("#5A6770");
+      evAgua = ColorValue("#24507A");
+      evAguaFundo = ColorValue("#E3ECF5");
+      // Metal: fundos
+      evFundo = ColorValue("#F6F4EF");
+      evSuperficie = ColorValue("#EFECE6");
+      evMetalTexto = ColorValue("#3F4A51");
+      evDesativado = ColorValue("#A7A6A3");
+      // Fogo: só erros e bloqueios e rejeições
+      evFogo = ColorValue("#9A3623");
+      evFogoTexto = ColorValue("#7E2C1C");
+      evFogoFundo = ColorValue("#F8E6E2");
+      // Barra lateral e cabeçalho escuro
+      evNavTexto = ColorValue("#D6E4DC");
+      evNavSuave = ColorValue("#A9C4B5");
+      // Contornos com transparência (a cor de base com alpha): o mesmo peso sobre o branco e sobre o fundo
+      evLinha = RGBA(28, 43, 51, 13/100);
+      evBorda = RGBA(28, 43, 51, 55/100);
+      evFogoBorda = RGBA(154, 54, 35, 35/100);
+      evVeu = RGBA(28, 43, 51, 45/100);
+      // Tamanhos de letra (Open Sans); mais pequenos no telemóvel e no tablet
+      evTamTitulo = If(App.Width <= 600, 22, App.Width < 1200, 24, 26);
+      evTamSeccao = If(App.Width <= 600, 15, 16);
+      evTamCorpo = If(App.Width <= 600, 13, 14);
+      evTamMeta = If(App.Width <= 600, 11, 12);
+      // Regras que a app mostra ao utilizador (o servidor volta a verificá-las nos fluxos)
+      evMinPassword = 15;
+      evMaxPassword = 128;
+      evVersao = "0.1.0";
+    OnStart: =Set(gblSessao, Blank()); Set(gblAviso, ""); Set(gblAvisoTipo, "")
+    StartScreen: =scrEntrar
+    Theme: =PowerAppsTheme

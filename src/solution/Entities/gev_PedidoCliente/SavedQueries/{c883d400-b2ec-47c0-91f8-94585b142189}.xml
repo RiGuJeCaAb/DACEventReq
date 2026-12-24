@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{c883d400-b2ec-47c0-91f8-94585b142189}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="gev_numero" select="1" icon="1" preview="1">
+        <row name="result" id="gev_pedidoclienteid">
+          <cell name="gev_numero" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="gev_pedidocliente">
+          <attribute name="gev_pedidoclienteid" />
+          <attribute name="gev_numero" />
+          <attribute name="createdon" />
+          <order attribute="gev_numero" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="1" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Entidades Pedidos do cliente Inativas" languagecode="2070" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

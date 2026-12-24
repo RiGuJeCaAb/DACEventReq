@@ -1,0 +1,1386 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gev_daceventreqdataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Token",
+                  "type": "string",
+                  "description": "Testemunho de sessão",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "ClienteId",
+                  "type": "string",
+                  "description": "GUID do cliente",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Origem",
+                  "type": "string",
+                  "description": "email, telefone, presencial ou app (pedido do Cliente na app)",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "Inicio",
+                  "type": "string",
+                  "description": "Início em UTC, ISO 8601",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "title": "Fim",
+                  "type": "string",
+                  "description": "Fim em UTC, ISO 8601",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_5": {
+                  "title": "Linhas",
+                  "type": "string",
+                  "description": "JSON: lista de {recurso: GUID, quantidade: inteiro}, de 1 a 20",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_6": {
+                  "title": "Observacoes",
+                  "type": "string",
+                  "description": "Até 4000 carateres, ou vazio",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3",
+                "text_4",
+                "text_5",
+                "text_6"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Iniciar_erros": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "erros",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_linhas": {
+          "runAfter": {
+            "Iniciar_erros": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "linhas",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_tipos": {
+          "runAfter": {
+            "Iniciar_linhas": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "tipos",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Iniciar_valor": {
+          "runAfter": {
+            "Iniciar_tipos": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "valor",
+                "type": "float",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Tentar": {
+          "runAfter": {
+            "Iniciar_valor": [
+              "Succeeded"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Ler_sessao": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_sessaos",
+                  "$top": 1,
+                  "$select": "gev_sessaoid,_gev_utilizador_value",
+                  "$filter": "gev_testemunho eq '@{replace(trim(coalesce(triggerBody()?['text'],'')),'''','''''')}' and gev_expiraem gt @{utcNow()} and gev_terminadaem eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Sem_sessao": {
+              "runAfter": {
+                "Ler_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(outputs('Ler_sessao')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_sem_sessao": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A sessão expirou ou não é válida. Entra de novo.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_sem_sessao": {
+                  "runAfter": {
+                    "Responder_sem_sessao": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_quem": {
+              "runAfter": {
+                "Sem_sessao": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_utilizadors",
+                  "recordId": "@first(outputs('Ler_sessao')?['body/value'])?['_gev_utilizador_value']",
+                  "$select": "gev_utilizadorid,gev_nome,gev_perfil,gev_estadoconta"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Quem_inativo": {
+              "runAfter": {
+                "Ler_quem": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Ler_quem')?['body']?['gev_estadoconta']",
+                    727270001
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_quem_inativo": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "A tua conta já não está ativa. Fala com o Gestor.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_quem_inativo": {
+                  "runAfter": {
+                    "Responder_quem_inativo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "So_equipa": {
+              "runAfter": {
+                "Quem_inativo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "contains": [
+                    "@createArray(727270001,727270002)",
+                    "@outputs('Ler_quem')?['body']?['gev_perfil']"
+                  ]
+                }
+              },
+              "actions": {
+                "Responder_so_equipa": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Só o Funcionário e o Gestor registam reservas.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_so_equipa": {
+                  "runAfter": {
+                    "Responder_so_equipa": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Ler_periodo": {
+              "runAfter": {
+                "So_equipa": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@createArray(ticks(trim(coalesce(triggerBody()?['text_3'],''))),ticks(trim(coalesce(triggerBody()?['text_4'],''))))"
+            },
+            "Ler_linhas_pedidas": {
+              "runAfter": {
+                "Ler_periodo": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@json(if(empty(trim(coalesce(triggerBody()?['text_5'],''))),'[]',trim(coalesce(triggerBody()?['text_5'],''))))"
+            },
+            "Ids_pedidos": {
+              "runAfter": {
+                "Ler_linhas_pedidas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('Ler_linhas_pedidas')",
+                "select": "@toLower(string(item()?['recurso']))"
+              }
+            },
+            "Validar": {
+              "runAfter": {
+                "Ids_pedidos": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Switch",
+              "expression": "@if(empty(trim(coalesce(triggerBody()?['text_1'],''))),'cliente',if(not(contains(createArray('email','telefone','presencial','app'),replace(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'-',''))),'origem',if(or(less(length(body('Ids_pedidos')),1),greater(length(body('Ids_pedidos')),20)),'linhas',if(lessOrEquals(ticks(trim(coalesce(triggerBody()?['text_4'],''))),ticks(trim(coalesce(triggerBody()?['text_3'],'')))),'periodo',if(less(ticks(trim(coalesce(triggerBody()?['text_3'],''))),ticks(addMinutes(utcNow(),-5))),'passado',if(greater(sub(ticks(trim(coalesce(triggerBody()?['text_4'],''))),ticks(trim(coalesce(triggerBody()?['text_3'],'')))),mul(31,864000000000)),'longo',if(less(length(union(body('Ids_pedidos'),body('Ids_pedidos'))),length(body('Ids_pedidos'))),'repetido',if(greater(length(trim(coalesce(triggerBody()?['text_6'],''))),4000),'obs','ok'))))))))",
+              "cases": {
+                "cliente": {
+                  "case": "cliente",
+                  "actions": {
+                    "Responder_cliente": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe o cliente.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_cliente": {
+                      "runAfter": {
+                        "Responder_cliente": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "origem": {
+                  "case": "origem",
+                  "actions": {
+                    "Responder_origem": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Escolhe a origem do pedido: e-mail, telefone ou presencial.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_origem": {
+                      "runAfter": {
+                        "Responder_origem": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "linhas": {
+                  "case": "linhas",
+                  "actions": {
+                    "Responder_linhas": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Junta entre 1 e 20 recursos à reserva.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_linhas": {
+                      "runAfter": {
+                        "Responder_linhas": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "periodo": {
+                  "case": "periodo",
+                  "actions": {
+                    "Responder_periodo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O fim tem de ser depois do início.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_periodo": {
+                      "runAfter": {
+                        "Responder_periodo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "passado": {
+                  "case": "passado",
+                  "actions": {
+                    "Responder_passado": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O início já passou: escolhe outra hora ou outro dia.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_passado": {
+                      "runAfter": {
+                        "Responder_passado": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "longo": {
+                  "case": "longo",
+                  "actions": {
+                    "Responder_longo": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "Uma reserva dura no máximo 31 dias.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_longo": {
+                      "runAfter": {
+                        "Responder_longo": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "repetido": {
+                  "case": "repetido",
+                  "actions": {
+                    "Responder_repetido": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "O mesmo recurso aparece duas vezes na reserva.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_repetido": {
+                      "runAfter": {
+                        "Responder_repetido": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                },
+                "obs": {
+                  "case": "obs",
+                  "actions": {
+                    "Responder_obs": {
+                      "runAfter": {},
+                      "type": "Response",
+                      "kind": "PowerApp",
+                      "inputs": {
+                        "statusCode": 200,
+                        "body": {
+                          "resultado": "erro",
+                          "mensagem": "As observações têm no máximo 4000 carateres.",
+                          "id": ""
+                        },
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "resultado": {
+                              "title": "resultado",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "mensagem": {
+                              "title": "mensagem",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            },
+                            "id": {
+                              "title": "id",
+                              "type": "string",
+                              "x-ms-dynamically-added": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Terminar_obs": {
+                      "runAfter": {
+                        "Responder_obs": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              }
+            },
+            "Ler_cliente": {
+              "runAfter": {
+                "Validar": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_clientes",
+                  "recordId": "@{trim(coalesce(triggerBody()?['text_1'],''))}",
+                  "$select": "gev_clienteid,gev_nome"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Listar_ativas": {
+              "runAfter": {
+                "Ler_cliente": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "$select": "gev_reservaid,gev_numero",
+                  "$filter": "(gev_estado eq 727270000 or gev_estado eq 727270001 or gev_estado eq 727270002) and gev_inicio lt @{formatDateTime(trim(coalesce(triggerBody()?['text_4'],'')),'yyyy-MM-ddTHH:mm:ssZ')} and gev_fim gt @{formatDateTime(trim(coalesce(triggerBody()?['text_3'],'')),'yyyy-MM-ddTHH:mm:ssZ')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Ids_ativas": {
+              "runAfter": {
+                "Listar_ativas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('Listar_ativas')?['body/value']",
+                "select": "@item()?['gev_reservaid']"
+              }
+            },
+            "Validar_linhas": {
+              "runAfter": {
+                "Ids_ativas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@outputs('Ler_linhas_pedidas')",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "actions": {
+                "Ler_recurso": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_recursos",
+                      "recordId": "@{items('Validar_linhas')?['recurso']}",
+                      "$select": "gev_recursoid,gev_nome,gev_tipo,gev_estado,gev_stock,gev_precohora,gev_precounidade"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Listar_sobrepostas": {
+                  "runAfter": {
+                    "Ler_recurso": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_linhareservas",
+                      "$select": "_gev_reserva_value",
+                      "$filter": "_gev_recurso_value eq @{outputs('Ler_recurso')?['body']?['gev_recursoid']} and gev_inicio lt @{formatDateTime(trim(coalesce(triggerBody()?['text_4'],'')),'yyyy-MM-ddTHH:mm:ssZ')} and gev_fim gt @{formatDateTime(trim(coalesce(triggerBody()?['text_3'],'')),'yyyy-MM-ddTHH:mm:ssZ')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Em_conflito": {
+                  "runAfter": {
+                    "Listar_sobrepostas": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@outputs('Listar_sobrepostas')?['body/value']",
+                    "where": "@contains(body('Ids_ativas'),item()?['_gev_reserva_value'])"
+                  }
+                },
+                "Reserva_em_conflito": {
+                  "runAfter": {
+                    "Em_conflito": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@outputs('Listar_ativas')?['body/value']",
+                    "where": "@equals(item()?['gev_reservaid'],first(body('Em_conflito'))?['_gev_reserva_value'])"
+                  }
+                },
+                "Problema_linha": {
+                  "runAfter": {
+                    "Reserva_em_conflito": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Compose",
+                  "inputs": "@if(not(equals(outputs('Ler_recurso')?['body']?['gev_estado'],727270000)),concat(outputs('Ler_recurso')?['body']?['gev_nome'],' não está disponível (em manutenção ou inativo)'),if(less(int(if(isInt(string(coalesce(items('Validar_linhas')?['quantidade'],''))),string(coalesce(items('Validar_linhas')?['quantidade'],'')),'0')),1),concat(outputs('Ler_recurso')?['body']?['gev_nome'],': a quantidade é um número inteiro, 1 ou mais'),if(and(not(equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002)),not(equals(int(if(isInt(string(coalesce(items('Validar_linhas')?['quantidade'],''))),string(coalesce(items('Validar_linhas')?['quantidade'],'')),'0')),1))),concat(outputs('Ler_recurso')?['body']?['gev_nome'],': salas e equipamentos reservam-se à unidade'),if(and(equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002),greater(int(if(isInt(string(coalesce(items('Validar_linhas')?['quantidade'],''))),string(coalesce(items('Validar_linhas')?['quantidade'],'')),'0')),coalesce(outputs('Ler_recurso')?['body']?['gev_stock'],0))),concat(outputs('Ler_recurso')?['body']?['gev_nome'],': só há ',string(coalesce(outputs('Ler_recurso')?['body']?['gev_stock'],0)),' em stock'),if(and(not(equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002)),greater(length(body('Em_conflito')),0)),concat(outputs('Ler_recurso')?['body']?['gev_nome'],' já está reservado nesse período (',coalesce(first(body('Reserva_em_conflito'))?['gev_numero'],'outra reserva'),')'),'')))))"
+                },
+                "Linha_com_problema": {
+                  "runAfter": {
+                    "Problema_linha": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@empty(outputs('Problema_linha'))",
+                        true
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Juntar_erro": {
+                      "runAfter": {},
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "erros",
+                        "value": "@{outputs('Problema_linha')}"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Juntar_linha": {
+                        "runAfter": {},
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "linhas",
+                          "value": {
+                            "recurso": "@{outputs('Ler_recurso')?['body']?['gev_recursoid']}",
+                            "nome": "@{outputs('Ler_recurso')?['body']?['gev_nome']}",
+                            "quantidade": "@int(if(isInt(string(coalesce(items('Validar_linhas')?['quantidade'],''))),string(coalesce(items('Validar_linhas')?['quantidade'],'')),'0'))",
+                            "consumivel": "@equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002)"
+                          }
+                        }
+                      },
+                      "Juntar_tipo": {
+                        "runAfter": {
+                          "Juntar_linha": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "tipos",
+                          "value": "@outputs('Ler_recurso')?['body']?['gev_tipo']"
+                        }
+                      },
+                      "Somar_valor": {
+                        "runAfter": {
+                          "Juntar_tipo": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "IncrementVariable",
+                        "inputs": {
+                          "name": "valor",
+                          "value": "@if(equals(outputs('Ler_recurso')?['body']?['gev_tipo'],727270002),mul(float(coalesce(outputs('Ler_recurso')?['body']?['gev_precounidade'],0)),int(if(isInt(string(coalesce(items('Validar_linhas')?['quantidade'],''))),string(coalesce(items('Validar_linhas')?['quantidade'],'')),'0'))),mul(float(coalesce(outputs('Ler_recurso')?['body']?['gev_precohora'],0)),div(float(sub(ticks(trim(coalesce(triggerBody()?['text_4'],''))),ticks(trim(coalesce(triggerBody()?['text_3'],''))))),36000000000)))"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Ha_erros": {
+              "runAfter": {
+                "Validar_linhas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(variables('erros'))",
+                  0
+                ]
+              },
+              "actions": {
+                "Responder_erros": {
+                  "runAfter": {},
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "resultado": "erro",
+                      "mensagem": "Não foi possível registar a reserva. @{join(variables('erros'),'; ')}.",
+                      "id": ""
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "resultado": {
+                          "title": "resultado",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "mensagem": {
+                          "title": "mensagem",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        },
+                        "id": {
+                          "title": "id",
+                          "type": "string",
+                          "x-ms-dynamically-added": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "Terminar_erros": {
+                  "runAfter": {
+                    "Responder_erros": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Criar_reserva": {
+              "runAfter": {
+                "Ha_erros": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "item/gev_Cliente@odata.bind": "/gev_clientes(@{outputs('Ler_cliente')?['body']?['gev_clienteid']})",
+                  "item/gev_RegistadaPor@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})",
+                  "item/gev_tipopedido": "@if(contains(variables('tipos'),727270000),727270000,727270001)",
+                  "item/gev_origem": "@if(equals(replace(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'-',''),'email'),727270000,if(equals(replace(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'-',''),'telefone'),727270001,if(equals(replace(toLower(trim(coalesce(triggerBody()?['text_2'],''))),'-',''),'presencial'),727270002,727270003)))",
+                  "item/gev_inicio": "@{formatDateTime(trim(coalesce(triggerBody()?['text_3'],'')),'yyyy-MM-ddTHH:mm:ssZ')}",
+                  "item/gev_fim": "@{formatDateTime(trim(coalesce(triggerBody()?['text_4'],'')),'yyyy-MM-ddTHH:mm:ssZ')}",
+                  "item/gev_estado": 727270000,
+                  "item/gev_valorestimado": "@float(formatNumber(variables('valor'),'0.00','en-US'))",
+                  "item/gev_observacoes": "@if(not(empty(trim(coalesce(triggerBody()?['text_6'],'')))),trim(coalesce(triggerBody()?['text_6'],'')),null)"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Criar_linhas": {
+              "runAfter": {
+                "Criar_reserva": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@variables('linhas')",
+              "actions": {
+                "Criar_linha": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_linhareservas",
+                      "item/gev_nome": "@{if(items('Criar_linhas')?['consumivel'],concat(items('Criar_linhas')?['nome'],' (',string(items('Criar_linhas')?['quantidade']),')'),items('Criar_linhas')?['nome'])}",
+                      "item/gev_inicio": "@{formatDateTime(trim(coalesce(triggerBody()?['text_3'],'')),'yyyy-MM-ddTHH:mm:ssZ')}",
+                      "item/gev_fim": "@{formatDateTime(trim(coalesce(triggerBody()?['text_4'],'')),'yyyy-MM-ddTHH:mm:ssZ')}",
+                      "item/gev_quantidade": "@items('Criar_linhas')?['quantidade']",
+                      "item/gev_Reserva@odata.bind": "/gev_reservas(@{outputs('Criar_reserva')?['body/gev_reservaid']})",
+                      "item/gev_Recurso@odata.bind": "/gev_recursos(@{items('Criar_linhas')?['recurso']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Apagar_reserva": {
+              "runAfter": {
+                "Criar_linhas": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "DeleteRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "gev_reservas",
+                  "recordId": "@outputs('Criar_reserva')?['body/gev_reservaid']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Responder_falha_linhas": {
+              "runAfter": {
+                "Apagar_reserva": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível gravar os recursos da reserva, por isso a reserva não ficou registada. Tenta de novo.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Terminar_falha_linhas": {
+              "runAfter": {
+                "Responder_falha_linhas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            },
+            "Responder_criada": {
+              "runAfter": {
+                "Criar_linhas": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "ok",
+                  "mensagem": "Reserva @{outputs('Criar_reserva')?['body/gev_numero']} registada. Fica Por validar até o Gestor a confirmar. Valor estimado: @{formatNumber(variables('valor'),'N2','pt-PT')} €.",
+                  "id": "@{outputs('Criar_reserva')?['body/gev_reservaid']}"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            },
+            "Depois_criada": {
+              "runAfter": {
+                "Responder_criada": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Scope",
+              "actions": {
+                "Atividade_criada": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "gev_atividades",
+                      "item/gev_acao": "Reserva criada",
+                      "item/gev_tabela": "Reserva",
+                      "item/gev_registo": "@{outputs('Criar_reserva')?['body/gev_numero']}",
+                      "item/gev_detalhe": "Cliente @{outputs('Ler_cliente')?['body']?['gev_nome']}. @{length(variables('linhas'))} recurso(s). De @{formatDateTime(trim(coalesce(triggerBody()?['text_3'],'')),'yyyy-MM-ddTHH:mm:ssZ')} a @{formatDateTime(trim(coalesce(triggerBody()?['text_4'],'')),'yyyy-MM-ddTHH:mm:ssZ')} (UTC).",
+                      "item/gev_Utilizador@odata.bind": "/gev_utilizadors(@{outputs('Ler_quem')?['body']?['gev_utilizadorid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Fim_criada": {
+              "runAfter": {
+                "Depois_criada": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "fim"
+            }
+          }
+        },
+        "Tratar_erro": {
+          "runAfter": {
+            "Tentar": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "Responder_erro": {
+              "runAfter": {},
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "resultado": "erro",
+                  "mensagem": "Não foi possível registar a reserva. Confirma o dia, as horas e os recursos (um deles pode ter sido apagado) e tenta de novo.",
+                  "id": ""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resultado": {
+                      "title": "resultado",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "mensagem": {
+                      "title": "mensagem",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    },
+                    "id": {
+                      "title": "id",
+                      "type": "string",
+                      "x-ms-dynamically-added": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
