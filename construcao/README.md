@@ -3,19 +3,19 @@
 Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
 passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
 
-| Parte | Scripts | Ecrãs | Estado (23/12/2026) |
+| Parte | Scripts | Ecrãs | Estado (24/12/2026) |
 |---|---|---|---|
 | [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
-| [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T06 validados a 22/12, faltam D1-T07 a T14 |
-| [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 validado a 22/12, faltam D2-T02 a T10 |
-| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 validado a 22/12, faltam D3-T02 a T08 |
-| [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | Script 12 corrido a 23/12, faltam D4-T01 a T12 |
+| [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
+| [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12 |
+| [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
-| [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Por correr, no dia dos testes |
+| [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
 
 Na primeira montagem do objeto App segue o passo 6 do incremento 1 (`App.pt.txt`, bloco a bloco). Quando uma atualização
 muda as fórmulas partilhadas, cola só `app/ecras/App.Formulas.pt.txt` na barra de fórmulas da propriedade Formulas: o
@@ -656,7 +656,7 @@ reserva Confirmada futura Em manutenção. Confirma que a tua conta de Gestor te
 | D2-T05 | Repor stock com unidades que não chegam ao mínimo | «Stock de … reposto: a → b. Continua abaixo do mínimo (m).» Chega outro e-mail de stock baixo |
 | D2-T06 | Repor stock até ficar acima do mínimo | O consumível sai da pílula Stock. Em Atividade há «Reposição de stock» com o código e «+n (a → b, mínimo m)» |
 | D2-T07 | Pílula Conflitos, escolher a linha do equipamento em manutenção, Abrir o recurso em Recursos | O ecrã Recursos abre com esse equipamento escolhido. Pô-lo Disponível, voltar aos Alertas e Atualizar: o conflito desaparece |
-| D2-T08 | Pílula Por validar (com uma reserva Por validar a começar amanhã), Abrir em Reservas | O ecrã Reservas abre em Por validar com a reserva escolhida |
+| D2-T08 | Pílula Por validar (com uma reserva Por validar a começar amanhã), Abrir em Reservas | O ecrã Reservas abre em Por validar com a reserva escolhida e a pesquisa vazia, mesmo que lá estivesse texto de antes |
 | D2-T09 | Pílula Atrasadas (uma reserva Em uso com o fim já passado, do D1-T10), Abrir em Saídas e devoluções | O ecrã Saídas abre em Fora com a reserva escolhida |
 | D2-T10 | Em Power Automate, abrir `EvReq_Alertas_Resumo` e **Executar** (ou esperar pelas 8:00) | Chega o e-mail «DACEventReq: n alertas de hoje» com as quatro secções que têm alertas |
 
@@ -705,7 +705,7 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 | D3-T05 | Cartão Ficheiros por tipo | As extensões dos ficheiros enviados no período (por exemplo xlsx, pdf, docx), com a contagem |
 | D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
 | D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
-| D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | Os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
+| D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | O valor estimado mostra 0,00 €, os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
 
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
 omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
