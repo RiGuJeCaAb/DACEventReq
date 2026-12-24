@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEstFicheiro: "", locEstPeriodo: ""}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEstFicheiro: "", locEstPeriodo: "", locEstPasso: "dia"}); UpdateContext({locGuarda: true})
     Children:
       - conEstatisticasEcra:
           Control: GroupContainer@1.5.0
@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrEstatisticas.Size >= ScreenSize.Large
-                  Width: =232
+                  Width: =248
                 Children:
                   - conNavEstatisticasMarca:
                       Control: GroupContainer@1.5.0
@@ -128,11 +128,12 @@ Screens:
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
-                        ShowScrollbar: =false
+                        ShowScrollbar: =Self.TemplateHeight <= 34
                         TabIndex: =0
                         TemplatePadding: =0
-                        TemplateSize: =46
+                        TemplateSize: =Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3), 0)))
                       Children:
                         - btnNavEstatisticasItem:
                             Control: Classic/Button@2.2.0
@@ -145,11 +146,12 @@ Screens:
                               DisplayMode: =If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)
                               Fill: =If(ThisItem.id = "estatisticas", evFundo, Color.Transparent)
                               FontWeight: =If(ThisItem.id = "estatisticas", FontWeight.Semibold, FontWeight.Normal)
-                              Height: =42
+                              Height: =Parent.TemplateHeight - 4
                               HoverColor: =If(ThisItem.id = "estatisticas", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "estatisticas", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
                               PaddingLeft: =44
+                              PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
                               RadiusBottomLeft: =10
@@ -170,7 +172,7 @@ Screens:
                               Icon: =ThisItem.icone
                               Width: =20
                               X: =14
-                              Y: =13
+                              Y: =Parent.TemplateHeight / 2 - 10
                         - lblNavEstatisticasBreve:
                             Control: Label@2.5.1
                             Properties:
@@ -194,6 +196,7 @@ Screens:
                         FillPortions: =0
                         Height: =1
                         LayoutDirection: =LayoutDirection.Vertical
+                        LayoutMinWidth: =0
                   - conNavEstatisticasPessoa:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
@@ -625,7 +628,7 @@ Screens:
                                                 dpkEstAte.SelectedDate < dpkEstDe.SelectedDate, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A data final é anterior à data inicial."}),
                                                 UpdateContext({locAOcupado: true, locMsg: "", locEstFicheiro: ""});
                                                 With({d1: dpkEstDe.SelectedDate, d2: DateAdd(dpkEstAte.SelectedDate, 1, TimeUnit.Days)},
-                                                    ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), estado: Text(r.'Estado da reserva'), cliente: Coalesce(r.Cliente.Nome, "Sem cliente"), valor: Coalesce(r.'Valor estimado (€)', 0)}));
+                                                    ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), estado: Text(r.'Estado da reserva'), dia: Date(Year(r.'Início'), Month(r.'Início'), Day(r.'Início')), cliente: Coalesce(r.Cliente.Nome, "Sem cliente"), valor: Coalesce(r.'Valor estimado (€)', 0)}));
                                                     ClearCollect(colEstPed, ForAll(Filter('Pedidos do cliente', createdon >= d1, createdon < d2) As q, {estado: Text(q.'Estado do pedido')}));
                                                     ClearCollect(colEstFic, ForAll(Filter('Ficheiros dos pedidos', createdon >= d1, createdon < d2) As f, {tipo: Lower(Coalesce(f.'Extensão', "sem extensão"))}))
                                                 );
@@ -636,6 +639,18 @@ Screens:
                                                     ForAll(FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10) As x, {dimensao: "Cliente", valor: x.cliente, n: x.n}),
                                                     ForAll(Sort(AddColumns(GroupBy(colEstPed, estado, g), n, CountRows(g)), n, SortOrder.Descending) As x, {dimensao: "Estado do pedido", valor: x.estado, n: x.n}),
                                                     ForAll(Sort(AddColumns(GroupBy(colEstFic, tipo, g), n, CountRows(g)), n, SortOrder.Descending) As x, {dimensao: "Tipo de ficheiro", valor: x.tipo, n: x.n})
+                                                );
+                                                With({d1: dpkEstDe.SelectedDate, d2: dpkEstAte.SelectedDate, dias: DateDiff(dpkEstDe.SelectedDate, dpkEstAte.SelectedDate, TimeUnit.Days) + 1},
+                                                    UpdateContext({locEstPasso: If(dias <= 31, "dia", dias <= 182, "semana", "mês")});
+                                                    ClearCollect(colEstTempo, ForAll(
+                                                        Sequence(If(dias <= 31, dias, dias <= 182, RoundUp(dias / 7, 0), DateDiff(d1, d2, TimeUnit.Months) + 1)) As i,
+                                                        With({a: If(dias <= 31, DateAdd(d1, i.Value - 1, TimeUnit.Days), dias <= 182, DateAdd(d1, 7 * (i.Value - 1), TimeUnit.Days), DateAdd(Date(Year(d1), Month(d1), 1), i.Value - 1, TimeUnit.Months))},
+                                                            With({b: If(dias <= 31, DateAdd(a, 1, TimeUnit.Days), dias <= 182, DateAdd(a, 7, TimeUnit.Days), DateAdd(a, 1, TimeUnit.Months))},
+                                                                {r: If(dias <= 31, Text(Day(a)), dias <= 182, Day(a) & "/" & Month(a), Month(a) & "/" & Right(Text(Year(a)), 2)), n: CountRows(Filter(colEstRes, dia >= a && dia < b))}))))
+                                                );
+                                                With({f: Filter(colEstGrupos, dimensao = "Tipo de ficheiro")},
+                                                    ClearCollect(colEstFicTipos, ForAll(FirstN(f, If(CountRows(f) > 8, 7, 8)) As k, {r: If(k.valor = "sem extensão", "s/ ext.", k.valor), n: k.n}));
+                                                    If(CountRows(f) > 8, Collect(colEstFicTipos, {r: "outros", n: Sum(LastN(f, CountRows(f) - 7), n)}))
                                                 );
                                                 UpdateContext({locAOcupado: false, locEstPeriodo: Text(dpkEstDe.SelectedDate, "dd/mm/yyyy") & " a " & Text(dpkEstAte.SelectedDate, "dd/mm/yyyy")})
                                             )
@@ -726,9 +741,241 @@ Screens:
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28
                                     Text: |-
-                                      =CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " & CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Coalesce(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), 0), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, "  ·  Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")
+                                      ="Período de " & locEstPeriodo & ". O valor estimado não conta as reservas anuladas (rejeitadas e canceladas)."& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, " Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")
                                     VerticalAlign: =VerticalAlign.Top
-                        - conEstTipo:
+                        - conEstKpis:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =If(Self.Width >= 4 * 200 + 3 * 12 + 2, 130, 2 * 130 + 12)
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =12
+                              LayoutWrap: =true
+                            Children:
+                              - conEstKpiReservas:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =130
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstKpis.Width >= 4 * 200 + 3 * 12 + 2, RoundDown((Parent.Width - 2 - 36) / 4, 0), RoundDown((Parent.Width - 2 - 12) / 2, 0))
+                                  Children:
+                                    - lblEstKpiReservasRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =evTamMeta
+                                          Text: ="Reservas"
+                                          Wrap: =false
+                                    - lblEstKpiReservasValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(App.Width <= 600, 18, 24)
+                                          Text: =Text(CountRows(colEstRes))
+                                          Wrap: =false
+                                    - lblEstKpiReservasLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: ="No período"
+                                          Wrap: =false
+                              - conEstKpiValor:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =130
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstKpis.Width >= 4 * 200 + 3 * 12 + 2, RoundDown((Parent.Width - 2 - 36) / 4, 0), RoundDown((Parent.Width - 2 - 12) / 2, 0))
+                                  Children:
+                                    - lblEstKpiValorRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =evTamMeta
+                                          Text: ="Valor estimado"
+                                          Wrap: =false
+                                    - lblEstKpiValorValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(App.Width <= 600, 18, 24)
+                                          Text: =Text(Coalesce(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), 0), "#,##0.00", "pt-PT") & " €"
+                                          Wrap: =false
+                                    - lblEstKpiValorLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: ="Sem as anuladas"
+                                          Wrap: =false
+                              - conEstKpiPedidos:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =130
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstKpis.Width >= 4 * 200 + 3 * 12 + 2, RoundDown((Parent.Width - 2 - 36) / 4, 0), RoundDown((Parent.Width - 2 - 12) / 2, 0))
+                                  Children:
+                                    - lblEstKpiPedidosRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =evTamMeta
+                                          Text: ="Pedidos"
+                                          Wrap: =false
+                                    - lblEstKpiPedidosValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(App.Width <= 600, 18, 24)
+                                          Text: =Text(CountRows(colEstPed))
+                                          Wrap: =false
+                                    - lblEstKpiPedidosLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: ="Dos clientes"
+                                          Wrap: =false
+                              - conEstKpiFicheiros:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =130
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =2
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstKpis.Width >= 4 * 200 + 3 * 12 + 2, RoundDown((Parent.Width - 2 - 36) / 4, 0), RoundDown((Parent.Width - 2 - 12) / 2, 0))
+                                  Children:
+                                    - lblEstKpiFicheirosRot:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =22
+                                          Size: =evTamMeta
+                                          Text: ="Ficheiros"
+                                          Wrap: =false
+                                    - lblEstKpiFicheirosValor:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =46
+                                          Size: =If(App.Width <= 600, 18, 24)
+                                          Text: =Text(CountRows(colEstFic))
+                                          Wrap: =false
+                                    - lblEstKpiFicheirosLeg:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =20
+                                          Size: =evTamMeta
+                                          Text: ="Nos pedidos"
+                                          Wrap: =false
+                        - conEstTempo:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
@@ -738,7 +985,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de pedido")), 28, galEstTipo.Height)
+                              Height: =38 + 32 + 8 + 200
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =8
                               PaddingBottom: =18
@@ -750,7 +997,7 @@ Screens:
                               RadiusTopLeft: =28
                               RadiusTopRight: =28
                             Children:
-                              - lblEstTipoTitulo:
+                              - lblEstTempoTitulo:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
@@ -759,8 +1006,8 @@ Screens:
                                     FontWeight: =FontWeight.Bold
                                     Height: =32
                                     Size: =evTamSeccao
-                                    Text: ="Reservas por tipo de pedido"
-                              - lblEstTipoVazio:
+                                    Text: ="Reservas por " & locEstPasso & " de início"
+                              - lblEstTempoVazio:
                                   Control: Label@2.5.1
                                   Properties:
                                     AlignInContainer: =AlignInContainer.Stretch
@@ -769,529 +1016,696 @@ Screens:
                                     Height: =28
                                     Size: =evTamMeta
                                     Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de pedido"))
-                              - galEstTipo:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
+                                    Visible: =IsEmpty(colEstRes)
+                              - imgEstTempo:
+                                  Control: Image
                                   Properties:
-                                    AccessibleLabel: ="Reservas por tipo de pedido"
+                                    AccessibleLabel: |-
+                                      ="Reservas por " & locEstPasso & " de início: " & Concat(Filter(colEstTempo, n > 0), r & " com " & n, ", ")
                                     AlignInContainer: =AlignInContainer.Stretch
                                     FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Tipo de pedido")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de pedido"))
-                                  Children:
-                                    - lblEstTipoValor:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstTipoBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Tipo de pedido"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstTipoN:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstTipoBarra.Width + 6
-                                          Y: =0
-                        - conEstOrigem:
+                                    Height: =200
+                                    Image: |-
+                                      =With({t: colEstTempo, w: Max(100, RoundDown(Self.Width, 0))}, With({passo: w / Max(1, CountRows(t)), maior: Max(1, Max(t, n))},
+                                          With({larg: Max(1, Min(56, RoundDown(passo * 0.72, 0))), salto: RoundUp(If(locEstPasso = "dia", 26, 44) / passo, 0)},
+                                          "data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & w & "' height='200' viewBox='0 0 " & w & " 200'>" & "<path d='M0 176H" & w & "' stroke='#D5D3CD'/>" &
+                                          Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), px: Round((i.Value - 1) * passo + (passo - larg) / 2, 0), meio: Round((i.Value - 0.5) * passo, 0)},
+                                              With({alt: Round(152 * x.n / maior, 0)}, With({q: Min(4, alt, RoundDown(larg / 2, 0))},
+                                                  If(x.n > 0, "<path fill='#3A7CB8' d='M" & px & " 176v-" & (alt - q) & "q0 -" & q & " " & q & " -" & q & "h" & (larg - 2 * q) & "q" & q & " 0 " & q & " " & q & "v" & (alt - q) & "z'/>") &
+                                                  If(x.n > 0 && passo >= 14, "<text x='" & meio & "' y='" & (170 - alt) & "' font-size='13' font-weight='600' fill='#1C2B33' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & x.n & "</text>") &
+                                                  If(Mod(i.Value - 1, salto) = 0, "<text x='" & If(Len(x.r) > 2, Max(18, Min(w - 18, meio)), meio) & "' y='194' font-size='13' fill='#5A6770' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & Substitute(Substitute(x.r, "&", "&amp;"), "<", "&lt;") & "</text>"))))) & "</svg>")
+                                      )))
+                                    ImagePosition: =ImagePosition.Fit
+                                    LayoutMinWidth: =0
+                                    Visible: =!IsEmpty(colEstRes)
+                        - conEstPar1:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evLinha
-                              BorderThickness: =1
                               DropShadow: =DropShadow.None
-                              Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Origem")), 28, galEstOrigem.Height)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
-                              PaddingBottom: =18
-                              PaddingLeft: =18
-                              PaddingRight: =18
-                              PaddingTop: =18
-                              RadiusBottomLeft: =28
-                              RadiusBottomRight: =28
-                              RadiusTopLeft: =28
-                              RadiusTopRight: =28
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)) + 16 + (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44)))
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =16
+                              LayoutWrap: =true
                             Children:
-                              - lblEstOrigemTitulo:
-                                  Control: Label@2.5.1
+                              - conEstTipo:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: ="Reservas por origem"
-                              - lblEstOrigemVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =28
-                                    Size: =evTamMeta
-                                    Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Origem"))
-                              - galEstOrigem:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Reservas por origem"
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
                                     FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Origem")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Origem"))
+                                    Height: =If(conEstPar1.Width >= 720, Max((38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar1.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
                                   Children:
-                                    - lblEstOrigemValor:
+                                    - lblEstTipoTitulo:
                                         Control: Label@2.5.1
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstOrigemBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Origem"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstOrigemN:
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Reservas por tipo de pedido"
+                                    - lblEstTipoVazio:
                                         Control: Label@2.5.1
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
                                           Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstOrigemBarra.Width + 6
-                                          Y: =0
-                        - conEstEstado:
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de pedido"))
+                                    - conEstTipoCorpo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          LayoutWrap: =true
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) > 0
+                                        Children:
+                                          - imgEstTipo:
+                                              Control: Image
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="Reservas por tipo de pedido: " & Concat(Filter(colEstGrupos, dimensao = "Tipo de pedido"), valor & " " & n, ", ")
+                                                AlignInContainer: =AlignInContainer.Center
+                                                FillPortions: =0
+                                                Height: =170
+                                                Image: |-
+                                                  =With({t: Filter(colEstGrupos, dimensao = "Tipo de pedido")}, With({tot: Max(1, Sum(t, n)), folga: If(CountRows(t) > 1, 70, 0)},
+                                                      "data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & 170 & "' height='170' viewBox='0 0 4200 4200'>" & Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), antes: Coalesce(Sum(FirstN(t, i.Value - 1), n), 0)},
+                                                          With({arco: Max(20, Round(10000 * x.n / tot, 0) - folga)},
+                                                              "<circle cx='2100' cy='2100' r='1591.55' fill='none' stroke-width='500' stroke='" & Switch(x.valor, "Reserva de sala", "#7D5BA6", "Requisição de equipamento", "#C98524", "#5F6F78") & "' stroke-dasharray='" & arco & " " & (10000 - arco) & "' stroke-dashoffset='" & (2500 - Round(10000 * antes / tot, 0)) & "'/>"))) & "<text x='2100' y='2200' font-size='700' font-weight='700' fill='#1C2B33' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & Sum(t, n) & "</text><text x='2100' y='2650' font-size='320' fill='#5A6770' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>reservas</text>" & "</svg>")
+                                                  ))
+                                                ImagePosition: =ImagePosition.Fit
+                                                LayoutMinWidth: =0
+                                                Visible: =true
+                                                Width: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, 170, Parent.Width - 2)
+                                          - galEstTipo:
+                                              Control: Gallery@2.15.0
+                                              Variant: Vertical
+                                              Properties:
+                                                AccessibleLabel: ="Reservas por tipo de pedido"
+                                                AlignInContainer: =AlignInContainer.Center
+                                                FillPortions: =0
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =1
+                                                Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44
+                                                Items: =Filter(colEstGrupos, dimensao = "Tipo de pedido")
+                                                LayoutMinWidth: =0
+                                                ShowScrollbar: =false
+                                                TabIndex: =0
+                                                TemplatePadding: =0
+                                                TemplateSize: =44
+                                                Visible: =CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) > 0
+                                                Width: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Parent.Width - 170 - 8 - 2, Parent.Width - 2)
+                                              Children:
+                                                - recEstTipoCor:
+                                                    Control: Rectangle@2.3.0
+                                                    Properties:
+                                                      Fill: =ColorValue(Switch(ThisItem.valor, "Reserva de sala", "#7D5BA6", "Requisição de equipamento", "#C98524", "#5F6F78"))
+                                                      Height: =12
+                                                      Width: =12
+                                                      X: =5
+                                                      Y: =16
+                                                - lblEstTipoValor:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =0
+                                                      Height: =44
+                                                      Size: =evTamMeta
+                                                      Text: =ThisItem.valor
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                      Width: =Parent.TemplateWidth - 22 - 96
+                                                      X: =22
+                                                      Y: =0
+                                                - lblEstTipoN:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      Align: =Align.Right
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =0
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      Size: =evTamMeta
+                                                      Text: =ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows(colEstRes)), "0") & "%"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                      Width: =96
+                                                      Wrap: =false
+                                                      X: =Parent.TemplateWidth - 96
+                                                      Y: =0
+                              - conEstOrigem:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =If(conEstPar1.Width >= 720, Max((38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44)))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar1.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
+                                  Children:
+                                    - lblEstOrigemTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Reservas por origem"
+                                    - lblEstOrigemVazio:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
+                                          Size: =evTamMeta
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Origem"))
+                                    - conEstOrigemCorpo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          DropShadow: =DropShadow.None
+                                          FillPortions: =0
+                                          Height: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44)
+                                          LayoutDirection: =LayoutDirection.Horizontal
+                                          LayoutGap: =8
+                                          LayoutWrap: =true
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Origem")) > 0
+                                        Children:
+                                          - imgEstOrigem:
+                                              Control: Image
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="Reservas por origem: " & Concat(Filter(colEstGrupos, dimensao = "Origem"), valor & " " & n, ", ")
+                                                AlignInContainer: =AlignInContainer.Center
+                                                FillPortions: =0
+                                                Height: =170
+                                                Image: |-
+                                                  =With({t: Filter(colEstGrupos, dimensao = "Origem")}, With({tot: Max(1, Sum(t, n)), folga: If(CountRows(t) > 1, 70, 0)},
+                                                      "data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & 170 & "' height='170' viewBox='0 0 4200 4200'>" & Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), antes: Coalesce(Sum(FirstN(t, i.Value - 1), n), 0)},
+                                                          With({arco: Max(20, Round(10000 * x.n / tot, 0) - folga)},
+                                                              "<circle cx='2100' cy='2100' r='1591.55' fill='none' stroke-width='500' stroke='" & Switch(x.valor, "E-mail", "#C98524", "Telefone", "#3A7CB8", "Presencial", "#7D5BA6", "Área do cliente", "#B8503A", "#5F6F78") & "' stroke-dasharray='" & arco & " " & (10000 - arco) & "' stroke-dashoffset='" & (2500 - Round(10000 * antes / tot, 0)) & "'/>"))) & "<text x='2100' y='2200' font-size='700' font-weight='700' fill='#1C2B33' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & Sum(t, n) & "</text><text x='2100' y='2650' font-size='320' fill='#5A6770' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>reservas</text>" & "</svg>")
+                                                  ))
+                                                ImagePosition: =ImagePosition.Fit
+                                                LayoutMinWidth: =0
+                                                Visible: =true
+                                                Width: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, 170, Parent.Width - 2)
+                                          - galEstOrigem:
+                                              Control: Gallery@2.15.0
+                                              Variant: Vertical
+                                              Properties:
+                                                AccessibleLabel: ="Reservas por origem"
+                                                AlignInContainer: =AlignInContainer.Center
+                                                FillPortions: =0
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =1
+                                                Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44
+                                                Items: =Filter(colEstGrupos, dimensao = "Origem")
+                                                LayoutMinWidth: =0
+                                                ShowScrollbar: =false
+                                                TabIndex: =0
+                                                TemplatePadding: =0
+                                                TemplateSize: =44
+                                                Visible: =CountRows(Filter(colEstGrupos, dimensao = "Origem")) > 0
+                                                Width: =If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Parent.Width - 170 - 8 - 2, Parent.Width - 2)
+                                              Children:
+                                                - recEstOrigemCor:
+                                                    Control: Rectangle@2.3.0
+                                                    Properties:
+                                                      Fill: =ColorValue(Switch(ThisItem.valor, "E-mail", "#C98524", "Telefone", "#3A7CB8", "Presencial", "#7D5BA6", "Área do cliente", "#B8503A", "#5F6F78"))
+                                                      Height: =12
+                                                      Width: =12
+                                                      X: =5
+                                                      Y: =16
+                                                - lblEstOrigemValor:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =0
+                                                      Height: =44
+                                                      Size: =evTamMeta
+                                                      Text: =ThisItem.valor
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                      Width: =Parent.TemplateWidth - 22 - 96
+                                                      X: =22
+                                                      Y: =0
+                                                - lblEstOrigemN:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      Align: =Align.Right
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =0
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      Size: =evTamMeta
+                                                      Text: =ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows(colEstRes)), "0") & "%"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                      Width: =96
+                                                      Wrap: =false
+                                                      X: =Parent.TemplateWidth - 96
+                                                      Y: =0
+                        - conEstPar2:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evLinha
-                              BorderThickness: =1
                               DropShadow: =DropShadow.None
-                              Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Estado da reserva")), 28, galEstEstado.Height)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
-                              PaddingBottom: =18
-                              PaddingLeft: =18
-                              PaddingRight: =18
-                              PaddingTop: =18
-                              RadiusBottomLeft: =28
-                              RadiusBottomRight: =28
-                              RadiusTopLeft: =28
-                              RadiusTopRight: =28
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)) + 16 + (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46)))
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =16
+                              LayoutWrap: =true
                             Children:
-                              - lblEstEstadoTitulo:
-                                  Control: Label@2.5.1
+                              - conEstEstado:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: ="Reservas por estado"
-                              - lblEstEstadoVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =28
-                                    Size: =evTamMeta
-                                    Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Estado da reserva"))
-                              - galEstEstado:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Reservas por estado"
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
                                     FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Estado da reserva")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Estado da reserva"))
+                                    Height: =If(conEstPar2.Width >= 720, Max((38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar2.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
                                   Children:
-                                    - lblEstEstadoValor:
+                                    - lblEstEstadoTitulo:
                                         Control: Label@2.5.1
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstEstadoBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Estado da reserva"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstEstadoN:
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Reservas por estado"
+                                    - lblEstEstadoVazio:
                                         Control: Label@2.5.1
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
                                           Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstEstadoBarra.Width + 6
-                                          Y: =0
-                        - conEstCliente:
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Estado da reserva"))
+                                    - galEstEstado:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Reservas por estado"
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          FillPortions: =0
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva"))) * 46
+                                          Items: =Sort(Filter(colEstGrupos, dimensao = "Estado da reserva"), Switch(valor, "Por validar", 1, "Confirmada", 2, "Em uso", 3, "Concluída", 4, "Faturada", 5, "Rejeitada", 6, "Cancelada", 7, 99))
+                                          LayoutMinWidth: =0
+                                          ShowScrollbar: =false
+                                          TabIndex: =0
+                                          TemplatePadding: =0
+                                          TemplateSize: =46
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) > 0
+                                        Children:
+                                          - lblEstEstadoValor:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                Height: =26
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.valor
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =Parent.TemplateWidth - 112
+                                                Wrap: =false
+                                                X: =0
+                                                Y: =2
+                                          - lblEstEstadoN:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Align: =Align.Right
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =26
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows(colEstRes)), "0") & "%"
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =112
+                                                Wrap: =false
+                                                X: =Parent.TemplateWidth - 112
+                                                Y: =2
+                                          - recEstEstadoBarra:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =ColorValue(Switch(ThisItem.valor, "Por validar", "#E0A640", "Confirmada", "#2F6B4F", "Em uso", "#3A7CB8", "Concluída", "#5F6F78", "Faturada", "#5F6F78", "Rejeitada", "#B8503A", "Cancelada", "#B9B8B4", "#5F6F78"))
+                                                Height: =10
+                                                Width: =Max(4, (Parent.TemplateWidth - 10) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Estado da reserva"), n)))
+                                                X: =5
+                                                Y: =29
+                              - conEstCliente:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
+                                  Properties:
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
+                                    FillPortions: =0
+                                    Height: =If(conEstPar2.Width >= 720, Max((38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46)))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar2.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
+                                  Children:
+                                    - lblEstClienteTitulo:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTexto
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Reservas por cliente (top 10)"
+                                    - lblEstClienteVazio:
+                                        Control: Label@2.5.1
+                                        Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
+                                          Size: =evTamMeta
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Cliente"))
+                                    - galEstCliente:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Reservas por cliente (top 10)"
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          FillPortions: =0
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Cliente"))) * 46
+                                          Items: =Filter(colEstGrupos, dimensao = "Cliente")
+                                          LayoutMinWidth: =0
+                                          ShowScrollbar: =false
+                                          TabIndex: =0
+                                          TemplatePadding: =0
+                                          TemplateSize: =46
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Cliente")) > 0
+                                        Children:
+                                          - lblEstClienteValor:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                Height: =26
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.valor
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =Parent.TemplateWidth - 112
+                                                Wrap: =false
+                                                X: =0
+                                                Y: =2
+                                          - lblEstClienteN:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Align: =Align.Right
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =26
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows(colEstRes)), "0") & "%"
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =112
+                                                Wrap: =false
+                                                X: =Parent.TemplateWidth - 112
+                                                Y: =2
+                                          - recEstClienteBarra:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =ColorValue("#C98524")
+                                                Height: =10
+                                                Width: =Max(4, (Parent.TemplateWidth - 10) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Cliente"), n)))
+                                                X: =5
+                                                Y: =29
+                        - conEstPar3:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evLinha
-                              BorderThickness: =1
                               DropShadow: =DropShadow.None
-                              Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Cliente")), 28, galEstCliente.Height)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
-                              PaddingBottom: =18
-                              PaddingLeft: =18
-                              PaddingRight: =18
-                              PaddingTop: =18
-                              RadiusBottomLeft: =28
-                              RadiusBottomRight: =28
-                              RadiusTopLeft: =28
-                              RadiusTopRight: =28
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44), (38 + 32 + 8 + 184)), (38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44) + 16 + (38 + 32 + 8 + 184))
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =16
+                              LayoutWrap: =true
                             Children:
-                              - lblEstClienteTitulo:
-                                  Control: Label@2.5.1
+                              - conEstPedidos:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: ="Reservas por cliente (os 10 com mais)"
-                              - lblEstClienteVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =28
-                                    Size: =evTamMeta
-                                    Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Cliente"))
-                              - galEstCliente:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Reservas por cliente (os 10 com mais)"
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
                                     FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Cliente"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Cliente")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Cliente"))
+                                    Height: =If(conEstPar3.Width >= 720, Max((38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44), (38 + 32 + 8 + 184)), (38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar3.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
                                   Children:
-                                    - lblEstClienteValor:
+                                    - lblEstPedidosTitulo:
                                         Control: Label@2.5.1
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstClienteBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Cliente"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstClienteN:
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Pedidos por estado"
+                                    - lblEstPedidosVazio:
                                         Control: Label@2.5.1
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
                                           Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstClienteBarra.Width + 6
-                                          Y: =0
-                        - conEstPedidos:
-                            Control: GroupContainer@1.5.0
-                            Variant: AutoLayout
-                            Properties:
-                              AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evLinha
-                              BorderThickness: =1
-                              DropShadow: =DropShadow.None
-                              Fill: =Color.White
-                              FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Estado do pedido")), 28, galEstPedidos.Height)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
-                              PaddingBottom: =18
-                              PaddingLeft: =18
-                              PaddingRight: =18
-                              PaddingTop: =18
-                              RadiusBottomLeft: =28
-                              RadiusBottomRight: =28
-                              RadiusTopLeft: =28
-                              RadiusTopRight: =28
-                            Children:
-                              - lblEstPedidosTitulo:
-                                  Control: Label@2.5.1
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Estado do pedido"))
+                                    - imgEstPedidos:
+                                        Control: Image
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            ="Pedidos dos clientes por estado: " & Concat(Sort(Filter(colEstGrupos, dimensao = "Estado do pedido"), Switch(valor, "Recebido", 1, "Em análise", 2, "Convertido em reserva", 3, "Recusado", 4, 99)), valor & " " & n, ", ")
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          FillPortions: =0
+                                          Height: =28
+                                          Image: |-
+                                            =With({t: Sort(Filter(colEstGrupos, dimensao = "Estado do pedido"), Switch(valor, "Recebido", 1, "Em análise", 2, "Convertido em reserva", 3, "Recusado", 4, 99)), w: Max(100, RoundDown(Self.Width, 0))}, With({tot: Max(1, Sum(t, n))},
+                                                "data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & w & "' height='28' viewBox='0 0 " & w & " 28'>" & Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), antes: Coalesce(Sum(FirstN(t, i.Value - 1), n), 0)},
+                                                    "<rect y='0' height='28' x='" & (5 + Round((w - 10) * antes / tot, 0)) & "' width='" & Max(1, Round((w - 10) * x.n / tot, 0) - If(i.Value < CountRows(t), 2, 0)) & "' fill='" & Switch(x.valor, "Recebido", "#E0A640", "Em análise", "#3A7CB8", "Convertido em reserva", "#2F6B4F", "Recusado", "#B8503A", "#5F6F78") & "'/>")) & "</svg>")
+                                            ))
+                                          ImagePosition: =ImagePosition.Fit
+                                          LayoutMinWidth: =0
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido")) > 0
+                                    - galEstPedidos:
+                                        Control: Gallery@2.15.0
+                                        Variant: Vertical
+                                        Properties:
+                                          AccessibleLabel: ="Pedidos dos clientes por estado"
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          FillPortions: =0
+                                          FocusedBorderColor: =evVerde
+                                          FocusedBorderThickness: =1
+                                          Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44
+                                          Items: =Sort(Filter(colEstGrupos, dimensao = "Estado do pedido"), Switch(valor, "Recebido", 1, "Em análise", 2, "Convertido em reserva", 3, "Recusado", 4, 99))
+                                          LayoutMinWidth: =0
+                                          ShowScrollbar: =false
+                                          TabIndex: =0
+                                          TemplatePadding: =0
+                                          TemplateSize: =44
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido")) > 0
+                                        Children:
+                                          - recEstPedidosCor:
+                                              Control: Rectangle@2.3.0
+                                              Properties:
+                                                Fill: =ColorValue(Switch(ThisItem.valor, "Recebido", "#E0A640", "Em análise", "#3A7CB8", "Convertido em reserva", "#2F6B4F", "Recusado", "#B8503A", "#5F6F78"))
+                                                Height: =12
+                                                Width: =12
+                                                X: =5
+                                                Y: =16
+                                          - lblEstPedidosValor:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                Height: =44
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.valor
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =Parent.TemplateWidth - 22 - 96
+                                                X: =22
+                                                Y: =0
+                                          - lblEstPedidosN:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                Align: =Align.Right
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =0
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                Size: =evTamMeta
+                                                Text: =ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows(colEstPed)), "0") & "%"
+                                                VerticalAlign: =VerticalAlign.Middle
+                                                Width: =96
+                                                Wrap: =false
+                                                X: =Parent.TemplateWidth - 96
+                                                Y: =0
+                              - conEstFicheiros:
+                                  Control: GroupContainer@1.5.0
+                                  Variant: AutoLayout
                                   Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: ="Pedidos dos clientes por estado"
-                              - lblEstPedidosVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =28
-                                    Size: =evTamMeta
-                                    Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Estado do pedido"))
-                              - galEstPedidos:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Pedidos dos clientes por estado"
-                                    AlignInContainer: =AlignInContainer.Stretch
+                                    AlignInContainer: =AlignInContainer.Start
+                                    BorderColor: =evLinha
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    Fill: =Color.White
                                     FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Estado do pedido")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Estado do pedido"))
+                                    Height: =If(conEstPar3.Width >= 720, Max((38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44), (38 + 32 + 8 + 184)), (38 + 32 + 8 + 184))
+                                    LayoutDirection: =LayoutDirection.Vertical
+                                    LayoutGap: =8
+                                    LayoutMinWidth: =0
+                                    PaddingBottom: =18
+                                    PaddingLeft: =18
+                                    PaddingRight: =18
+                                    PaddingTop: =18
+                                    RadiusBottomLeft: =28
+                                    RadiusBottomRight: =28
+                                    RadiusTopLeft: =28
+                                    RadiusTopRight: =28
+                                    Width: =If(conEstPar3.Width >= 720, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)
                                   Children:
-                                    - lblEstPedidosValor:
+                                    - lblEstFicheirosTitulo:
                                         Control: Label@2.5.1
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstPedidosBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Estado do pedido"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstPedidosN:
+                                          FocusedBorderThickness: =2
+                                          FontWeight: =FontWeight.Bold
+                                          Height: =32
+                                          Size: =evTamSeccao
+                                          Text: ="Ficheiros por tipo"
+                                    - lblEstFicheirosVazio:
                                         Control: Label@2.5.1
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          Color: =evTextoSuave
+                                          FocusedBorderThickness: =2
+                                          Height: =28
                                           Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstPedidosBarra.Width + 6
-                                          Y: =0
-                        - conEstFicheiros:
-                            Control: GroupContainer@1.5.0
-                            Variant: AutoLayout
-                            Properties:
-                              AlignInContainer: =AlignInContainer.Stretch
-                              BorderColor: =evLinha
-                              BorderThickness: =1
-                              DropShadow: =DropShadow.None
-                              Fill: =Color.White
-                              FillPortions: =0
-                              Height: =36 + 32 + 8 + If(IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de ficheiro")), 28, galEstFicheiros.Height)
-                              LayoutDirection: =LayoutDirection.Vertical
-                              LayoutGap: =8
-                              PaddingBottom: =18
-                              PaddingLeft: =18
-                              PaddingRight: =18
-                              PaddingTop: =18
-                              RadiusBottomLeft: =28
-                              RadiusBottomRight: =28
-                              RadiusTopLeft: =28
-                              RadiusTopRight: =28
-                            Children:
-                              - lblEstFicheirosTitulo:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTexto
-                                    FocusedBorderThickness: =2
-                                    FontWeight: =FontWeight.Bold
-                                    Height: =32
-                                    Size: =evTamSeccao
-                                    Text: ="Ficheiros dos pedidos por tipo"
-                              - lblEstFicheirosVazio:
-                                  Control: Label@2.5.1
-                                  Properties:
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    Color: =evTextoSuave
-                                    FocusedBorderThickness: =2
-                                    Height: =28
-                                    Size: =evTamMeta
-                                    Text: ="Sem dados neste período."
-                                    Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"))
-                              - galEstFicheiros:
-                                  Control: Gallery@2.15.0
-                                  Variant: Vertical
-                                  Properties:
-                                    AccessibleLabel: ="Ficheiros dos pedidos por tipo"
-                                    AlignInContainer: =AlignInContainer.Stretch
-                                    FillPortions: =0
-                                    FocusedBorderColor: =evVerde
-                                    FocusedBorderThickness: =1
-                                    Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"))) * 36
-                                    Items: =Filter(colEstGrupos, dimensao = "Tipo de ficheiro")
-                                    ShowScrollbar: =false
-                                    TabIndex: =0
-                                    TemplatePadding: =0
-                                    TemplateSize: =36
-                                    Visible: =!IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"))
-                                  Children:
-                                    - lblEstFicheirosValor:
-                                        Control: Label@2.5.1
+                                          Text: ="Sem dados neste período."
+                                          Visible: =IsEmpty(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"))
+                                    - imgEstFicheiros:
+                                        Control: Image
                                         Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.valor
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =Min(220, Parent.TemplateWidth * 0.4)
-                                          Wrap: =false
-                                          X: =0
-                                          Y: =0
-                                    - recEstFicheirosBarra:
-                                        Control: Rectangle@2.3.0
-                                        Properties:
-                                          Fill: =evVerde
-                                          Height: =18
-                                          Width: =Max(4, (Parent.TemplateWidth - Min(220, Parent.TemplateWidth * 0.4) - 12 - 60) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"), n)))
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8
-                                          Y: =9
-                                    - lblEstFicheirosN:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =0
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =36
-                                          Size: =evTamMeta
-                                          Text: =ThisItem.n
-                                          VerticalAlign: =VerticalAlign.Middle
-                                          Width: =56
-                                          Wrap: =false
-                                          X: =Min(220, Parent.TemplateWidth * 0.4) + 8 + recEstFicheirosBarra.Width + 6
-                                          Y: =0
+                                          AccessibleLabel: |-
+                                            ="Ficheiros dos pedidos por tipo: " & Concat(Filter(colEstGrupos, dimensao = "Tipo de ficheiro"), valor & " " & n, ", ")
+                                          AlignInContainer: =AlignInContainer.Stretch
+                                          FillPortions: =0
+                                          Height: =184
+                                          Image: |-
+                                            =With({t: colEstFicTipos, w: Max(100, RoundDown(Self.Width, 0))}, With({passo: w / Max(1, CountRows(t)), maior: Max(1, Max(t, n))},
+                                                With({larg: Max(1, Min(56, RoundDown(passo * 0.72, 0))), salto: RoundUp(34 / passo, 0)},
+                                                "data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & w & "' height='184' viewBox='0 0 " & w & " 184'>" & "<path d='M0 160H" & w & "' stroke='#D5D3CD'/>" &
+                                                Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), px: Round((i.Value - 1) * passo + (passo - larg) / 2, 0), meio: Round((i.Value - 0.5) * passo, 0)},
+                                                    With({alt: Round(136 * x.n / maior, 0)}, With({q: Min(4, alt, RoundDown(larg / 2, 0))},
+                                                        If(x.n > 0, "<path fill='#7D5BA6' d='M" & px & " 160v-" & (alt - q) & "q0 -" & q & " " & q & " -" & q & "h" & (larg - 2 * q) & "q" & q & " 0 " & q & " " & q & "v" & (alt - q) & "z'/>") &
+                                                        If(x.n > 0 && passo >= 14, "<text x='" & meio & "' y='" & (154 - alt) & "' font-size='13' font-weight='600' fill='#1C2B33' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & x.n & "</text>") &
+                                                        If(Mod(i.Value - 1, salto) = 0, "<text x='" & If(Len(x.r) > 2, Max(18, Min(w - 18, meio)), meio) & "' y='178' font-size='13' fill='#5A6770' font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'>" & Substitute(Substitute(x.r, "&", "&amp;"), "<", "&lt;") & "</text>"))))) & "</svg>")
+                                            )))
+                                          ImagePosition: =ImagePosition.Fit
+                                          LayoutMinWidth: =0
+                                          Visible: =CountRows(Filter(colEstGrupos, dimensao = "Tipo de ficheiro")) > 0
       - tmrEstatisticasSessao:
           Control: Timer@2.1.1
           Properties:
@@ -1309,7 +1723,7 @@ Screens:
                   dpkEstAte.SelectedDate < dpkEstDe.SelectedDate, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "A data final é anterior à data inicial."}),
                   UpdateContext({locAOcupado: true, locMsg: "", locEstFicheiro: ""});
                   With({d1: dpkEstDe.SelectedDate, d2: DateAdd(dpkEstAte.SelectedDate, 1, TimeUnit.Days)},
-                      ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), estado: Text(r.'Estado da reserva'), cliente: Coalesce(r.Cliente.Nome, "Sem cliente"), valor: Coalesce(r.'Valor estimado (€)', 0)}));
+                      ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), estado: Text(r.'Estado da reserva'), dia: Date(Year(r.'Início'), Month(r.'Início'), Day(r.'Início')), cliente: Coalesce(r.Cliente.Nome, "Sem cliente"), valor: Coalesce(r.'Valor estimado (€)', 0)}));
                       ClearCollect(colEstPed, ForAll(Filter('Pedidos do cliente', createdon >= d1, createdon < d2) As q, {estado: Text(q.'Estado do pedido')}));
                       ClearCollect(colEstFic, ForAll(Filter('Ficheiros dos pedidos', createdon >= d1, createdon < d2) As f, {tipo: Lower(Coalesce(f.'Extensão', "sem extensão"))}))
                   );
@@ -1320,6 +1734,18 @@ Screens:
                       ForAll(FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10) As x, {dimensao: "Cliente", valor: x.cliente, n: x.n}),
                       ForAll(Sort(AddColumns(GroupBy(colEstPed, estado, g), n, CountRows(g)), n, SortOrder.Descending) As x, {dimensao: "Estado do pedido", valor: x.estado, n: x.n}),
                       ForAll(Sort(AddColumns(GroupBy(colEstFic, tipo, g), n, CountRows(g)), n, SortOrder.Descending) As x, {dimensao: "Tipo de ficheiro", valor: x.tipo, n: x.n})
+                  );
+                  With({d1: dpkEstDe.SelectedDate, d2: dpkEstAte.SelectedDate, dias: DateDiff(dpkEstDe.SelectedDate, dpkEstAte.SelectedDate, TimeUnit.Days) + 1},
+                      UpdateContext({locEstPasso: If(dias <= 31, "dia", dias <= 182, "semana", "mês")});
+                      ClearCollect(colEstTempo, ForAll(
+                          Sequence(If(dias <= 31, dias, dias <= 182, RoundUp(dias / 7, 0), DateDiff(d1, d2, TimeUnit.Months) + 1)) As i,
+                          With({a: If(dias <= 31, DateAdd(d1, i.Value - 1, TimeUnit.Days), dias <= 182, DateAdd(d1, 7 * (i.Value - 1), TimeUnit.Days), DateAdd(Date(Year(d1), Month(d1), 1), i.Value - 1, TimeUnit.Months))},
+                              With({b: If(dias <= 31, DateAdd(a, 1, TimeUnit.Days), dias <= 182, DateAdd(a, 7, TimeUnit.Days), DateAdd(a, 1, TimeUnit.Months))},
+                                  {r: If(dias <= 31, Text(Day(a)), dias <= 182, Day(a) & "/" & Month(a), Month(a) & "/" & Right(Text(Year(a)), 2)), n: CountRows(Filter(colEstRes, dia >= a && dia < b))}))))
+                  );
+                  With({f: Filter(colEstGrupos, dimensao = "Tipo de ficheiro")},
+                      ClearCollect(colEstFicTipos, ForAll(FirstN(f, If(CountRows(f) > 8, 7, 8)) As k, {r: If(k.valor = "sem extensão", "s/ ext.", k.valor), n: k.n}));
+                      If(CountRows(f) > 8, Collect(colEstFicTipos, {r: "outros", n: Sum(LastN(f, CountRows(f) - 7), n)}))
                   );
                   UpdateContext({locAOcupado: false, locEstPeriodo: Text(dpkEstDe.SelectedDate, "dd/mm/yyyy") & " a " & Text(dpkEstAte.SelectedDate, "dd/mm/yyyy")})
               ))

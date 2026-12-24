@@ -12,7 +12,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
-| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12 |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12, T09 e T10 por correr |
 | [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 | [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
@@ -513,6 +513,10 @@ Passos:
 | C2-T13 | Num pedido Convertido, carregar em Ver a reserva | Muda para Reservas com a reserva escolhida, que mostra o Pedido de origem. Ver o pedido volta ao pedido |
 | C2-T14 | Pílulas Em curso e Reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
 | C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
+| C2-T16 | Como Funcionário, Criar reserva a partir de um pedido. Juntar um segundo recurso, tirar o que veio da ficha e registar | O Cliente continua bloqueado. A lista Juntar recurso abre e deixa escolher. A reserva fica com o recurso escolhido e o pedido passa a Convertido, ligado a ela |
+| C2-T17 | Em Reservas, abrir uma reserva criada a partir de um pedido com observações (por exemplo a R-1074) | As Observações aparecem inteiras, com todas as linhas, no computador e no telemóvel |
+| C2-T18 | Como Gestor, num computador, percorrer o menu lateral em todos os ecrãs. Repetir numa janela mais baixa | As 11 áreas estão à vista, cada título numa linha, e o item ativo fica dentro da margem direita do menu. Numa janela muito baixa aparece a barra de deslocamento |
+| C2-T19 | Em Reservas, ver as pílulas de estado e, numa reserva nova, o botão «Juntar à reserva». Repetir nas pílulas dos outros ecrãs, no computador e no telemóvel | O contorno de cada pílula e de cada botão vê-se inteiro nos quatro lados. No Painel, a vírgula de «Boa tarde,» não aparece cortada |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva
@@ -667,14 +671,18 @@ no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser 
 # Entrega D3 · estatísticas
 
 O Gestor tem um ecrã novo, **Estatísticas**, no menu (o mosaico deixa de dizer «em breve»). Escolhe o período (**De** e
-**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra o resumo do período (reservas, pedidos dos
-clientes, ficheiros e valor estimado) e seis cartões com barras:
+**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra quatro cartões com os números do período
+(reservas, valor estimado, pedidos e ficheiros) e sete gráficos: colunas com as reservas ao longo do período (por dia até 31
+dias, por semana até 26 semanas, por mês daí para cima), anéis, barras, uma barra partida e colunas. As percentagens são sobre
+o total do período, os estados seguem a ordem do processo e cada valor tem sempre a mesma cor. Os anéis e as colunas são
+imagens SVG desenhadas pelas fórmulas num controlo Image, sem serviços externos nem licenças. O CSV leva as seis contagens
+abaixo e não leva as colunas por dia:
 
 - Reservas por **tipo de pedido**, por **origem**, por **estado** e por **cliente** (os 10 com mais reservas). As reservas
   contam pelo dia de início.
 - **Pedidos dos clientes** por estado e **ficheiros dos pedidos por tipo** (extensão). Contam pelo dia em que chegaram.
 
-**Exportar para Excel (CSV)** manda as linhas das barras ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
+**Exportar para Excel (CSV)** manda essas contagens ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
 `Estatisticas_AAAAMMDD-HHmmss.csv` na pasta **Estatisticas** da biblioteca **Pedidos** do SharePoint (a pasta cria-se na
 primeira exportação). O botão **Descarregar o CSV** abre o ficheiro. O CSV leva ponto e vírgula entre colunas e a marca UTF-8,
 por isso o Excel em português abre as colunas Dimensão, Valor e Quantidade e os acentos sem passos extra. A exportação fica no
@@ -700,16 +708,19 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 |---|---|---|
 | D3-T01 | Correr o 11 duas vezes | Cria e liga o `EvReq_Estatisticas_Exportar`; à segunda diz «fluxo atualizado» |
 | D3-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Estatísticas. O Gestor vê o mosaico e o ecrã abre com o mês em curso já calculado |
-| D3-T03 | Período de 01/12/2026 a hoje | O resumo conta as reservas que começam no período. A soma das barras de cada cartão de reservas dá o número de reservas do resumo (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
+| D3-T03 | Período de 01/12/2026 a hoje | O cartão Reservas conta as que começam no período. A soma das barras de cada gráfico de reservas dá esse número (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
 | D3-T04 | Comparar o cartão Reservas por estado com o ecrã Reservas, pílula Todas | Os números batem com as reservas desse período |
 | D3-T05 | Cartão Ficheiros por tipo | As extensões dos ficheiros enviados no período (por exemplo xlsx, pdf, docx), com a contagem |
 | D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
 | D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
 | D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | O valor estimado mostra 0,00 €, os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
+| D3-T09 | Abrir Estatísticas num ecrã largo e no telemóvel | Colunas azuis por dia de início, anéis para tipo de pedido e origem, barras para estado e cliente, uma barra partida para os pedidos e colunas para os ficheiros. Dois gráficos por linha no ecrã largo, um no telemóvel, com a legenda por baixo do anel. Nada cortado e a contagem do centro dos anéis igual à do cartão Reservas |
+| D3-T10 | Calcular um período de 3 meses e outro de 1 ano | O primeiro gráfico passa a «por semana» e a «por mês». A soma das colunas dá o cartão Reservas |
 
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
 omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
-ou um relatório Power BI.
+ou um relatório Power BI. O Power BI dentro da app ficou de fora a 24/12: quem o vê precisa de licença paga e de acesso
+próprio ao painel, com a conta Microsoft em vez do perfil da app (Microsoft Learn, Power BI tile control).
 
 # Entrega D4 · requisição, fatura e menu das reservas
 

@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrPainel.Size >= ScreenSize.Large
-                  Width: =232
+                  Width: =248
                 Children:
                   - conNavPainelMarca:
                       Control: GroupContainer@1.5.0
@@ -128,11 +128,12 @@ Screens:
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
-                        ShowScrollbar: =false
+                        ShowScrollbar: =Self.TemplateHeight <= 34
                         TabIndex: =0
                         TemplatePadding: =0
-                        TemplateSize: =46
+                        TemplateSize: =Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3), 0)))
                       Children:
                         - btnNavPainelItem:
                             Control: Classic/Button@2.2.0
@@ -145,11 +146,12 @@ Screens:
                               DisplayMode: =If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)
                               Fill: =If(ThisItem.id = "inicio", evFundo, Color.Transparent)
                               FontWeight: =If(ThisItem.id = "inicio", FontWeight.Semibold, FontWeight.Normal)
-                              Height: =42
+                              Height: =Parent.TemplateHeight - 4
                               HoverColor: =If(ThisItem.id = "inicio", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "inicio", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
                               PaddingLeft: =44
+                              PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
                               RadiusBottomLeft: =10
@@ -170,7 +172,7 @@ Screens:
                               Icon: =ThisItem.icone
                               Width: =20
                               X: =14
-                              Y: =13
+                              Y: =Parent.TemplateHeight / 2 - 10
                         - lblNavPainelBreve:
                             Control: Label@2.5.1
                             Properties:
@@ -194,6 +196,7 @@ Screens:
                         FillPortions: =0
                         Height: =1
                         LayoutDirection: =LayoutDirection.Vertical
+                        LayoutMinWidth: =0
                   - conNavPainelPessoa:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
@@ -484,7 +487,7 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =Max(40, 6 + 34 * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0))
+                                          Height: =10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamTitulo
                                           Text: =If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value
                                           VerticalAlign: =VerticalAlign.Top
@@ -747,7 +750,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =20
                                           Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Outras em breve")
+                                          Text: =If(gblSessao.perfil = "Gestor", "Sem acesso à app", "Prontas a usar")
                                           Wrap: =false
                               - conPainelKpiSessao:
                                   Control: GroupContainer@1.5.0
@@ -833,7 +836,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =24
                                     Size: =evTamMeta
-                                    Text: ="As marcadas «Em breve» chegam nas próximas versões."
+                                    Text: ="Escolhe uma área para a abrir."
                                     VerticalAlign: =VerticalAlign.Top
                         - galPainelMosaicos:
                             Control: Gallery@2.15.0
