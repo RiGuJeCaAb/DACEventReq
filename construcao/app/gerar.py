@@ -588,6 +588,10 @@ LINHA_ESTREITA = 'Parent.TemplateWidth < 520'
 ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 112, 72)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
+# O mesmo para textos com mudanças de linha: as observações de uma reserva vinda de um pedido trazem Char(10), e contar só os
+# carateres do texto todo cortava-as no detalhe (visto a 24/12). Conta cada linha à parte.
+ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0))'
+COM_PARAGRAFOS = ('Obs', 'Motivo')  # campos escritos em caixas de várias linhas
 
 
 def chip(nome, texto, fundo, cor, largura=PILULA, **o):
@@ -1576,7 +1580,7 @@ def par_reserva(p, n, rot, valor, visivel):
                                    'Visible': '=' + visivel}, [
         etiqueta(f'lbl{p}Det{n}Rot', rot if rot.startswith('=') else f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold',
                  Height=f'=Max(28, {ALTURA_LINHAS})', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top', Width='=140'),
-        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, FillPortions='=1', Height=f'=Max(28, {ALTURA_LINHAS})', LayoutMinWidth='=0', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, FillPortions='=1', Height=f'=Max(28, {ALTURA_PARAGRAFOS if n in COM_PARAGRAFOS else ALTURA_LINHAS})', LayoutMinWidth='=0', VerticalAlign='=VerticalAlign.Top'),
     ], 'Horizontal')
 
 
@@ -2763,10 +2767,18 @@ EST_DIMENSOES = [
     ('Tipo', 'Reservas por tipo de pedido', 'Tipo de pedido', 'colEstRes', 'tipo', False),
     ('Origem', 'Reservas por origem', 'Origem', 'colEstRes', 'origem', False),
     ('Estado', 'Reservas por estado', 'Estado da reserva', 'colEstRes', 'estado', False),
-    ('Cliente', 'Reservas por cliente (os 10 com mais)', 'Cliente', 'colEstRes', 'cliente', True),
+    ('Cliente', 'Reservas por cliente (top 10)', 'Cliente', 'colEstRes', 'cliente', True),
     ('Pedidos', 'Pedidos dos clientes por estado', 'Estado do pedido', 'colEstPed', 'estado', False),
     ('Ficheiros', 'Ficheiros dos pedidos por tipo', 'Tipo de ficheiro', 'colEstFic', 'tipo', False),
 ]
+
+
+# Estados pela ordem do processo, com a cor de cada um na app (as pílulas usam os tons claros da mesma família)
+EST_ORDEM = {
+    'Estado da reserva': [('Por validar', 'evTerra'), ('Confirmada', 'evVerde'), ('Em uso', 'evAgua'), ('Concluída', 'evMetalTexto'), ('Faturada', 'evMetalTexto'),
+                          ('Rejeitada', 'evFogo'), ('Cancelada', 'evDesativado')],
+    'Estado do pedido': [('Recebido', 'evTerra'), ('Em análise', 'evAgua'), ('Convertido em reserva', 'evVerde'), ('Recusado', 'evFogo')],
+}
 
 
 def _est_grupo(dim, col, coluna, dez):
@@ -2822,31 +2834,69 @@ def ecra_estatisticas():
         ')'
     )
 
-    def barras(suf, titulo, dim):
-        itens = f'Filter(colEstGrupos, dimensao = "{dim}")'
-        rot = 'Min(220, Parent.TemplateWidth * 0.4)'
-        largura = f'Max(4, (Parent.TemplateWidth - {rot} - 12 - 60) * ThisItem.n / Max(1, Max({itens}, n)))'
+    # Gráficos: dois por linha a partir de 720 px, um por linha abaixo disso. Os dois cartões de um par têm a mesma altura,
+    # calculada pelas contagens (nunca pela altura de um contentor que estica).
+    linha_h = 46
+    dois = lambda i: f'conEstPar{i}.Width >= 720'
+    itens_de = lambda dim: f'Filter(colEstGrupos, dimensao = "{dim}")'
+    altura = lambda dim: f'(38 + 32 + 8 + Max(28, CountRows({itens_de(dim)}) * {linha_h}))'
+
+    def barras(i, par, suf, titulo, dim, col):
+        """Um gráfico: nome e número por cima, barra fina por baixo. O comprimento compara com a maior do cartão e a percentagem
+        é sobre o total do período (no cartão Cliente, as dos 10 primeiros não têm de somar 100)."""
+        itens = itens_de(dim)
+        ordenados, cor = itens, 'evVerde'
+        if dim in EST_ORDEM:  # estados: pela ordem do processo e com a cor que o estado já tem na app
+            ordenados = f'Sort({itens}, Switch(valor, ' + ', '.join(f'"{v}", {n}' for n, (v, _) in enumerate(EST_ORDEM[dim], 1)) + ', 99))'
+            cor = 'Switch(ThisItem.valor, ' + ', '.join(f'"{v}", {c}' for v, c in EST_ORDEM[dim]) + ', evVerde)'
         galeria = ctl(f'galEst{suf}', 'Gallery@2.15.0', {
-            'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, CountRows({itens})) * 36',
-            'Items': '=' + itens, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=36', 'Visible': f'=!IsEmpty({itens})',
+            'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, CountRows({itens})) * {linha_h}',
+            'Items': '=' + ordenados, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'=!IsEmpty({itens})',
         }, [
-            etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=36', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Middle',
-                     Width=f'={rot}', Wrap='=false', X='=0', Y='=0'),
-            ctl(f'recEst{suf}Barra', 'Rectangle@2.3.0', {'Fill': '=evVerde', 'Height': '=18',
-                                                     'Width': f'={largura}', 'X': f'={rot} + 8', 'Y': '=9'}),
-            etiqueta(f'lblEst{suf}N', '=ThisItem.n', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=36', Size='=evTamMeta',
-                     VerticalAlign='=VerticalAlign.Middle', Width='=56', Wrap='=false', X=f'={rot} + 8 + recEst{suf}Barra.Width + 6', Y='=0'),
+            etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=26', Size='=evTamMeta',
+                     VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 112', Wrap='=false', X='=0', Y='=2'),
+            etiqueta(f'lblEst{suf}N', f'=ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows({col})), "0") & "%"', esticar=False, Align='=Align.Right',
+                     FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Size='=evTamMeta',
+                     VerticalAlign='=VerticalAlign.Middle', Width='=112', Wrap='=false', X='=Parent.TemplateWidth - 112', Y='=2'),
+            ctl(f'recEst{suf}Barra', 'Rectangle@2.3.0', {'Fill': f'={cor}', 'Height': '=10',
+                                                     'Width': f'=Max(4, (Parent.TemplateWidth - 10) * ThisItem.n / Max(1, Max({itens}, n)))', 'X': '=5', 'Y': '=29'}),
         ], 'Vertical')
-        return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=36 + 32 + 8 + If(IsEmpty({itens}), 28, galEst{suf}.Height)', 'LayoutGap': '=8'}, [
+        return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
+                                       'Height': f'=If({dois(i)}, Max({altura(par[0])}, {altura(par[1])}), {altura(dim)})',
+                                       'Width': f'=If({dois(i)}, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)'}, [
             etiqueta(f'lblEst{suf}Titulo', f'="{titulo}"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             etiqueta(f'lblEst{suf}Vazio', '="Sem dados neste período."', cor='=evTextoSuave', Height='=28', Size='=evTamMeta', Visible=f'=IsEmpty({itens})'),
             galeria,
         ])
 
-    resumo = ('=CountRows(colEstRes) & If(CountRows(colEstRes) = 1, " reserva", " reservas") & "  ·  " & CountRows(colEstPed) & " pedidos dos clientes  ·  " '
-              '& CountRows(colEstFic) & " ficheiros  ·  valor estimado " & Text(Coalesce(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), 0), "#,##0.00", "pt-PT") & " € (sem rejeitadas nem canceladas)"'
+    pares = []
+    for i in range(1, len(EST_DIMENSOES) // 2 + 1):
+        dupla = EST_DIMENSOES[2 * i - 2:2 * i]
+        a1, a2 = (altura(d[2]) for d in dupla)
+        pares.append(caixa(f'conEstPar{i}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=16', 'LayoutWrap': '=true',
+                                             'Height': f'=If(Self.Width >= 720, Max({a1}, {a2}), {a1} + 16 + {a2})'},
+                           [barras(i, [d[2] for d in dupla], suf, titulo, dim, col) for suf, titulo, dim, col, _, _ in dupla], 'Horizontal'))
+
+    # Números do período em cartões, como no Painel: quatro por linha ou dois
+    quatro = 'conEstKpis.Width >= 4 * 200 + 3 * 12 + 2'
+    soma = 'Text(Coalesce(Sum(Filter(colEstRes, !(estado in ["Rejeitada", "Cancelada"])), valor), 0), "#,##0.00", "pt-PT") & " €"'
+    kpis = caixa('conEstKpis', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12', 'LayoutWrap': '=true',
+                                'Height': f'=If(Self.Width >= 4 * 200 + 3 * 12 + 2, {KPI_ALTURA}, 2 * {KPI_ALTURA} + 12)'}, [
+        cartao(f'conEstKpi{n}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': f'={KPI_ALTURA}', 'LayoutGap': '=2', 'LayoutMinWidth': '=0',
+                                 'Width': f'=If({quatro}, RoundDown((Parent.Width - 2 - 36) / 4, 0), RoundDown((Parent.Width - 2 - 12) / 2, 0))'}, [
+            etiqueta(f'lblEstKpi{n}Rot', f'="{r}"', cor='=evTextoSuave', Height='=22', Size='=evTamMeta', Wrap='=false'),
+            etiqueta(f'lblEstKpi{n}Valor', '=' + v, FontWeight='=FontWeight.Bold', Height='=46', Size='=If(App.Width <= 600, 18, 24)', Wrap='=false'),
+            etiqueta(f'lblEstKpi{n}Leg', f'="{l}"', cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
+        ]) for n, r, v, l in [
+            ('Reservas', 'Reservas', 'Text(CountRows(colEstRes))', 'No período'),
+            ('Valor', 'Valor estimado', soma, 'Sem as anuladas'),
+            ('Pedidos', 'Pedidos', 'Text(CountRows(colEstPed))', 'Dos clientes'),
+            ('Ficheiros', 'Ficheiros', 'Text(CountRows(colEstFic))', 'Nos pedidos'),
+        ]], 'Horizontal')
+
+    resumo = ('="Período de " & locEstPeriodo & ". O valor estimado não conta as reservas anuladas (rejeitadas e canceladas)."'
               # O ForAll traz no máximo o limite de linhas de dados da app (500 de origem): avisa em vez de mostrar contas cortadas
-              '& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, "  ·  Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")')
+              '& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, " Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")')
     largura_botoes = '150 + 12 + 230 + 12 + 200 + 4'
     periodo = cartao('conEstPeriodo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
                                        'Height': f'=36 + 76 + 12 + If(conEstBotoes.Width < {largura_botoes}, 2 * 44 + 8, 44) + 4 + 12 + lblEstResumo.Height'}, [
@@ -2867,7 +2917,8 @@ def ecra_estatisticas():
                      auto=True, cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
         ]),
         periodo,
-    ] + [barras(suf, titulo, dim) for suf, titulo, dim, _, _, _ in EST_DIMENSOES])
+        kpis,
+    ] + pares)
     return ecra_sessao('scrEstatisticas', 'Estatísticas', conteudo, 'locEstFicheiro: "", locEstPeriodo: ""', voltar='scrPainel',
                        guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='estatisticas', depois=EST_CALCULAR)
 

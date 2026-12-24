@@ -1078,6 +1078,31 @@ def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
     assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
 
 
+def test_observacoes_contam_as_mudancas_de_linha():
+    """24/12: na R-1074 as observações (várias linhas curtas) apareciam cortadas, porque a altura só contava os carateres."""
+    vistos = set()
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'lbl(Res|Ped|PedP|Pcl|Sai|Nov)Det(Obs|Motivo)$', nome):
+            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value))' in c['Properties']['Height'], nome
+            vistos.add(nome)
+    assert {'lblResDetObs', 'lblPedDetObs', 'lblPedPDetObs', 'lblPclDetObs', 'lblSaiDetObs', 'lblNovDetObs'} <= vistos, vistos
+
+
+def test_graficos_das_estatisticas():
+    """24/12: dois gráficos por linha, percentagem sobre o total do período e estados pela ordem do processo com a sua cor.
+    Um estado novo no modelo tem de entrar na ordem, senão ficava no fim e verde."""
+    t = {n: c for n, c in todos() if c}
+    for suf, col in [('Tipo', 'colEstRes'), ('Cliente', 'colEstRes'), ('Pedidos', 'colEstPed'), ('Ficheiros', 'colEstFic')]:
+        assert f'/ Max(1, CountRows({col}))' in t[f'lblEst{suf}N']['Properties']['Text'], suf
+    modelos = ''.join(open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', f), encoding='utf-8').read() for f in ('01_modelo.js', '08_pedidos_cliente.js'))
+    for suf, padrao in [('Estado', r"'Estado da reserva', \[([^\]]+)\]"), ('Pedidos', r"ESTADOS_PEDIDO = \[([^\]]+)\]")]:
+        for n, estado in enumerate(re.findall(r"'([^']+)'", re.search(padrao, modelos).group(1)), 1):
+            assert f'"{estado}", {n}' in t[f'galEst{suf}']['Properties']['Items'], estado
+            assert f'"{estado}", ev' in t[f'recEst{suf}Barra']['Properties']['Fill'], estado
+    for i in (1, 2, 3):
+        assert t[f'conEstPar{i}']['Properties']['LayoutWrap'] == '=true'
+
+
 def test_separadores_do_mesmo_grupo_com_a_mesma_largura():
     """No iPhone (22/12) as pílulas de filtro tinham larguras diferentes e uma ficava sozinha na segunda fila. Agora cada grupo
     é uma grelha: todas com a mesma largura, calculada pela largura do contentor, e a altura pelas filas."""

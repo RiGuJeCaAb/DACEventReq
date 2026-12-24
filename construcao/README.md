@@ -514,6 +514,7 @@ Passos:
 | C2-T14 | Pílulas Em curso e Reservas, num telemóvel ao alto | As mesmas listas de antes. O título fica em cima, Atualizar e Enviar pedido por baixo, sem nada cortado |
 | C2-T15 | Entrar outra vez depois de correr o 03 | O painel mostra «Sessão até» 2 horas depois da entrada; passado esse tempo a app volta ao Entrar com «A sessão de 2 horas terminou» |
 | C2-T16 | Como Funcionário, Criar reserva a partir de um pedido. Juntar um segundo recurso, tirar o que veio da ficha e registar | O Cliente continua bloqueado. A lista Juntar recurso abre e deixa escolher. A reserva fica com o recurso escolhido e o pedido passa a Convertido, ligado a ela |
+| C2-T17 | Em Reservas, abrir uma reserva criada a partir de um pedido com observações (por exemplo a R-1074) | As Observações aparecem inteiras, com todas as linhas, no computador e no telemóvel |
 
 Fica para o relatório: o registo da reserva e a ligação do pedido são duas chamadas. Se a segunda falhar (rede, sessão), a
 reserva fica criada e a app diz «Mas o pedido não ficou ligado à reserva»: nesse caso recusa o pedido com o motivo «reserva
@@ -668,8 +669,10 @@ no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser 
 # Entrega D3 · estatísticas
 
 O Gestor tem um ecrã novo, **Estatísticas**, no menu (o mosaico deixa de dizer «em breve»). Escolhe o período (**De** e
-**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra o resumo do período (reservas, pedidos dos
-clientes, ficheiros e valor estimado) e seis cartões com barras:
+**Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra quatro cartões com os números do período
+(reservas, valor estimado, pedidos e ficheiros) e seis gráficos de barras, dois por linha num ecrã largo e um por linha no
+telemóvel. Cada barra traz a contagem e a percentagem sobre o total do período. Os estados seguem a ordem do processo e têm a
+cor que já têm na app:
 
 - Reservas por **tipo de pedido**, por **origem**, por **estado** e por **cliente** (os 10 com mais reservas). As reservas
   contam pelo dia de início.
@@ -701,12 +704,13 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 |---|---|---|
 | D3-T01 | Correr o 11 duas vezes | Cria e liga o `EvReq_Estatisticas_Exportar`; à segunda diz «fluxo atualizado» |
 | D3-T02 | Entrar como Funcionário, depois como Gestor | O Funcionário não vê Estatísticas. O Gestor vê o mosaico e o ecrã abre com o mês em curso já calculado |
-| D3-T03 | Período de 01/12/2026 a hoje | O resumo conta as reservas que começam no período. A soma das barras de cada cartão de reservas dá o número de reservas do resumo (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
+| D3-T03 | Período de 01/12/2026 a hoje | O cartão Reservas conta as que começam no período. A soma das barras de cada gráfico de reservas dá esse número (no cartão Cliente, se houver mais de 10 clientes, só os 10 primeiros) |
 | D3-T04 | Comparar o cartão Reservas por estado com o ecrã Reservas, pílula Todas | Os números batem com as reservas desse período |
 | D3-T05 | Cartão Ficheiros por tipo | As extensões dos ficheiros enviados no período (por exemplo xlsx, pdf, docx), com a contagem |
 | D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
 | D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
 | D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | O valor estimado mostra 0,00 €, os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
+| D3-T09 | Abrir Estatísticas num ecrã largo e no telemóvel | Quatro números e dois gráficos por linha no ecrã largo, dois números e um gráfico por linha no telemóvel. Estados pela ordem do processo, nomes de clientes inteiros, contagem e percentagem em cada barra |
 
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
 omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse

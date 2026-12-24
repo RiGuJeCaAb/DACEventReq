@@ -1131,7 +1131,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(28, 10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0)))
                                                 LayoutMinWidth: =0
                                                 Text: =locPedP.'Observações (lidas)'
                                                 VerticalAlign: =VerticalAlign.Top
@@ -1263,7 +1263,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(28, 10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0)))
                                                 LayoutMinWidth: =0
                                                 Text: =locPedP.'Motivo da recusa'
                                                 VerticalAlign: =VerticalAlign.Top
@@ -1612,7 +1612,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(28, 10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0)))
                                                 LayoutMinWidth: =0
                                                 Text: =locPed.'Observações'
                                                 VerticalAlign: =VerticalAlign.Top
@@ -1645,7 +1645,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =1
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(28, 10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0)))
                                                 LayoutMinWidth: =0
                                                 Text: =locPed.'Motivo da rejeição'
                                                 VerticalAlign: =VerticalAlign.Top
