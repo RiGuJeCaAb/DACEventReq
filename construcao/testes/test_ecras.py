@@ -1163,3 +1163,15 @@ def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
         assert gal['ShowScrollbar'] == '=Self.TemplateHeight <= 34', s
         assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
         assert item['PaddingRight'] == '=0' and p[f'conNav{s}']['Width'] == '=248', s  # «Pedidos dos clientes» a negrito numa linha
+
+
+def test_graficos_das_estatisticas_cabem_no_telemovel():
+    # Sem LayoutMinWidth 0 a galeria fica com 320 px e a percentagem saía do cartão num telemóvel de 390 px. O título do
+    # cartão tem 32 px de altura, uma linha (visto a 24/12)
+    p = {nome: c['Properties'] for nome, c in todos() if isinstance(nome, str)}
+    galerias = [n for n in p if re.match(r'galEst\w+$', n)]
+    assert len(galerias) >= 5
+    for n in galerias:
+        assert p[n]['LayoutMinWidth'] == '=0', n
+    for n in (n for n in p if re.match(r'lblEst(Tipo|Origem|Estado|Cliente|Pedidos|Ficheiros)Titulo$', n)):
+        assert len(p[n]['Text']) - 3 <= len('Reservas por cliente (top 10)'), n

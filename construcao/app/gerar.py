@@ -2776,6 +2776,8 @@ EST_DIMENSOES = [
     ('Pedidos', 'Pedidos dos clientes por estado', 'Estado do pedido', 'colEstPed', 'estado', False),
     ('Ficheiros', 'Ficheiros dos pedidos por tipo', 'Tipo de ficheiro', 'colEstFic', 'tipo', False),
 ]
+# O título completo fica para o leitor de ecrã. À vista vai o curto, porque o completo partia em duas linhas no telemóvel.
+EST_TITULO_CURTO = {'Pedidos': 'Pedidos por estado', 'Ficheiros': 'Ficheiros por tipo'}
 
 
 # Cores dos gráficos, em hexadecimal porque também entram no SVG das imagens. A cor segue o valor, nunca a posição: mudar o
@@ -2970,7 +2972,7 @@ def ecra_estatisticas():
         cor = _cor_de(dim, 'ThisItem.valor') if dim in EST_COR else f'"{G_OCRE}"'
         return [ctl(f'galEst{suf}', 'Gallery@2.15.0', {
             'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, {n}) * {linha_h}',
-            'Items': '=' + itens, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'={n} > 0',
+            'Items': '=' + itens, 'LayoutMinWidth': '=0', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'={n} > 0',
         }, [
             etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=26', Size='=evTamMeta',
                      VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 112', Wrap='=false', X='=0', Y='=2'),
@@ -2989,7 +2991,7 @@ def ecra_estatisticas():
         return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
                                        'Height': f'=If({dois(i)}, Max({a1}, {a2}), {altura(i, suf, dim)})',
                                        'Width': f'=If({dois(i)}, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)'},
-                      [titulo_cartao(suf, f'="{titulo}"'), vazio(suf, f'IsEmpty(Filter(colEstGrupos, dimensao = "{dim}"))')] + corpo_grafico(i, suf, titulo, dim, col))
+                      [titulo_cartao(suf, f'="{EST_TITULO_CURTO.get(suf, titulo)}"'), vazio(suf, f'IsEmpty(Filter(colEstGrupos, dimensao = "{dim}"))')] + corpo_grafico(i, suf, titulo, dim, col))
 
     pares = [cartao('conEstTempo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=38 + 32 + 8 + 200', 'LayoutGap': '=8'}, [
         titulo_cartao('Tempo', '="Reservas por " & locEstPasso & " de início"'),

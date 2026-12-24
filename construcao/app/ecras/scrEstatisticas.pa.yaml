@@ -1375,6 +1375,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva"))) * 46
                                           Items: =Sort(Filter(colEstGrupos, dimensao = "Estado da reserva"), Switch(valor, "Por validar", 1, "Confirmada", 2, "Em uso", 3, "Concluída", 4, "Faturada", 5, "Rejeitada", 6, "Cancelada", 7, 99))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
@@ -1472,6 +1473,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Height: =Max(1, CountRows(Filter(colEstGrupos, dimensao = "Cliente"))) * 46
                                           Items: =Filter(colEstGrupos, dimensao = "Cliente")
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
@@ -1559,7 +1561,7 @@ Screens:
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
                                           Size: =evTamSeccao
-                                          Text: ="Pedidos dos clientes por estado"
+                                          Text: ="Pedidos por estado"
                                     - lblEstPedidosVazio:
                                         Control: Label@2.5.1
                                         Properties:
@@ -1672,7 +1674,7 @@ Screens:
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
                                           Size: =evTamSeccao
-                                          Text: ="Ficheiros dos pedidos por tipo"
+                                          Text: ="Ficheiros por tipo"
                                     - lblEstFicheirosVazio:
                                         Control: Label@2.5.1
                                         Properties:
