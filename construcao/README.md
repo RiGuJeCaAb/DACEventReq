@@ -12,7 +12,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
-| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12 |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12, T09 e T10 por correr |
 | [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 | [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
@@ -670,15 +670,17 @@ no ecrã e no resumo, e por isso nunca ficam desatualizados nem precisam de ser 
 
 O Gestor tem um ecrã novo, **Estatísticas**, no menu (o mosaico deixa de dizer «em breve»). Escolhe o período (**De** e
 **Até**, por omissão o mês em curso) e carrega em **Calcular**. O ecrã mostra quatro cartões com os números do período
-(reservas, valor estimado, pedidos e ficheiros) e seis gráficos de barras, dois por linha num ecrã largo e um por linha no
-telemóvel. Cada barra traz a contagem e a percentagem sobre o total do período. Os estados seguem a ordem do processo e têm a
-cor que já têm na app:
+(reservas, valor estimado, pedidos e ficheiros) e sete gráficos: colunas com as reservas ao longo do período (por dia até 31
+dias, por semana até 26 semanas, por mês daí para cima), anéis, barras, uma barra partida e colunas. As percentagens são sobre
+o total do período, os estados seguem a ordem do processo e cada valor tem sempre a mesma cor. Os anéis e as colunas são
+imagens SVG desenhadas pelas fórmulas num controlo Image, sem serviços externos nem licenças. O CSV leva as seis contagens
+abaixo e não leva as colunas por dia:
 
 - Reservas por **tipo de pedido**, por **origem**, por **estado** e por **cliente** (os 10 com mais reservas). As reservas
   contam pelo dia de início.
 - **Pedidos dos clientes** por estado e **ficheiros dos pedidos por tipo** (extensão). Contam pelo dia em que chegaram.
 
-**Exportar para Excel (CSV)** manda as linhas das barras ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
+**Exportar para Excel (CSV)** manda essas contagens ao fluxo `EvReq_Estatisticas_Exportar` (só o Gestor), que grava
 `Estatisticas_AAAAMMDD-HHmmss.csv` na pasta **Estatisticas** da biblioteca **Pedidos** do SharePoint (a pasta cria-se na
 primeira exportação). O botão **Descarregar o CSV** abre o ficheiro. O CSV leva ponto e vírgula entre colunas e a marca UTF-8,
 por isso o Excel em português abre as colunas Dimensão, Valor e Quantidade e os acentos sem passos extra. A exportação fica no
@@ -710,11 +712,13 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 | D3-T06 | Pôr Até antes de De e Calcular | «A data final é anterior à data inicial.» |
 | D3-T07 | Exportar para Excel (CSV), depois Descarregar o CSV | «Estatísticas exportadas (n linhas) para Estatisticas_….csv…». O ficheiro abre no Excel com as colunas Dimensão, Valor e Quantidade e os acentos certos. Em Atividade há «Exportação de estatísticas» |
 | D3-T08 | Um período sem dados (por exemplo um mês de 2025) e Exportar | O valor estimado mostra 0,00 €, os cartões dizem «Sem dados neste período.» e a exportação diz «Não há estatísticas para exportar neste período.» |
-| D3-T09 | Abrir Estatísticas num ecrã largo e no telemóvel | Quatro números e dois gráficos por linha no ecrã largo, dois números e um gráfico por linha no telemóvel. Estados pela ordem do processo, nomes de clientes inteiros, contagem e percentagem em cada barra |
+| D3-T09 | Abrir Estatísticas num ecrã largo e no telemóvel | Colunas azuis por dia de início, anéis para tipo de pedido e origem, barras para estado e cliente, uma barra partida para os pedidos e colunas para os ficheiros. Dois gráficos por linha no ecrã largo, um no telemóvel, com a legenda por baixo do anel. Nada cortado e a contagem do centro dos anéis igual à do cartão Reservas |
+| D3-T10 | Calcular um período de 3 meses e outro de 1 ano | O primeiro gráfico passa a «por semana» e a «por mês». A soma das colunas dá o cartão Reservas |
 
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
 omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
-ou um relatório Power BI.
+ou um relatório Power BI. O Power BI dentro da app ficou de fora a 24/12: quem o vê precisa de licença paga e de acesso
+próprio ao painel, com a conta Microsoft em vez do perfil da app (Microsoft Learn, Power BI tile control).
 
 # Entrega D4 · requisição, fatura e menu das reservas
 

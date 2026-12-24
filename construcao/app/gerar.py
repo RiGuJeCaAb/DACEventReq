@@ -2773,12 +2773,20 @@ EST_DIMENSOES = [
 ]
 
 
-# Estados pela ordem do processo, com a cor de cada um na app (as pílulas usam os tons claros da mesma família)
-EST_ORDEM = {
-    'Estado da reserva': [('Por validar', 'evTerra'), ('Confirmada', 'evVerde'), ('Em uso', 'evAgua'), ('Concluída', 'evMetalTexto'), ('Faturada', 'evMetalTexto'),
-                          ('Rejeitada', 'evFogo'), ('Cancelada', 'evDesativado')],
-    'Estado do pedido': [('Recebido', 'evTerra'), ('Em análise', 'evAgua'), ('Convertido em reserva', 'evVerde'), ('Recusado', 'evFogo')],
+# Cores dos gráficos, em hexadecimal porque também entram no SVG das imagens. A cor segue o valor, nunca a posição: mudar o
+# período não repinta a Sala nem o Telefone. Azul, ocre, violeta e terracota passam os testes de daltonismo e de contraste em
+# branco. O verde fica só para o que correu bem (confirmada, convertido).
+G_AZUL, G_OCRE, G_VIOLETA, G_TERRACOTA = '#3A7CB8', '#C98524', '#7D5BA6', '#B8503A'
+G_AMARELO, G_VERDE, G_METAL, G_CINZA = '#E0A640', '#2F6B4F', '#5F6F78', '#B9B8B4'
+EST_COR = {
+    'Tipo de pedido': [('Reserva de sala', G_VIOLETA), ('Requisição de equipamento', G_OCRE)],
+    'Origem': [('E-mail', G_OCRE), ('Telefone', G_AZUL), ('Presencial', G_VIOLETA), ('Área do cliente', G_TERRACOTA)],
+    # Estados pela ordem do processo
+    'Estado da reserva': [('Por validar', G_AMARELO), ('Confirmada', G_VERDE), ('Em uso', G_AZUL), ('Concluída', G_METAL), ('Faturada', G_METAL),
+                          ('Rejeitada', G_TERRACOTA), ('Cancelada', G_CINZA)],
+    'Estado do pedido': [('Recebido', G_AMARELO), ('Em análise', G_AZUL), ('Convertido em reserva', G_VERDE), ('Recusado', G_TERRACOTA)],
 }
+EST_ORDENADAS = ('Estado da reserva', 'Estado do pedido')
 
 
 def _est_grupo(dim, col, coluna, dez):
@@ -2794,14 +2802,76 @@ EST_CALCULAR = (
     '    UpdateContext({locAOcupado: true, locMsg: "", locEstFicheiro: ""});\n'
     '    With({d1: dpkEstDe.SelectedDate, d2: DateAdd(dpkEstAte.SelectedDate, 1, TimeUnit.Days)},\n'
     "        ClearCollect(colEstRes, ForAll(Filter(Reservas, 'Início' >= d1, 'Início' < d2) As r, {tipo: Text(r.'Tipo de pedido'), origem: Text(r.Origem), "
-    "estado: Text(r.'Estado da reserva'), cliente: Coalesce(r.Cliente.Nome, \"Sem cliente\"), valor: Coalesce(r.'Valor estimado (€)', 0)}));\n"
+    "estado: Text(r.'Estado da reserva'), dia: Date(Year(r.'Início'), Month(r.'Início'), Day(r.'Início')), cliente: Coalesce(r.Cliente.Nome, \"Sem cliente\"), valor: Coalesce(r.'Valor estimado (€)', 0)}));\n"
     "        ClearCollect(colEstPed, ForAll(Filter('Pedidos do cliente', createdon >= d1, createdon < d2) As q, {estado: Text(q.'Estado do pedido')}));\n"
     "        ClearCollect(colEstFic, ForAll(Filter('Ficheiros dos pedidos', createdon >= d1, createdon < d2) As f, {tipo: Lower(Coalesce(f.'Extensão', \"sem extensão\"))}))\n"
     '    );\n'
     '    ClearCollect(colEstGrupos,\n        ' + ',\n        '.join(_est_grupo(d, c, k, dez) for _, _, d, c, k, dez in EST_DIMENSOES) + '\n    );\n'
+    # Colunas ao longo do período: por dia até 31 dias, por semana até 26 semanas, por mês daí para cima
+    '    With({d1: dpkEstDe.SelectedDate, d2: dpkEstAte.SelectedDate, dias: DateDiff(dpkEstDe.SelectedDate, dpkEstAte.SelectedDate, TimeUnit.Days) + 1},\n'
+    '        UpdateContext({locEstPasso: If(dias <= 31, "dia", dias <= 182, "semana", "mês")});\n'
+    '        ClearCollect(colEstTempo, ForAll(\n'
+    '            Sequence(If(dias <= 31, dias, dias <= 182, RoundUp(dias / 7, 0), DateDiff(d1, d2, TimeUnit.Months) + 1)) As i,\n'
+    '            With({a: If(dias <= 31, DateAdd(d1, i.Value - 1, TimeUnit.Days), dias <= 182, DateAdd(d1, 7 * (i.Value - 1), TimeUnit.Days), DateAdd(Date(Year(d1), Month(d1), 1), i.Value - 1, TimeUnit.Months))},\n'
+    '                With({b: If(dias <= 31, DateAdd(a, 1, TimeUnit.Days), dias <= 182, DateAdd(a, 7, TimeUnit.Days), DateAdd(a, 1, TimeUnit.Months))},\n'
+    '                    {r: If(dias <= 31, Text(Day(a)), dias <= 182, Day(a) & "/" & Month(a), Month(a) & "/" & Right(Text(Year(a)), 2)), n: CountRows(Filter(colEstRes, dia >= a && dia < b))}))))\n'
+    '    );\n'
+    # Colunas dos ficheiros: no máximo oito, a última junta o resto
+    '    With({f: Filter(colEstGrupos, dimensao = "Tipo de ficheiro")},\n'
+    '        ClearCollect(colEstFicTipos, ForAll(FirstN(f, If(CountRows(f) > 8, 7, 8)) As k, {r: If(k.valor = "sem extensão", "s/ ext.", k.valor), n: k.n}));\n'
+    '        If(CountRows(f) > 8, Collect(colEstFicTipos, {r: "outros", n: Sum(LastN(f, CountRows(f) - 7), n)}))\n'
+    '    );\n'
     '    UpdateContext({locAOcupado: false, locEstPeriodo: Text(dpkEstDe.SelectedDate, "dd/mm/yyyy") & " a " & Text(dpkEstAte.SelectedDate, "dd/mm/yyyy")})\n'
     ')'
 )
+
+
+def _svg(corpo, largura, altura, vista=None):
+    """Imagem desenhada pela fórmula. Só leva números inteiros: em português um decimal sairia com vírgula e estragava o SVG."""
+    vista = vista or f'0 0 " & {largura} & " {altura}'
+    return (f'"data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'" & {largura} & "\' height=\'{altura}\' viewBox=\'{vista}\'>" & '
+            f'{corpo} & "</svg>")')
+
+
+SVG_LETRA = "font-family='Open Sans,Segoe UI,Arial,sans-serif' text-anchor='middle'"
+
+
+def _cor_de(dim, v):
+    return f'Switch({v}, ' + ', '.join(f'"{n}", "{c}"' for n, c in EST_COR[dim]) + f', "{G_METAL}")'
+
+
+def svg_anel(itens, dim, legenda):
+    """Anel: círculo com perímetro de 10 000 unidades, por isso cada fatia é a fração do total vezes 10 000."""
+    return (f'With({{t: {itens}}}, With({{tot: Max(1, Sum(t, n)), folga: If(CountRows(t) > 1, 70, 0)}},\n    '
+            + _svg('Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), antes: Coalesce(Sum(FirstN(t, i.Value - 1), n), 0)},\n        '
+                   'With({arco: Max(20, Round(10000 * x.n / tot, 0) - folga)},\n            '
+                   f'"<circle cx=\'2100\' cy=\'2100\' r=\'1591.55\' fill=\'none\' stroke-width=\'500\' stroke=\'" & {_cor_de(dim, "x.valor")} & "\' stroke-dasharray=\'" & arco & " " & (10000 - arco)'
+                   ' & "\' stroke-dashoffset=\'" & (2500 - Round(10000 * antes / tot, 0)) & "\'/>"))) & '
+                   f'"<text x=\'2100\' y=\'2200\' font-size=\'700\' font-weight=\'700\' fill=\'#1C2B33\' {SVG_LETRA}>" & Sum(t, n) & "</text>'
+                   f'<text x=\'2100\' y=\'2650\' font-size=\'320\' fill=\'#5A6770\' {SVG_LETRA}>{legenda}</text>"', '170', '170', '0 0 4200 4200')
+            + '\n))')
+
+
+def svg_colunas(tabela, altura, cor, rotulo='34'):
+    """Colunas com o número por cima. Os rótulos saltam quando não cabem todos (um dia sim, um dia não no telemóvel)."""
+    base = altura - 24
+    return (f'With({{t: {tabela}, w: Max(100, RoundDown(Self.Width, 0))}}, With({{passo: w / Max(1, CountRows(t)), maior: Max(1, Max(t, n))}},\n    '
+            f'With({{larg: Max(1, Min(56, RoundDown(passo * 0.72, 0))), salto: RoundUp({rotulo} / passo, 0)}},\n    '
+            + _svg(f'"<path d=\'M0 {base}H" & w & "\' stroke=\'#D5D3CD\'/>" &\n    '
+                   'Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), px: Round((i.Value - 1) * passo + (passo - larg) / 2, 0), meio: Round((i.Value - 0.5) * passo, 0)},\n        '
+                   f'With({{alt: Round({base - 24} * x.n / maior, 0)}}, With({{q: Min(4, alt, RoundDown(larg / 2, 0))}},\n            '
+                   f'If(x.n > 0, "<path fill=\'{cor}\' d=\'M" & px & " {base}v-" & (alt - q) & "q0 -" & q & " " & q & " -" & q & "h" & (larg - 2 * q) & "q" & q & " 0 " & q & " " & q & "v" & (alt - q) & "z\'/>") &\n            '
+                   f'If(x.n > 0 && passo >= 14, "<text x=\'" & meio & "\' y=\'" & ({base - 6} - alt) & "\' font-size=\'13\' font-weight=\'600\' fill=\'#1C2B33\' {SVG_LETRA}>" & x.n & "</text>") &\n            '
+                   f'If(Mod(i.Value - 1, salto) = 0, "<text x=\'" & If(Len(x.r) > 2, Max(18, Min(w - 18, meio)), meio) & "\' y=\'{altura - 6}\' font-size=\'13\' fill=\'#5A6770\' {SVG_LETRA}>" & Substitute(Substitute(x.r, "&", "&amp;"), "<", "&lt;") & "</text>")))))',
+                   'w', altura) + '\n)))')
+
+
+def svg_segmentos(itens, dim, altura):
+    """Uma barra só, partida pelos valores (o todo são todos os do período)."""
+    return (f'With({{t: {itens}, w: Max(100, RoundDown(Self.Width, 0))}}, With({{tot: Max(1, Sum(t, n))}},\n    '
+            + _svg('Concat(Sequence(CountRows(t)) As i, With({x: Index(t, i.Value), antes: Coalesce(Sum(FirstN(t, i.Value - 1), n), 0)},\n        '
+                   f'"<rect y=\'0\' height=\'{altura}\' x=\'" & (5 + Round((w - 10) * antes / tot, 0)) & "\' width=\'" & Max(1, Round((w - 10) * x.n / tot, 0) - If(i.Value < CountRows(t), 2, 0)) & "\' fill=\'" & {_cor_de(dim, "x.valor")} & "\'/>"))',
+                   'w', altura) + '\n))')
 
 
 def ecra_estatisticas():
@@ -2835,47 +2905,100 @@ def ecra_estatisticas():
     )
 
     # Gráficos: dois por linha a partir de 720 px, um por linha abaixo disso. Os dois cartões de um par têm a mesma altura,
-    # calculada pelas contagens (nunca pela altura de um contentor que estica).
-    linha_h = 46
+    # calculada pelas contagens (nunca pela altura de um contentor que estica). Ao lado do anel cabe a legenda a partir de 420 px.
+    linha_h, linha_leg = 46, 44
+    TIPO_GRAFICO = {'Tipo': 'anel', 'Origem': 'anel', 'Estado': 'barras', 'Cliente': 'barras', 'Pedidos': 'segmentos', 'Ficheiros': 'colunas'}
     dois = lambda i: f'conEstPar{i}.Width >= 720'
-    itens_de = lambda dim: f'Filter(colEstGrupos, dimensao = "{dim}")'
-    altura = lambda dim: f'(38 + 32 + 8 + Max(28, CountRows({itens_de(dim)}) * {linha_h}))'
+    ao_lado = lambda i: f'If({dois(i)}, (conEstPar{i}.Width - 18) / 2, conEstPar{i}.Width - 2) - 38 >= 420'
 
-    def barras(i, par, suf, titulo, dim, col):
-        """Um gráfico: nome e número por cima, barra fina por baixo. O comprimento compara com a maior do cartão e a percentagem
-        é sobre o total do período (no cartão Cliente, as dos 10 primeiros não têm de somar 100)."""
+    def itens_de(dim):
+        itens = f'Filter(colEstGrupos, dimensao = "{dim}")'
+        if dim in EST_ORDENADAS:
+            itens = f'Sort({itens}, Switch(valor, ' + ', '.join(f'"{v}", {n}' for n, (v, _) in enumerate(EST_COR[dim], 1)) + ', 99))'
+        return itens
+
+    def altura_corpo(i, suf, dim):
+        n = f'CountRows(Filter(colEstGrupos, dimensao = "{dim}"))'
+        return {'anel': f'If({ao_lado(i)}, Max(170, {n} * {linha_leg}), 170 + 8 + Max(1, {n}) * {linha_leg})',
+                'barras': f'Max(28, {n} * {linha_h})', 'segmentos': f'28 + 8 + Max(1, {n}) * {linha_leg}', 'colunas': '184'}[TIPO_GRAFICO[suf]]
+
+    altura = lambda i, suf, dim: f'(38 + 32 + 8 + {altura_corpo(i, suf, dim)})'
+
+    def imagem(nome, rotulo_acessivel, svg, visivel, **o):
+        """O controlo vai sem versão: o Studio usa a atual (Microsoft Learn, formato pa.yaml)."""
+        return ctl(nome, 'Image', dict(sorted({'AccessibleLabel': '=' + rotulo_acessivel, 'Image': '=' + svg, 'ImagePosition': '=ImagePosition.Fit',
+                                               'LayoutMinWidth': '=0', 'Visible': f'={visivel}', **o}.items())))
+
+    contagem = lambda col: f'=ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows({col})), "0") & "%"'
+
+    def legenda(suf, titulo, dim, col, **o):
+        n = f'CountRows(Filter(colEstGrupos, dimensao = "{dim}"))'
+        return ctl(f'galEst{suf}', 'Gallery@2.15.0', dict(sorted({
+            'AccessibleLabel': f'="{titulo}"', 'FillPortions': '=0', 'Height': f'=Max(1, {n}) * {linha_leg}', 'Items': '=' + itens_de(dim), 'LayoutMinWidth': '=0',
+            'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_leg}', 'Visible': f'={n} > 0', **o}.items())), [
+            ctl(f'recEst{suf}Cor', 'Rectangle@2.3.0', {'Fill': f'=ColorValue({_cor_de(dim, "ThisItem.valor")})', 'Height': '=12', 'Width': '=12', 'X': '=5', 'Y': '=16'}),
+            etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height=f'={linha_leg}', Size='=evTamMeta',
+                     VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 22 - 96', X='=22', Y='=0'),
+            etiqueta(f'lblEst{suf}N', contagem(col), esticar=False, Align='=Align.Right', FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold',
+                     Height=f'={linha_leg}', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Middle', Width='=96', Wrap='=false', X='=Parent.TemplateWidth - 96', Y='=0'),
+        ], 'Vertical')
+
+    def corpo_grafico(i, suf, titulo, dim, col):
         itens = itens_de(dim)
-        ordenados, cor = itens, 'evVerde'
-        if dim in EST_ORDEM:  # estados: pela ordem do processo e com a cor que o estado já tem na app
-            ordenados = f'Sort({itens}, Switch(valor, ' + ', '.join(f'"{v}", {n}' for n, (v, _) in enumerate(EST_ORDEM[dim], 1)) + ', 99))'
-            cor = 'Switch(ThisItem.valor, ' + ', '.join(f'"{v}", {c}' for v, c in EST_ORDEM[dim]) + ', evVerde)'
-        galeria = ctl(f'galEst{suf}', 'Gallery@2.15.0', {
-            'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, CountRows({itens})) * {linha_h}',
-            'Items': '=' + ordenados, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'=!IsEmpty({itens})',
+        n = f'CountRows(Filter(colEstGrupos, dimensao = "{dim}"))'
+        dito = f'"{titulo}: " & Concat({itens}, valor & " " & n, ", ")'
+        tipo = TIPO_GRAFICO[suf]
+        if tipo == 'anel':
+            return [caixa(f'conEst{suf}Corpo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=8', 'LayoutWrap': '=true',
+                                                'Height': '=' + altura_corpo(i, suf, dim), 'Visible': f'={n} > 0'}, [
+                imagem(f'imgEst{suf}', dito, svg_anel(itens, dim, 'reservas'), 'true', AlignInContainer='=AlignInContainer.Center', FillPortions='=0', Height='=170',
+                       Width=f'=If({ao_lado(i)}, 170, Parent.Width - 2)'),
+                legenda(suf, titulo, dim, col, AlignInContainer='=AlignInContainer.Center', Width=f'=If({ao_lado(i)}, Parent.Width - 170 - 8 - 2, Parent.Width - 2)'),
+            ], 'Horizontal')]
+        esticada = dict(AlignInContainer='=AlignInContainer.Stretch', FillPortions='=0')
+        if tipo == 'segmentos':
+            return [imagem(f'imgEst{suf}', dito, svg_segmentos(itens, dim, 28), f'{n} > 0', Height='=28', **esticada), legenda(suf, titulo, dim, col, AlignInContainer='=AlignInContainer.Stretch')]
+        if tipo == 'colunas':
+            return [imagem(f'imgEst{suf}', dito, svg_colunas('colEstFicTipos', 184, G_VIOLETA), f'{n} > 0', Height='=184', **esticada)]
+        # Barras: nome e número por cima, barra fina por baixo. O comprimento compara com a maior do cartão e a percentagem é
+        # sobre o total do período (no cartão Cliente, as dos 10 primeiros não têm de somar 100).
+        cor = _cor_de(dim, 'ThisItem.valor') if dim in EST_COR else f'"{G_OCRE}"'
+        return [ctl(f'galEst{suf}', 'Gallery@2.15.0', {
+            'AccessibleLabel': f'="{titulo}"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=Max(1, {n}) * {linha_h}',
+            'Items': '=' + itens, 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'={n} > 0',
         }, [
             etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=26', Size='=evTamMeta',
                      VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 112', Wrap='=false', X='=0', Y='=2'),
-            etiqueta(f'lblEst{suf}N', f'=ThisItem.n & "  ·  " & Text(100 * ThisItem.n / Max(1, CountRows({col})), "0") & "%"', esticar=False, Align='=Align.Right',
+            etiqueta(f'lblEst{suf}N', contagem(col), esticar=False, Align='=Align.Right',
                      FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Size='=evTamMeta',
                      VerticalAlign='=VerticalAlign.Middle', Width='=112', Wrap='=false', X='=Parent.TemplateWidth - 112', Y='=2'),
-            ctl(f'recEst{suf}Barra', 'Rectangle@2.3.0', {'Fill': f'={cor}', 'Height': '=10',
-                                                     'Width': f'=Max(4, (Parent.TemplateWidth - 10) * ThisItem.n / Max(1, Max({itens}, n)))', 'X': '=5', 'Y': '=29'}),
-        ], 'Vertical')
-        return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
-                                       'Height': f'=If({dois(i)}, Max({altura(par[0])}, {altura(par[1])}), {altura(dim)})',
-                                       'Width': f'=If({dois(i)}, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)'}, [
-            etiqueta(f'lblEst{suf}Titulo', f'="{titulo}"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
-            etiqueta(f'lblEst{suf}Vazio', '="Sem dados neste período."', cor='=evTextoSuave', Height='=28', Size='=evTamMeta', Visible=f'=IsEmpty({itens})'),
-            galeria,
-        ])
+            ctl(f'recEst{suf}Barra', 'Rectangle@2.3.0', {'Fill': f'=ColorValue({cor})', 'Height': '=10',
+                                                     'Width': f'=Max(4, (Parent.TemplateWidth - 10) * ThisItem.n / Max(1, Max(Filter(colEstGrupos, dimensao = "{dim}"), n)))', 'X': '=5', 'Y': '=29'}),
+        ], 'Vertical')]
 
-    pares = []
+    titulo_cartao = lambda suf, t: etiqueta(f'lblEst{suf}Titulo', t, FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao')
+    vazio = lambda suf, c: etiqueta(f'lblEst{suf}Vazio', '="Sem dados neste período."', cor='=evTextoSuave', Height='=28', Size='=evTamMeta', Visible=f'={c}')
+
+    def grafico(i, par, suf, titulo, dim, col):
+        a1, a2 = (altura(i, s, d) for s, d in par)
+        return cartao(f'conEst{suf}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
+                                       'Height': f'=If({dois(i)}, Max({a1}, {a2}), {altura(i, suf, dim)})',
+                                       'Width': f'=If({dois(i)}, RoundDown((Parent.Width - 2 - 16) / 2, 0), Parent.Width - 2)'},
+                      [titulo_cartao(suf, f'="{titulo}"'), vazio(suf, f'IsEmpty(Filter(colEstGrupos, dimensao = "{dim}"))')] + corpo_grafico(i, suf, titulo, dim, col))
+
+    pares = [cartao('conEstTempo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=38 + 32 + 8 + 200', 'LayoutGap': '=8'}, [
+        titulo_cartao('Tempo', '="Reservas por " & locEstPasso & " de início"'),
+        vazio('Tempo', 'IsEmpty(colEstRes)'),
+        imagem('imgEstTempo', '"Reservas por " & locEstPasso & " de início: " & Concat(Filter(colEstTempo, n > 0), r & " com " & n, ", ")',
+               svg_colunas('colEstTempo', 200, G_AZUL, 'If(locEstPasso = "dia", 26, 44)'), '!IsEmpty(colEstRes)', AlignInContainer='=AlignInContainer.Stretch', FillPortions='=0', Height='=200'),
+    ])]
     for i in range(1, len(EST_DIMENSOES) // 2 + 1):
         dupla = EST_DIMENSOES[2 * i - 2:2 * i]
-        a1, a2 = (altura(d[2]) for d in dupla)
+        par = [(d[0], d[2]) for d in dupla]
+        a1, a2 = (altura(i, s, d) for s, d in par)
         pares.append(caixa(f'conEstPar{i}', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=16', 'LayoutWrap': '=true',
                                              'Height': f'=If(Self.Width >= 720, Max({a1}, {a2}), {a1} + 16 + {a2})'},
-                           [barras(i, [d[2] for d in dupla], suf, titulo, dim, col) for suf, titulo, dim, col, _, _ in dupla], 'Horizontal'))
+                           [grafico(i, par, suf, titulo, dim, col) for suf, titulo, dim, col, _, _ in dupla], 'Horizontal'))
 
     # Números do período em cartões, como no Painel: quatro por linha ou dois
     quatro = 'conEstKpis.Width >= 4 * 200 + 3 * 12 + 2'
@@ -2919,7 +3042,7 @@ def ecra_estatisticas():
         periodo,
         kpis,
     ] + pares)
-    return ecra_sessao('scrEstatisticas', 'Estatísticas', conteudo, 'locEstFicheiro: "", locEstPeriodo: ""', voltar='scrPainel',
+    return ecra_sessao('scrEstatisticas', 'Estatísticas', conteudo, 'locEstFicheiro: "", locEstPeriodo: "", locEstPasso: "dia"', voltar='scrPainel',
                        guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='estatisticas', depois=EST_CALCULAR)
 
 

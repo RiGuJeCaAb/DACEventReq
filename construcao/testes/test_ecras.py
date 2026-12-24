@@ -53,7 +53,9 @@ def test_tokens_definidos_e_sem_cores_soltas():
     app = ficheiros()['App.pa.yaml']['App']['Properties']['Formulas']
     definidos = set(re.findall(r'^(ev\w+) =', app.lstrip('='), re.M))
     texto = ''.join(open(os.path.join(ECRAS, f), encoding='utf-8').read() for f in ficheiros() if f != 'App.pa.yaml')
-    assert not re.search(r'ColorValue|RGBA\(', texto), 'cor solta fora de App.Formulas'
+    # As cores dos gráficos das Estatísticas também entram em SVG, que só aceita texto: vivem no EST_COR do gerador
+    graficos = re.compile(r'ColorValue\((?:Switch\(ThisItem\.valor|"#C98524"\))')
+    assert not re.search(r'ColorValue|RGBA\(', graficos.sub('', texto)), 'cor solta fora de App.Formulas'
     usados = set(re.findall(r'\bev[A-Z]\w*', texto))
     assert usados <= definidos, f'tokens por definir: {usados - definidos}'
 
@@ -824,7 +826,8 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
     """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
     Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
     aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
-               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0'}
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0',
+               'Image'}  # Image: na lista de propriedades do Microsoft Learn, por confirmar ao colar (24/12)
     def andar(n, nome):
         if isinstance(n, dict):
             if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
@@ -1092,15 +1095,25 @@ def test_graficos_das_estatisticas():
     """24/12: dois gráficos por linha, percentagem sobre o total do período e estados pela ordem do processo com a sua cor.
     Um estado novo no modelo tem de entrar na ordem, senão ficava no fim e verde."""
     t = {n: c for n, c in todos() if c}
-    for suf, col in [('Tipo', 'colEstRes'), ('Cliente', 'colEstRes'), ('Pedidos', 'colEstPed'), ('Ficheiros', 'colEstFic')]:
+    for suf, col in [('Tipo', 'colEstRes'), ('Cliente', 'colEstRes'), ('Pedidos', 'colEstPed')]:
         assert f'/ Max(1, CountRows({col}))' in t[f'lblEst{suf}N']['Properties']['Text'], suf
     modelos = ''.join(open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', f), encoding='utf-8').read() for f in ('01_modelo.js', '08_pedidos_cliente.js'))
     for suf, padrao in [('Estado', r"'Estado da reserva', \[([^\]]+)\]"), ('Pedidos', r"ESTADOS_PEDIDO = \[([^\]]+)\]")]:
         for n, estado in enumerate(re.findall(r"'([^']+)'", re.search(padrao, modelos).group(1)), 1):
             assert f'"{estado}", {n}' in t[f'galEst{suf}']['Properties']['Items'], estado
-            assert f'"{estado}", ev' in t[f'recEst{suf}Barra']['Properties']['Fill'], estado
+    # A cor segue o valor: cada opção do modelo tem a sua, na forma que a desenha
+    for controlo, prop, padrao in [('recEstTipoCor', 'Fill', r"'Tipo de pedido', \[([^\]]+)\]"), ('recEstOrigemCor', 'Fill', r"'Origem', \[([^\]]+)\]"),
+                                   ('recEstEstadoBarra', 'Fill', r"'Estado da reserva', \[([^\]]+)\]"), ('recEstPedidosCor', 'Fill', r"ESTADOS_PEDIDO = \[([^\]]+)\]"),
+                                   ('imgEstTipo', 'Image', r"'Tipo de pedido', \[([^\]]+)\]"), ('imgEstOrigem', 'Image', r"'Origem', \[([^\]]+)\]"),
+                                   ('imgEstPedidos', 'Image', r"ESTADOS_PEDIDO = \[([^\]]+)\]")]:
+        for opcao in re.findall(r"'([^']+)'", re.search(padrao, modelos).group(1)):
+            assert re.search(f'"{re.escape(opcao)}", "#[0-9A-F]{{6}}"', t[controlo]['Properties'][prop]), (controlo, opcao)
     for i in (1, 2, 3):
         assert t[f'conEstPar{i}']['Properties']['LayoutWrap'] == '=true'
+    # Um decimal ficaria com vírgula em português e estragava o desenho: as contas que entram no SVG são arredondadas
+    for img in ('imgEstTempo', 'imgEstTipo', 'imgEstOrigem', 'imgEstPedidos', 'imgEstFicheiros'):
+        f = t[img]['Properties']['Image']
+        assert 'EncodeUrl("<svg' in f and 'Round' in f, img
 
 
 def test_separadores_do_mesmo_grupo_com_a_mesma_largura():
