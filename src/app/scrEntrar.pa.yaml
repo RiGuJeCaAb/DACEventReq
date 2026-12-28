@@ -128,12 +128,13 @@ Screens:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
                       Properties:
+                        AlignInContainer: =AlignInContainer.Center
                         BorderColor: =evLinha
                         BorderThickness: =1
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0) + If(lblEntrarTentativas.Visible, lblEntrarTentativas.Height - 22, 0)
+                        Height: =549 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0) + If(lblEntrarTentativas.Visible, lblEntrarTentativas.Height - 22, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -336,7 +337,6 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: =Navigate(scrRecuperar, ScreenTransition.Fade)
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo
@@ -404,10 +404,14 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 220 + 4 + 120, 2 * 44, 44)
+                              Height: =If(Self.Width < 220 + 4 + 120, 2 * 44, 44) + 4
                               LayoutAlignItems: =LayoutAlignItems.Center
                               LayoutDirection: =If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutJustifyContent: =LayoutJustifyContent.Center
+                              PaddingBottom: =2
+                              PaddingLeft: =2
+                              PaddingRight: =2
+                              PaddingTop: =2
                             Children:
                               - lblEntrarSemConta:
                                   Control: Label@2.5.1
@@ -417,11 +421,10 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =44
                                     Text: ="Ainda não tens conta?"
-                                    Width: =Min(220, conEntrarConta.Width)
+                                    Width: =If(conEntrarConta.Width < 220 + 4 + 120, Min(220, conEntrarConta.Width), 184)
                               - btnEntrarPedir:
                                   Control: Classic/Button@2.2.0
                                   Properties:
-                                    Align: =Align.Left
                                     BorderColor: =Color.Transparent
                                     BorderThickness: =1
                                     Color: =evVerde
@@ -433,7 +436,6 @@ Screens:
                                     HoverColor: =evVerdeEscuro
                                     HoverFill: =Color.Transparent
                                     OnSelect: =Navigate(scrCriarConta, ScreenTransition.Fade)
-                                    PaddingLeft: =0
                                     PressedColor: =evVerdeEscuro
                                     PressedFill: =Color.Transparent
                                     Size: =evTamCorpo

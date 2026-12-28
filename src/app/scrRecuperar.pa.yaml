@@ -11,7 +11,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar); Reset(txtRecEmail)
     Children:
       - conRecuperarEcra:
           Control: GroupContainer@1.5.0
@@ -128,12 +128,13 @@ Screens:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
                       Properties:
+                        AlignInContainer: =AlignInContainer.Center
                         BorderColor: =evLinha
                         BorderThickness: =1
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
+                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarTitulo.Visible, lblRecuperarTitulo.Height - 36, 0) + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -150,11 +151,12 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTexto
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Bold
                               Height: =36
-                              Size: =evTamTitulo
+                              Size: =Min(evTamTitulo, 23)
                               Text: ="Recuperar a palavra-passe"
                         - lblRecuperarSub:
                             Control: Label@2.5.1
@@ -345,7 +347,6 @@ Screens:
                               HoverFill: =Color.Transparent
                               OnSelect: |-
                                 =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerRecNova: true, locVerRecConfirmar: true}); Reset(txtRecNova); Reset(txtRecConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo
@@ -450,7 +451,6 @@ Screens:
                         - btnRecOutro:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              Align: =Align.Left
                               AlignInContainer: =AlignInContainer.Stretch
                               BorderColor: =Color.Transparent
                               BorderThickness: =1
@@ -464,7 +464,6 @@ Screens:
                               HoverFill: =Color.Transparent
                               OnSelect: |-
                                 =UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo
@@ -473,7 +472,6 @@ Screens:
                         - btnRecVoltar:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              Align: =Align.Left
                               AlignInContainer: =AlignInContainer.Stretch
                               BorderColor: =Color.Transparent
                               BorderThickness: =1
@@ -486,7 +484,6 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: =Navigate(scrEntrar, ScreenTransition.Fade)
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo
