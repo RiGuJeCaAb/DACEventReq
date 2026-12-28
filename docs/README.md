@@ -61,3 +61,10 @@ planeado e o construído.
 - Fatura com IVA de 23 %: salas e equipamentos à hora, consumíveis por unidade gasta. A fatura preparada pelo Funcionário só
   fica emitida depois de o Gestor a validar. É um documento de apoio: a fatura legal sai do ERP.
 - Rótulos da app curtos e diretos.
+
+**Correções (24/12/2026)**
+
+- Numa reserva criada a partir de um pedido só o cliente fica preso. Os recursos podem juntar-se e trocar-se.
+- As estatísticas passaram a sete gráficos de tipos diferentes, com menos verde. O Power BI dentro da app ficou de fora, porque
+  quem o vê precisa de licença paga e de acesso próprio ao painel.
+- O contorno de 1 px dos botões sai da caixa do controlo: os contentores levam sempre margem interior, senão cortam-no.

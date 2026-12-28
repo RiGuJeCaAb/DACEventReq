@@ -53,7 +53,9 @@ def test_tokens_definidos_e_sem_cores_soltas():
     app = ficheiros()['App.pa.yaml']['App']['Properties']['Formulas']
     definidos = set(re.findall(r'^(ev\w+) =', app.lstrip('='), re.M))
     texto = ''.join(open(os.path.join(ECRAS, f), encoding='utf-8').read() for f in ficheiros() if f != 'App.pa.yaml')
-    assert not re.search(r'ColorValue|RGBA\(', texto), 'cor solta fora de App.Formulas'
+    # As cores dos gráficos das Estatísticas também entram em SVG, que só aceita texto: vivem no EST_COR do gerador
+    graficos = re.compile(r'ColorValue\((?:Switch\(ThisItem\.valor|"#C98524"\))')
+    assert not re.search(r'ColorValue|RGBA\(', graficos.sub('', texto)), 'cor solta fora de App.Formulas'
     usados = set(re.findall(r'\bev[A-Z]\w*', texto))
     assert usados <= definidos, f'tokens por definir: {usados - definidos}'
 
@@ -824,7 +826,8 @@ def test_accessiblelabel_so_em_controlos_que_o_aceitam():
     """Colar deu PA2108 «Unknown property 'AccessibleLabel'» no Label@2.5.1 e no Classic/Button@2.2.0 (18/12).
     Só ficam os tipos já colados no Studio sem erro com esta propriedade."""
     aceitam = {'Gallery@2.15.0', 'Classic/Icon@2.5.0', 'Classic/TextInput@2.3.2', 'Classic/DropDown@2.3.1',
-               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0'}
+               'Classic/DatePicker@2.6.0', 'ModernAttachments@1.5.0', 'Rectangle@2.3.0',
+               'Image'}  # Image: na lista de propriedades do Microsoft Learn, por confirmar ao colar (24/12)
     def andar(n, nome):
         if isinstance(n, dict):
             if 'Control' in n and 'AccessibleLabel' in (n.get('Properties') or {}):
@@ -999,6 +1002,12 @@ def test_sessao_dura_2_horas():
     assert "addHours(utcNow(),2)" in fluxos and "addHours(utcNow(),8)" not in fluxos
 
 
+def _modo_de(texto, nome):
+    """A fórmula DisplayMode de um controlo, lida no YAML do ecrã."""
+    bloco = re.split(r'\n\s*- \w+:\n', texto.split(f'- {nome}:\n', 1)[1], maxsplit=1)[0]
+    return re.search(r'DisplayMode: (.+)', bloco).group(1)
+
+
 def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     """Revisão de 21/12: com o pedido já convertido ou recusado por outra pessoa, o Registar criava a reserva e só depois o
     Decidir recusava, deixando uma reserva sem pedido. Agora relê o pedido antes de criar, e o cliente fica preso ao do pedido."""
@@ -1006,7 +1015,11 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
     antes = res.index("If(!IsBlank(gblDoPedido), IfError(Refresh('Pedidos do cliente'), false));")
     assert antes < res.index('EvReq_Reserva_Criar.Run(')
     assert 'Este pedido já foi tratado por outra pessoa' in res
-    assert 'DisplayMode: =If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)' in res
+    # só o cliente fica preso ao pedido. A 21/12 o mesmo bloqueio foi parar também à lista dos recursos, e deixou de se poder
+    # juntar ou trocar recursos numa reserva criada a partir de um pedido (visto a 24/12)
+    assert _modo_de(res, 'drpResCliente') == '=If(locAOcupado || !IsBlank(gblDoPedido), DisplayMode.Disabled, DisplayMode.Edit)'
+    for nome in ('drpResOrigem', 'dpkResData', 'drpResInicio', 'drpResFim', 'drpResRecurso', 'txtResQtd', 'btnResJuntar', 'txtResObs', 'btnResRegistar'):
+        assert _modo_de(res, nome) == '=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', nome
 
 
 
@@ -1068,6 +1081,41 @@ def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
     assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
 
 
+def test_observacoes_contam_as_mudancas_de_linha():
+    """24/12: na R-1074 as observações (várias linhas curtas) apareciam cortadas, porque a altura só contava os carateres."""
+    vistos = set()
+    for nome, c in todos():
+        if isinstance(nome, str) and re.match(r'lbl(Res|Ped|PedP|Pcl|Sai|Nov)Det(Obs|Motivo)$', nome):
+            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value))' in c['Properties']['Height'], nome
+            vistos.add(nome)
+    assert {'lblResDetObs', 'lblPedDetObs', 'lblPedPDetObs', 'lblPclDetObs', 'lblSaiDetObs', 'lblNovDetObs'} <= vistos, vistos
+
+
+def test_graficos_das_estatisticas():
+    """24/12: dois gráficos por linha, percentagem sobre o total do período e estados pela ordem do processo com a sua cor.
+    Um estado novo no modelo tem de entrar na ordem, senão ficava no fim e verde."""
+    t = {n: c for n, c in todos() if c}
+    for suf, col in [('Tipo', 'colEstRes'), ('Cliente', 'colEstRes'), ('Pedidos', 'colEstPed')]:
+        assert f'/ Max(1, CountRows({col}))' in t[f'lblEst{suf}N']['Properties']['Text'], suf
+    modelos = ''.join(open(os.path.join(os.path.dirname(__file__), '..', 'dataverse', f), encoding='utf-8').read() for f in ('01_modelo.js', '08_pedidos_cliente.js'))
+    for suf, padrao in [('Estado', r"'Estado da reserva', \[([^\]]+)\]"), ('Pedidos', r"ESTADOS_PEDIDO = \[([^\]]+)\]")]:
+        for n, estado in enumerate(re.findall(r"'([^']+)'", re.search(padrao, modelos).group(1)), 1):
+            assert f'"{estado}", {n}' in t[f'galEst{suf}']['Properties']['Items'], estado
+    # A cor segue o valor: cada opção do modelo tem a sua, na forma que a desenha
+    for controlo, prop, padrao in [('recEstTipoCor', 'Fill', r"'Tipo de pedido', \[([^\]]+)\]"), ('recEstOrigemCor', 'Fill', r"'Origem', \[([^\]]+)\]"),
+                                   ('recEstEstadoBarra', 'Fill', r"'Estado da reserva', \[([^\]]+)\]"), ('recEstPedidosCor', 'Fill', r"ESTADOS_PEDIDO = \[([^\]]+)\]"),
+                                   ('imgEstTipo', 'Image', r"'Tipo de pedido', \[([^\]]+)\]"), ('imgEstOrigem', 'Image', r"'Origem', \[([^\]]+)\]"),
+                                   ('imgEstPedidos', 'Image', r"ESTADOS_PEDIDO = \[([^\]]+)\]")]:
+        for opcao in re.findall(r"'([^']+)'", re.search(padrao, modelos).group(1)):
+            assert re.search(f'"{re.escape(opcao)}", "#[0-9A-F]{{6}}"', t[controlo]['Properties'][prop]), (controlo, opcao)
+    for i in (1, 2, 3):
+        assert t[f'conEstPar{i}']['Properties']['LayoutWrap'] == '=true'
+    # Um decimal ficaria com vírgula em português e estragava o desenho: as contas que entram no SVG são arredondadas
+    for img in ('imgEstTempo', 'imgEstTipo', 'imgEstOrigem', 'imgEstPedidos', 'imgEstFicheiros'):
+        f = t[img]['Properties']['Image']
+        assert 'EncodeUrl("<svg' in f and 'Round' in f, img
+
+
 def test_separadores_do_mesmo_grupo_com_a_mesma_largura():
     """No iPhone (22/12) as pílulas de filtro tinham larguras diferentes e uma ficava sozinha na segunda fila. Agora cada grupo
     é uma grelha: todas com a mesma largura, calculada pela largura do contentor, e a altura pelas filas."""
@@ -1100,3 +1148,52 @@ def test_dados_de_teste_13_correm_a_seco():
     """O 13_dados_testes.js contra um Dataverse em memória: 17 reservas com linhas, sem sobreposições, faturas com IVA, idempotente."""
     r = subprocess.run(['node', os.path.join(RAIZ, 'testes', 'dados13.mjs')], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
+    # A galeria do menu ficava com os 320 px mínimos do Studio, mais larga do que o menu, e as linhas fixas de 46 px
+    # deixavam as últimas áreas do Gestor escondidas (visto a 24/12)
+    p = {nome: c['Properties'] for nome, c in todos() if isinstance(nome, str) and re.match(r'(gal|btn|ico|con)Nav\w+$', nome)}
+    menus = [n[len('galNav'):] for n in p if n.startswith('galNav')]
+    assert len(menus) == 13
+    for s in menus:
+        gal, item = p[f'galNav{s}'], p[f'btnNav{s}Item']
+        assert gal['LayoutMinWidth'] == '=0' and p[f'conNav{s}Sep']['LayoutMinWidth'] == '=0', s
+        assert gal['TemplateSize'].startswith('=Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3)'), s
+        assert gal['ShowScrollbar'] == '=Self.TemplateHeight <= 34', s
+        assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
+        assert item['PaddingRight'] == '=0' and p[f'conNav{s}']['Width'] == '=248', s  # «Pedidos dos clientes» a negrito numa linha
+
+
+def test_graficos_das_estatisticas_cabem_no_telemovel():
+    # Sem LayoutMinWidth 0 a galeria fica com 320 px e a percentagem saía do cartão num telemóvel de 390 px. O título do
+    # cartão tem 32 px de altura, uma linha (visto a 24/12)
+    p = {nome: c['Properties'] for nome, c in todos() if isinstance(nome, str)}
+    galerias = [n for n in p if re.match(r'galEst\w+$', n)]
+    assert len(galerias) >= 5
+    for n in galerias:
+        assert p[n]['LayoutMinWidth'] == '=0', n
+    for n in (n for n in p if re.match(r'lblEst(Tipo|Origem|Estado|Cliente|Pedidos|Ficheiros)Titulo$', n)):
+        assert len(p[n]['Text']) - 3 <= len('Reservas por cliente (top 10)'), n
+
+
+def test_filas_de_botoes_com_folga_para_o_contorno():
+    """O contorno do botão clássico desenha-se por fora da caixa. Encostado ao cimo do contentor desaparecia: «Juntar à reserva»,
+    os separadores e «Cancelar» ficavam sem a linha de cima (visto a 24/12)."""
+    vistos = 0
+    for nome, c in todos():
+        if not (c and isinstance(nome, str) and 'Children' in c and c.get('Control', '').startswith('GroupContainer')):
+            continue
+        p = c['Properties']
+        botoes = [list(f.values())[0]['Properties'] for f in c['Children'] if 'Button' in list(f.values())[0]['Control']]
+        if re.match(r'con\w+(Separadores|Acoes|Decidir|Juntar|Modos)$', nome) and botoes:
+            assert int(p.get('PaddingTop', '=0')[1:]) >= 2, nome
+            assert int(p.get('PaddingLeft', '=0')[1:]) >= 1, nome
+            vistos += 1
+    assert vistos >= 15, vistos
+
+
+def test_saudacao_do_painel_com_altura_da_letra():
+    # A 26 pontos a linha tem 42 px mais 10 de margem: com 40 px a vírgula da saudação ficava cortada (visto a 24/12)
+    t = {n: c for n, c in todos() if c}
+    assert t['lblPainelOla']['Properties']['Height'].startswith('=10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(')
