@@ -1027,7 +1027,7 @@ def ecra_conta():
         par('Cliente', 'Cliente', '=If(IsBlank(locEu.Cliente), "—", locEu.Cliente.Nome)'),
         par('Acesso', 'Último acesso', "=If(IsBlank(locEu.'Último acesso'), \"—\", Text(locEu.'Último acesso', \"dd/mm/yyyy hh:mm\"))"),
         par('Sessao', 'Sessão até', '=Text(gblSessao.expira, "dd/mm/yyyy hh:mm")'),
-        etiqueta('lblContaDadosNota', '="O nome, o e-mail e o perfil são mudados pelo Gestor. Se algum estiver errado, fala com ele."', auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamMeta'),
+        etiqueta('lblContaDadosNota', '="O perfil é mudado pelo Gestor. O nome e o e-mail não se mudam na app. Se algum estiver errado, fala com ele."', auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamMeta'),
     ])
     senha = cartao('conContaSenha', {**lado, 'Height': '=520 + 44 + 8 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40', 'LayoutGap': '=8'}, [
         etiqueta('lblContaSenhaTitulo', '="Mudar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
