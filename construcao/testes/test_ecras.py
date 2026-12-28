@@ -1193,6 +1193,42 @@ def test_filas_de_botoes_com_folga_para_o_contorno():
     assert vistos >= 15, vistos
 
 
+def test_nenhum_botao_com_contorno_encostado_ao_contentor():
+    """Rever todas as pílulas (pedido de 28/12, depois de «Pedir acesso» aparecer sem a linha de baixo): nenhum botão pode ter
+    a altura toda do contentor em linha sem folga em cima e em baixo. Fica de fora o logótipo, que não tem contorno."""
+    vistos = 0
+    for nome, c in todos():
+        if not (c and isinstance(nome, str) and c.get('Children') and c.get('Control', '').startswith('GroupContainer')):
+            continue
+        p = c['Properties']
+        if p.get('LayoutDirection') == '=LayoutDirection.Vertical':
+            continue
+        for f in c['Children']:
+            (b, d), = f.items()
+            q = d.get('Properties', {})
+            if 'Button' not in d.get('Control', '') or q.get('BorderThickness') == '=0':
+                continue
+            alt, alt_b = p.get('Height', ''), q.get('Height', '=0')[1:]
+            minimo = re.match(r'=(?:Max\()?(\d+)(?:,|$)', alt)
+            if minimo and alt_b.isdigit() and int(minimo.group(1)) - int(alt_b) >= 4 and p.get('LayoutAlignItems') == '=LayoutAlignItems.Center':
+                continue  # centrado e com espaço de sobra
+            assert int(p.get('PaddingTop', '=0')[1:]) >= 2, (nome, b)
+            if re.fullmatch(r'=\d+', alt) and alt_b.isdigit():
+                assert int(alt[1:]) >= int(alt_b) + 4, (nome, b)
+            vistos += 1
+    assert vistos >= 40, vistos
+
+
+def test_pedir_acesso_e_recuperar_abrem_limpos():
+    # Visto a 28/12: depois de pedir uma conta, voltar a «Pedir acesso» mostrava o nome e o e-mail do pedido anterior
+    t = {n: c for n, c in todos() if c}
+    ler = lambda n: yaml.safe_load(open(os.path.join(ECRAS, f'{n}.pa.yaml'), encoding='utf-8'))['Screens'][n]['Properties']['OnVisible']
+    for ecra, campos in {'scrCriarConta': ['txtCriarNome', 'txtCriarEmail', 'drpCriarPerfil', 'txtCriarPassword', 'txtCriarConfirmar'],
+                         'scrRecuperar': ['txtRecEmail', 'txtRecCodigo', 'txtRecNova', 'txtRecConfirmar']}.items():
+        for campo in campos:
+            assert campo in t and f'Reset({campo})' in ler(ecra), campo
+
+
 def test_saudacao_do_painel_com_altura_da_letra():
     # A 26 pontos a linha tem 42 px mais 10 de margem: com 40 px a vírgula da saudação ficava cortada (visto a 24/12)
     t = {n: c for n, c in todos() if c}
