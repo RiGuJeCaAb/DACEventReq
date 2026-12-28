@@ -420,7 +420,8 @@ def ecra_entrar():
               DisplayMode=f'=If(locAOcupado || ({bloqueado}), DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
         linha_sep('conEntrarSep'),
         # no telemóvel a frase e a ligação ficam uma por cima da outra
-        caixa('conEntrarConta', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 220 + 4 + 120, 2 * 44, 44)', 'LayoutAlignItems': '=LayoutAlignItems.Center',
+        caixa('conEntrarConta', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 220 + 4 + 120, 2 * 44, 44) + 4', 'LayoutAlignItems': '=LayoutAlignItems.Center',
+                                 'PaddingBottom': '=2', 'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2',  # folga para o contorno do botão
                                  'LayoutDirection': '=If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
             etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44', Width='=Min(220, conEntrarConta.Width)'),
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
@@ -428,7 +429,7 @@ def ecra_entrar():
     ]
     # O aviso de bloqueio e a linha das tentativas só existem às vezes: somam-se aqui quando estão visíveis (o ecra_publico
     # junta depois o que a linha das tentativas crescer além dos 22 de referência)
-    ecra = ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 44 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)'
+    ecra = ecra_publico('scrEntrar', filhos, f'{64 + 36 + 44 + 24 + 48 + 24 + 48 + 44 + 48 + 1 + 48 + 10 * 12} + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0)'
                         ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)',
                         # Pedido de 18/12: ao sair da app, ou ao voltar de outro ecrã, o Entrar aparece limpo. As falhas e o
                         # bloqueio continuam guardados por e-mail (locFalhasEmail): ao escrever o mesmo e-mail o aviso volta.
@@ -483,7 +484,7 @@ def ecra_criar():
         botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
     ]
     altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 44 + 48 + 44 + 17 * 12
-    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
+    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarNome); Reset(txtCriarEmail); Reset(drpCriarPerfil); Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
 
 
 # scrRecuperar (dois passos: pedir o código, definir a palavra-passe nova)
@@ -541,7 +542,7 @@ def ecra_recuperar():
     # o contador só aparece no passo 2
     filhos[9]['lblRecContador']['Properties']['Visible'] = p2
     altura = '=64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12'
-    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
+    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecEmail); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1227,7 +1228,7 @@ def ecra_recursos():
     seps = [separador(f'btnRecursoSep{n}', t, 'locFiltro', t, w, ', locRec: Blank(), locNovo: false', depois=limpar) for n, t, w in
             [('Todos', 'Todos', 84), ('Salas', 'Salas', 84), ('Equip', 'Equipamentos', 136), ('Consum', 'Consumíveis', 124)]]
     lista_painel = painel_branco('conRecursoLista', {'LayoutGap': '=12'}, [
-        caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+        caixa('conRecursoListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
             etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
@@ -1314,7 +1315,7 @@ def ecra_clientes():
                      f'=If(ThisItem.Tipo = {T}.Interno, evMetalTexto, evVerdeEscuro)', '!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente'), 'Vertical')
     seps = [separador(f'btnCliSep{t}', t, 'locFiltro', t, 104, ', locCli: Blank(), locNovo: false', depois=limpar) for t in ['Todos', 'Internos', 'Externos']]
     lista_painel = painel_branco('conCliLista', {'LayoutGap': '=12'}, [
-        caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+        caixa('conCliListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
             etiqueta('lblCliTitulo', '="Clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnCliNovo', '="Novo cliente"', f'=UpdateContext({{locCli: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Width='=150'),
         ], 'Horizontal'),
@@ -1475,27 +1476,29 @@ def ecra_disponibilidade():
     gaps = f'If({equip}, 3, 4) * 12'
     largura = lambda p, m: f'=If({estreito}, Parent.Width, {m} + RoundDown((Parent.Width - {gaps} - {soma_min}) * {p} / {soma_p}, 0))'
     medida = {n: {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0', 'Width': largura(p, m), **({'Visible': '=' + v} if v else {})} for n, _, p, m, v in colunas_f}
+    # Os campos cedem 2 px de largura: 1 de margem de cada lado para o contorno do botão, que se desenha por fora da caixa
+    medida_c = {n: {**d, 'Width': d['Width'].replace('Parent.Width', '(Parent.Width - 2)')} for n, d in medida.items()}
     rotulos = caixa('conDispRotulos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutAlignItems': '=LayoutAlignItems.Stretch', 'LayoutGap': '=12', 'Visible': f'=!{estreito}'}, [
         etiqueta(f'lblDisp{n}Rot', f'="{r}"', FontWeight='=FontWeight.Semibold', Height='=28', PaddingBottom='=2', PaddingTop='=0', Size='=evTamCorpo',
                  VerticalAlign='=VerticalAlign.Middle', Wrap='=false', **medida[n])
         for n, r, *_ in colunas_f], 'Horizontal')
     empilhados = '(If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12)'
-    campos = caixa('conDispCampos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 48)',
-                                     'LayoutGap': '=12', 'LayoutWrap': '=true'}, [
+    campos = caixa('conDispCampos', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({estreito}, {empilhados}, 48) + 4',
+                                     'LayoutGap': '=12', 'LayoutWrap': '=true', 'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingTop': '=2'}, [
         ctl('dpkDispData', 'Classic/DatePicker@2.6.0', dict(sorted({
             'AccessibleLabel': '="Dia"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
             'Format': '=DateTimeFormat.ShortDate', 'Height': '=48', 'IconBackground': '=evVerde', 'IconFill': '=Color.White', 'OnChange': mudou, 'Size': '=evTamCorpo',
-            'TabIndex': '=0', **medida['Data']}.items()))),
-        lista('drpDispInicio', 'Hora de início', horas, '="09:00"', OnChange=mudou, **medida['Inicio']),
-        lista('drpDispFim', 'Hora de fim', horas, '="18:00"', OnChange=mudou, **medida['Fim']),
-        entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', OnChange=mudou, **medida['Capacidade']),
+            'TabIndex': '=0', **medida_c['Data']}.items()))),
+        lista('drpDispInicio', 'Hora de início', horas, '="09:00"', OnChange=mudou, **medida_c['Inicio']),
+        lista('drpDispFim', 'Hora de fim', horas, '="18:00"', OnChange=mudou, **medida_c['Fim']),
+        entrada('txtDispCapacidade', 'Capacidade mínima em lugares', 'Ex.: 20', OnChange=mudou, **medida_c['Capacidade']),
         botao('btnDispVer', '=If(locAOcupado, "A consultar…", "Ver disponibilidade")', '=' + consultar,
-              DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', **medida['Acao']),
+              DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', **medida_c['Acao']),
     ], 'Horizontal')
     ajuda = etiqueta('lblDispAjuda', '="Dia, hora de início, hora de fim e lugares mínimos (só salas)."', auto=True, cor='=evTextoSuave', Height='=20', Size='=evTamMeta',
                      Visible='=' + estreito, FillPortions='=0')
     filtros = cartao('conDispFiltros', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
-                                        'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, lblDispAjuda.Height + 12 + {empilhados}, 28 + 12 + 48)'}, [
+                                        'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, lblDispAjuda.Height + 12 + {empilhados}, 28 + 12 + 48) + 4'}, [
         grelha_separadores('conDispSeparadores', [
             separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 120,
             {'AlignInContainer': '=AlignInContainer.Stretch', 'LayoutAlignItems': '=LayoutAlignItems.Center'}),
@@ -1511,15 +1514,16 @@ def ecra_disponibilidade():
     resumo_chip = lambda n, texto, curto_txt, fundo_c, cor_c: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {curto}, {curto_txt}, {texto}))',
                                                                  '=' + fundo_c, '=' + cor_c, FillPortions='=0',
                                                                  # num ecrã muito estreito (320) as três não cabiam: cada uma fica com no máximo um terço da fila
-                                                                 Width=f'=Min({PILULA[1:]}, RoundDown((Parent.Width - 2 * 8) / 3, 0))')
+                                                                 Width=f'=Min({PILULA[1:]}, RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))')
     periodo = ('=If(locVer, Text(locIni, "dd/mm/yyyy") & ", das " & Text(locIni, "hh:mm") & " às " & Text(locFim, "hh:mm")'
                ', "Ainda sem consulta")')
-    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(locVer, 52 + 8 + 28, 52)', 'LayoutGap': '=8'}, [
+    cabeca = caixa('conDispResCabeca', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(locVer, 52 + 8 + 32, 52)', 'LayoutGap': '=8'}, [
         caixa('conDispResTexto', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=52', 'LayoutMinWidth': '=0'}, [
             etiqueta('lblDispResumo', '=If(locTipo = "Equipamentos", "Equipamentos", "Salas")', FontWeight='=FontWeight.Bold', Height='=28', Size='=evTamSeccao', **fixo),
             etiqueta('lblDispPeriodo', periodo, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Wrap='=false', **fixo),
         ]),
-        caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=28', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'Visible': '=locVer'}, [
+        caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=32', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
+                                       'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2', 'Visible': '=locVer'}, [
             resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro'),
             resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto'),
             resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto'),
@@ -1691,7 +1695,7 @@ def ecra_reservas():
     seps = [separador(f'btnResSep{n}', t, 'locFiltro', t, w, ', locRes: Blank(), locNovo: false, locConfirmar: ""') for n, t, w in
             [('PorValidar', 'Por validar', 120), ('Confirmadas', 'Confirmadas', 130), ('Todas', 'Todas', 90)]]
     lista_painel = painel_branco('conResLista', {'LayoutGap': '=12'}, [
-        caixa('conResListaTopo', {'FillPortions': '=0', 'Height': '=44', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8'}, [
+        caixa('conResListaTopo', {'FillPortions': '=0', 'Height': '=48', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
             etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
         ], 'Horizontal'),

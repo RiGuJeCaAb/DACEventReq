@@ -133,7 +133,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =545 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0) + If(lblEntrarTentativas.Visible, lblEntrarTentativas.Height - 22, 0)
+                        Height: =549 + If(conEntrarConta.Width < 220 + 4 + 120, 44, 0) + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0) + If(lblEntrarSub.Visible, lblEntrarSub.Height - 44, 0) + If(lblEntrarTentativas.Visible, lblEntrarTentativas.Height - 22, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -423,11 +423,15 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 220 + 4 + 120, 2 * 44, 44)
+                              Height: =If(Self.Width < 220 + 4 + 120, 2 * 44, 44) + 4
                               LayoutAlignItems: =LayoutAlignItems.Center
                               LayoutDirection: =If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                               LayoutGap: =0
                               LayoutJustifyContent: =LayoutJustifyContent.Center
+                              PaddingBottom: =2
+                              PaddingLeft: =2
+                              PaddingRight: =2
+                              PaddingTop: =2
                             Children:
                               - lblEntrarSemConta:
                                   Control: Label@2.5.1
