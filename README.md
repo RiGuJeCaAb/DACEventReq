@@ -36,8 +36,9 @@ a identidade Microsoft que abre a app pode ler.
 | Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito e publicado. D2-T01 a T10 validados |
 | Entrega D3: estatísticas por período, com sete gráficos (colunas, anéis e barras) e exportação CSV para o Excel | Feito e publicado. D3-T01 a T10 validados |
 | Correção dos contornos cortados nas pílulas e nos botões, e da vírgula na saudação do Painel | Feito, publicado e validado a 28/12 (C2-T19) |
+| Acertos da tarde de 28/12: cartão centrado e campos limpos em Entrar, Pedir acesso e Recuperar, observações inteiras no tablet e nota de A minha conta | Feito, publicado e visto na app publicada |
 | Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito e publicado. D4-T01 a T12 validados |
-| Solução exportada e desempacotada em `src/` | Feito a 28/12, com a app publicada nesse dia |
+| Solução exportada e desempacotada em `src/` | Feito a 28/12, com a última versão publicada nesse dia |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).
 

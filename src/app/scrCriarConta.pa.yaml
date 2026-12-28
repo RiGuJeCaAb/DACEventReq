@@ -11,7 +11,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar)
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); Reset(txtCriarNome); Reset(txtCriarEmail); Reset(drpCriarPerfil)
     Children:
       - conCriarContaEcra:
           Control: GroupContainer@1.5.0
@@ -128,6 +128,7 @@ Screens:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
                       Properties:
+                        AlignInContainer: =AlignInContainer.Center
                         BorderColor: =evLinha
                         BorderThickness: =1
                         DropShadow: =DropShadow.None
@@ -351,7 +352,6 @@ Screens:
                               HoverFill: =Color.Transparent
                               OnSelect: |-
                                 =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerCriarPassword: true, locVerCriarConfirmar: true}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo
@@ -455,7 +455,6 @@ Screens:
                         - btnCriarVoltar:
                             Control: Classic/Button@2.2.0
                             Properties:
-                              Align: =Align.Left
                               AlignInContainer: =AlignInContainer.Stretch
                               BorderColor: =Color.Transparent
                               BorderThickness: =1
@@ -468,7 +467,6 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: =Navigate(scrEntrar, ScreenTransition.Fade)
-                              PaddingLeft: =0
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               Size: =evTamCorpo

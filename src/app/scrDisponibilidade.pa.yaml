@@ -448,7 +448,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), lblDispAjuda.Height + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48)
+                              Height: =36 + 44 + 12 + If((scrDisponibilidade.Size = ScreenSize.Small || Self.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), lblDispAjuda.Height + 12 + (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 28 + 12 + 48) + 4
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -614,10 +614,13 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 48)
+                                    Height: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (If(locTipo = "Equipamentos", 4, 5) * 48 + If(locTipo = "Equipamentos", 3, 4) * 12), 48) + 4
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =12
                                     LayoutWrap: =true
+                                    PaddingBottom: =2
+                                    PaddingLeft: =1
+                                    PaddingTop: =2
                                   Children:
                                     - dpkDispData:
                                         Control: Classic/DatePicker@2.6.0
@@ -633,7 +636,7 @@ Screens:
                                           OnChange: |-
                                             =UpdateContext({locVer: false})
                                           Size: =evTamCorpo
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), Parent.Width, 150 + RoundDown((Parent.Width - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 150 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - drpDispInicio:
                                         Control: Classic/DropDown@2.3.1
                                         Properties:
@@ -656,7 +659,7 @@ Screens:
                                           SelectionColor: =Color.White
                                           SelectionFill: =evVerde
                                           Size: =evTamCorpo
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), Parent.Width, 96 + RoundDown((Parent.Width - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 96 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - drpDispFim:
                                         Control: Classic/DropDown@2.3.1
                                         Properties:
@@ -679,7 +682,7 @@ Screens:
                                           SelectionColor: =Color.White
                                           SelectionFill: =evVerde
                                           Size: =evTamCorpo
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), Parent.Width, 96 + RoundDown((Parent.Width - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 96 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - txtDispCapacidade:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:
@@ -703,7 +706,7 @@ Screens:
                                           RadiusTopRight: =10
                                           Size: =evTamCorpo
                                           Visible: =locTipo <> "Equipamentos"
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), Parent.Width, 160 + RoundDown((Parent.Width - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 160 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - btnDispVer:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -749,7 +752,7 @@ Screens:
                                           PressedFill: =evVerdeEscuro
                                           Size: =evTamCorpo
                                           Text: =If(locAOcupado, "A consultar…", "Ver disponibilidade")
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), Parent.Width, 180 + RoundDown((Parent.Width - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 180 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
                         - conDispResultados:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -777,7 +780,7 @@ Screens:
                                   Properties:
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(locVer, 52 + 8 + 28, 52)
+                                    Height: =If(locVer, 52 + 8 + 32, 52)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
                                   Children:
@@ -817,10 +820,14 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =28
+                                          Height: =32
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutMinWidth: =0
+                                          PaddingBottom: =2
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          PaddingTop: =2
                                           Visible: =locVer
                                         Children:
                                           - btnDispResumoLivres:
@@ -839,7 +846,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -856,7 +863,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -873,7 +880,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 * 8) / 3, 0))
+                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
