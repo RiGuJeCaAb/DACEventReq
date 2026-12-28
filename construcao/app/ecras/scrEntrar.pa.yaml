@@ -128,6 +128,7 @@ Screens:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
                       Properties:
+                        AlignInContainer: =AlignInContainer.Center
                         BorderColor: =evLinha
                         BorderThickness: =1
                         DropShadow: =DropShadow.None
@@ -441,7 +442,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     Height: =44
                                     Text: ="Ainda não tens conta?"
-                                    Width: =Min(220, conEntrarConta.Width)
+                                    Width: =If(conEntrarConta.Width < 220 + 4 + 120, Min(220, conEntrarConta.Width), 184)
                               - btnEntrarPedir:
                                   Control: Classic/Button@2.2.0
                                   Properties:

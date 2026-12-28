@@ -128,12 +128,13 @@ Screens:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
                       Properties:
+                        AlignInContainer: =AlignInContainer.Center
                         BorderColor: =evLinha
                         BorderThickness: =1
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
+                        Height: =64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12 + If(lblRecuperarTitulo.Visible, lblRecuperarTitulo.Height - 36, 0) + If(lblRecuperarSub.Visible, lblRecuperarSub.Height - 44, 0) + If(lblRecContador.Visible, lblRecContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -150,11 +151,12 @@ Screens:
                             Control: Label@2.5.1
                             Properties:
                               AlignInContainer: =AlignInContainer.Stretch
+                              AutoHeight: =true
                               Color: =evTexto
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Bold
                               Height: =36
-                              Size: =evTamTitulo
+                              Size: =Min(evTamTitulo, 23)
                               Text: ="Recuperar a palavra-passe"
                         - lblRecuperarSub:
                             Control: Label@2.5.1
