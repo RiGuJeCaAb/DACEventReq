@@ -3,16 +3,16 @@
 Cada parte da app chega como um kit: scripts que colas na consola do ambiente e ecrãs que colas no Power Apps Studio, com os
 passos e os testes. As partes estão por ordem, e cada uma assume que as anteriores já correram.
 
-| Parte | Scripts | Ecrãs | Estado (24/12/2026) |
+| Parte | Scripts | Ecrãs | Estado (28/12/2026) |
 |---|---|---|---|
 | [Incremento 1 · acesso e autenticação](#incremento-1--acesso-e-autenticação) | 01, 02, 03 | Entrar, Criar conta, Recuperar, Painel, Utilizadores, A minha conta | Testado (T01 a T14) |
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
-| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | Testado a 21/12 (C2-T01 a C2-T15) |
+| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | C2-T01 a T15 e T18 validados até 24/12, T16, T17 e T19 por validar |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
-| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T08 validados até 24/12, T09 e T10 por correr |
+| [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T10 validados até 24/12 |
 | [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 | [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
@@ -718,7 +718,7 @@ Cria e liga o fluxo. Não cria tabelas, colunas nem variáveis.
 | D3-T10 | Calcular um período de 3 meses e outro de 1 ano | O primeiro gráfico passa a «por semana» e a «por mês». A soma das colunas dá o cartão Reservas |
 
 Fica para o relatório: as estatísticas calculam-se na app sobre as linhas do período, até ao limite de linhas da app (500 por
-omissão, 2000 no máximo, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
+omissão, 10 000 no máximo segundo o Microsoft Learn, em Definições › Geral). Para volumes maiores, o passo seguinte seria uma vista agregada no Dataverse
 ou um relatório Power BI. O Power BI dentro da app ficou de fora a 24/12: quem o vê precisa de licença paga e de acesso
 próprio ao painel, com a conta Microsoft em vez do perfil da app (Microsoft Learn, Power BI tile control).
 
