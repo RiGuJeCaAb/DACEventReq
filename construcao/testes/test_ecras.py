@@ -1086,7 +1086,7 @@ def test_observacoes_contam_as_mudancas_de_linha():
     vistos = set()
     for nome, c in todos():
         if isinstance(nome, str) and re.match(r'lbl(Res|Ped|PedP|Pcl|Sai|Nov)Det(Obs|Motivo)$', nome):
-            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value))' in c['Properties']['Height'], nome
+            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 /' in c['Properties']['Height'], nome
             vistos.add(nome)
     assert {'lblResDetObs', 'lblPedDetObs', 'lblPedPDetObs', 'lblPclDetObs', 'lblSaiDetObs', 'lblNovDetObs'} <= vistos, vistos
 
@@ -1233,3 +1233,14 @@ def test_saudacao_do_painel_com_altura_da_letra():
     # A 26 pontos a linha tem 42 px mais 10 de margem: com 40 px a vírgula da saudação ficava cortada (visto a 24/12)
     t = {n: c for n, c in todos() if c}
     assert t['lblPainelOla']['Properties']['Height'].startswith('=10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(')
+
+
+def test_cartao_de_entrada_estreito_e_ao_centro():
+    # Visto a 28/12 na app publicada: sem AlignInContainer o Studio estica o cartão e a largura de 460 não conta
+    t = {n: c for n, c in todos() if c}
+    for s in ['Entrar', 'CriarConta', 'Recuperar']:
+        p = t[f'con{s}Cartao']['Properties']
+        assert p.get('AlignInContainer') == '=AlignInContainer.Center' and p['Width'] == '=Min(460, Parent.Width - 32)', s
+    # O título mais comprido não pode ficar cortado: letra mais pequena e altura que acompanha o texto
+    assert t['lblRecuperarTitulo']['Properties'].get('AutoHeight') == '=true'
+    assert 'lblRecuperarTitulo.Height' in t['conRecuperarCartao']['Properties']['Height']

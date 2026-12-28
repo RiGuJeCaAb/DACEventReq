@@ -332,7 +332,8 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
             extra += f" + If({n}.Visible, {n}.Height - {pr['Height'][1:]}, 0)"
     altura_cartao = f'{altura_cartao}{extra}'
     cartao = caixa(f'con{s}Cartao', {
-        'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=0', 'Height': f'={altura_cartao}',
+        # Sem isto o Studio põe Stretch e a largura de 460 não conta: o cartão enchia o ecrã
+        'AlignInContainer': '=AlignInContainer.Center', 'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'FillPortions': '=0', 'Height': f'={altura_cartao}',
         'LayoutGap': '=12', 'PaddingBottom': '=32', 'PaddingLeft': '=32', 'PaddingRight': '=32', 'PaddingTop': '=32',
         'RadiusBottomLeft': '=28', 'RadiusBottomRight': '=28', 'RadiusTopLeft': '=28', 'RadiusTopRight': '=28',
         'Width': f'=Min(460, Parent.Width - 32)',
@@ -423,7 +424,8 @@ def ecra_entrar():
         caixa('conEntrarConta', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=If(Self.Width < 220 + 4 + 120, 2 * 44, 44) + 4', 'LayoutAlignItems': '=LayoutAlignItems.Center',
                                  'PaddingBottom': '=2', 'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2',  # folga para o contorno do botão
                                  'LayoutDirection': '=If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
-            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44', Width='=Min(220, conEntrarConta.Width)'),
+            etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44',
+                     Width='=If(conEntrarConta.Width < 220 + 4 + 120, Min(220, conEntrarConta.Width), 184)'),  # 184: a frase à justa, para o par ficar ao centro
             botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Align='=Align.Center', Width='=120'),
         ], 'Horizontal'),
     ]
@@ -521,7 +523,8 @@ def ecra_recuperar():
     s = 'Recuperar'
     p2 = '=locPasso = 2'
     filhos = [
-        etiqueta('lblRecuperarTitulo', '="Recuperar a palavra-passe"', FontWeight='=FontWeight.Bold', Height='=36', Size='=evTamTitulo'),
+        # título comprido: letra que cabe numa linha do cartão de 460, e a altura acompanha se quebrar no telemóvel
+        etiqueta('lblRecuperarTitulo', '="Recuperar a palavra-passe"', AutoHeight='=true', FontWeight='=FontWeight.Bold', Height='=36', Size='=Min(evTamTitulo, 23)'),
         etiqueta('lblRecuperarSub', '=If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")',
                  auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamCorpo'),
         rotulo('lblRecEmailRot', 'E-mail'),
@@ -591,7 +594,8 @@ ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 112, 72)'
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
 # O mesmo para textos com mudanças de linha: as observações de uma reserva vinda de um pedido trazem Char(10), e contar só os
 # carateres do texto todo cortava-as no detalhe (visto a 24/12). Conta cada linha à parte.
-ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0))'
+# 10 por caratere e não 9: a 900 px a quebra por palavras gastava mais uma linha e a última ficava cortada (visto a 28/12).
+ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 / Max(1, Self.Width - 10), 0))'
 COM_PARAGRAFOS = ('Obs', 'Motivo')  # campos escritos em caixas de várias linhas
 
 
