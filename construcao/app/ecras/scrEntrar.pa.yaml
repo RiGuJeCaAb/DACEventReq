@@ -342,7 +342,7 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: =Navigate(scrRecuperar, ScreenTransition.Fade)
-                              PaddingLeft: =0
+                              PaddingLeft: =5
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
                               RadiusBottomLeft: =10
@@ -445,7 +445,7 @@ Screens:
                               - btnEntrarPedir:
                                   Control: Classic/Button@2.2.0
                                   Properties:
-                                    Align: =Align.Left
+                                    Align: =Align.Center
                                     BorderColor: =Color.Transparent
                                     BorderThickness: =1
                                     Color: =evVerde
@@ -458,7 +458,7 @@ Screens:
                                     HoverColor: =evVerdeEscuro
                                     HoverFill: =Color.Transparent
                                     OnSelect: =Navigate(scrCriarConta, ScreenTransition.Fade)
-                                    PaddingLeft: =0
+                                    PaddingLeft: =5
                                     PressedColor: =evVerdeEscuro
                                     PressedFill: =Color.Transparent
                                     RadiusBottomLeft: =10

@@ -208,7 +208,7 @@ def botao(nome, texto, ao_selecionar, tipo='primario', **o):
     }
     if tipo == 'ligacao':
         p['Align'] = "=Align.Left"
-        p['PaddingLeft'] = '=0'
+        p['PaddingLeft'] = '=5'  # igual às etiquetas e à margem da direita: com 0 o texto encostava ao contorno
     p.update(cores)
     p.update(o)
     return ctl(nome, 'Classic/Button@2.2.0', dict(sorted(p.items())))
@@ -424,7 +424,7 @@ def ecra_entrar():
                                  'PaddingBottom': '=2', 'PaddingLeft': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2',  # folga para o contorno do botão
                                  'LayoutDirection': '=If(Self.Width < 220 + 4 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Center'}, [
             etiqueta('lblEntrarSemConta', '="Ainda não tens conta?"', esticar=False, Align='=If(conEntrarConta.Width < 220 + 4 + 120, Align.Center, Align.Right)', Height='=44', Width='=Min(220, conEntrarConta.Width)'),
-            botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Width='=120'),
+            botao('btnEntrarPedir', '="Pedir acesso"', '=Navigate(scrCriarConta, ScreenTransition.Fade)', 'ligacao', Align='=Align.Center', Width='=120'),
         ], 'Horizontal'),
     ]
     # O aviso de bloqueio e a linha das tentativas só existem às vezes: somam-se aqui quando estão visíveis (o ecra_publico
@@ -481,7 +481,7 @@ def ecra_criar():
         rotulo('lblCriarConfirmarRot', 'Repetir a palavra-passe'),
         campo_senha('txtCriarConfirmar', 'Repetir a palavra-passe', 'A mesma palavra-passe', sugestao=True),
         botao('btnCriarPedir', '=If(locAOcupado, "A enviar…", "Pedir conta")', '=' + pedir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48'),
-        botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
+        botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', Align='=Align.Center', AlignInContainer='=AlignInContainer.Stretch'),
     ]
     altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 44 + 48 + 44 + 17 * 12
     return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); Reset(txtCriarNome); Reset(txtCriarEmail); Reset(drpCriarPerfil)')
@@ -536,8 +536,8 @@ def ecra_recuperar():
         etiqueta('lblRecConfirmarRot', '="Repetir a palavra-passe nova"', FontWeight='=FontWeight.Semibold', Height='=24', Visible=p2),
         campo_senha('txtRecConfirmar', 'Repetir a palavra-passe nova', 'A mesma palavra-passe', sugestao=True, Visible=p2),
         botao('btnRecDefinir', '=If(locAOcupado, "A gravar…", "Definir palavra-passe")', '=' + definir, AlignInContainer='=AlignInContainer.Stretch', DisplayMode='=If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)', Height='=48', Visible=p2),
-        botao('btnRecOutro', '="Pedir outro código"', '=UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch', Visible=p2),
-        botao('btnRecVoltar', '="Voltar a entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
+        botao('btnRecOutro', '="Pedir outro código"', '=UpdateContext({locPasso: 1, locMsg: ""}); Reset(txtRecCodigo)', 'ligacao', Align='=Align.Center', AlignInContainer='=AlignInContainer.Stretch', Visible=p2),
+        botao('btnRecVoltar', '="Voltar a entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', Align='=Align.Center', AlignInContainer='=AlignInContainer.Stretch'),
     ]
     # o contador só aparece no passo 2
     filhos[9]['lblRecContador']['Properties']['Visible'] = p2
