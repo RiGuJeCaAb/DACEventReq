@@ -31,13 +31,13 @@ a identidade Microsoft que abre a app pode ler.
 | Dados de exemplo (clientes, recursos, reservas) | Feito (scripts 05 e 06) |
 | Dados para os testes D1 a D4 (reservas, recursos e pedidos com datas a contar do dia dos testes) | Feito (script 13), corrido no ambiente a 23/12 |
 | Entrega C1: o Cliente envia pedidos com a ficha (Excel, Word, ODT, PDF) ou preenche-os na app, com anexos no SharePoint e leitura automática da ficha | Feito e testado (C1-T01 a C1-T14) |
-| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e publicado. C2-T01 a T15 e C2-T18 validados. Juntar recursos a um pedido e Observações inteiras (C2-T16 e T17) por validar |
+| Entrega C2: a equipa trata os pedidos dos clientes (começar a tratar, criar a reserva a partir do pedido, recusar com motivo e e-mail) | Feito e publicado. C2-T01 a T18 validados |
 | Entrega D1: saídas e devoluções (QR na app móvel, stock dos consumíveis, manutenção com danos, reserva Em uso e Concluída) | Feito e publicado. D1-T01 a T14 validados |
 | Entrega D2: alertas (atrasadas, stock, por validar, conflitos), reposição de stock e avisos por e-mail ao Gestor | Feito e publicado. D2-T01 a T10 validados |
 | Entrega D3: estatísticas por período, com sete gráficos (colunas, anéis e barras) e exportação CSV para o Excel | Feito e publicado. D3-T01 a T10 validados |
-| Correção dos contornos cortados nas pílulas e nos botões, e da vírgula na saudação do Painel | Feito no gerador e no rascunho do Studio. Por publicar e por validar (C2-T19) |
+| Correção dos contornos cortados nas pílulas e nos botões, e da vírgula na saudação do Painel | Feito, publicado e validado a 28/12 (C2-T19) |
 | Entrega D4: requisição e fatura em PDF (IVA 23 %, CSV para o ERP, fatura do Funcionário validada pelo Gestor) e menu ⋯ em cada reserva | Feito e publicado. D4-T01 a T12 validados |
-| Solução exportada e desempacotada em `src/` | Feito a 24/12, antes das correções da tarde desse dia. Falta voltar a exportar depois da próxima publicação |
+| Solução exportada e desempacotada em `src/` | Feito a 28/12, com a app publicada nesse dia |
 
 O detalhe de cada parte, com os passos e os testes, está em [`construcao/README.md`](construcao/README.md).
 
