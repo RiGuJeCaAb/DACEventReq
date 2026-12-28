@@ -1086,7 +1086,7 @@ def test_observacoes_contam_as_mudancas_de_linha():
     vistos = set()
     for nome, c in todos():
         if isinstance(nome, str) and re.match(r'lbl(Res|Ped|PedP|Pcl|Sai|Nov)Det(Obs|Motivo)$', nome):
-            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value))' in c['Properties']['Height'], nome
+            assert 'Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 /' in c['Properties']['Height'], nome
             vistos.add(nome)
     assert {'lblResDetObs', 'lblPedDetObs', 'lblPedPDetObs', 'lblPclDetObs', 'lblSaiDetObs', 'lblNovDetObs'} <= vistos, vistos
 

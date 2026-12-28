@@ -594,7 +594,8 @@ ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 112, 72)'
 ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
 # O mesmo para textos com mudanças de linha: as observações de uma reserva vinda de um pedido trazem Char(10), e contar só os
 # carateres do texto todo cortava-as no detalhe (visto a 24/12). Conta cada linha à parte.
-ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 9 / Max(1, Self.Width - 10), 0))'
+# 10 por caratere e não 9: a 900 px a quebra por palavras gastava mais uma linha e a última ficava cortada (visto a 28/12).
+ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 / Max(1, Self.Width - 10), 0))'
 COM_PARAGRAFOS = ('Obs', 'Motivo')  # campos escritos em caixas de várias linhas
 
 
