@@ -484,7 +484,7 @@ def ecra_criar():
         botao('btnCriarVoltar', '="Já tenho conta: entrar"', '=Navigate(scrEntrar, ScreenTransition.Fade)', 'ligacao', AlignInContainer='=AlignInContainer.Stretch'),
     ]
     altura = 64 + 36 + 44 + 5 * 24 + 4 * 48 + 48 + 40 + 40 + 44 + 48 + 44 + 17 * 12
-    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarNome); Reset(txtCriarEmail); Reset(drpCriarPerfil); Reset(txtCriarPassword); Reset(txtCriarConfirmar)')
+    return ecra_publico('scrCriarConta', filhos, altura, AO_ABRIR_PUBLICO + '; UpdateContext({locSugestao: "", locVerCriarPassword: false, locVerCriarConfirmar: false}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); Reset(txtCriarNome); Reset(txtCriarEmail); Reset(drpCriarPerfil)')
 
 
 # scrRecuperar (dois passos: pedir o código, definir a palavra-passe nova)
@@ -542,7 +542,7 @@ def ecra_recuperar():
     # o contador só aparece no passo 2
     filhos[9]['lblRecContador']['Properties']['Visible'] = p2
     altura = '=64 + 36 + 44 + 24 + 48 + 44 + If(locPasso = 2, 3 * 24 + 3 * 48 + 40 + 44 + 48 + 44 + 10 * 12, 48 + 12) + 5 * 12'
-    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecEmail); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar)')
+    return ecra_publico('scrRecuperar', filhos, altura[1:], AO_ABRIR_PUBLICO + '; UpdateContext({locPasso: 1, locSugestao: "", locVerRecNova: false, locVerRecConfirmar: false}); Reset(txtRecCodigo); Reset(txtRecNova); Reset(txtRecConfirmar); Reset(txtRecEmail)')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
