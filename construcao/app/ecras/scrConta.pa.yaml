@@ -795,7 +795,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =44
                                           Size: =evTamMeta
-                                          Text: ="O nome, o e-mail e o perfil são mudados pelo Gestor. Se algum estiver errado, fala com ele."
+                                          Text: ="O perfil é mudado pelo Gestor. O nome e o e-mail não se mudam na app. Se algum estiver errado, fala com ele."
                                           VerticalAlign: =VerticalAlign.Top
                               - conContaSenha:
                                   Control: GroupContainer@1.5.0
