@@ -606,13 +606,15 @@ em Recursos.
 | D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
 | D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma reserva feita na app. Só surge numa reserva de exemplo do script 06 criada Em uso sem a saída da sala e dos consumíveis (é dos dados, não é erro), ou quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
-Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
-transações), por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor, e duas pessoas a registar a
-mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a reserva e o stock mesmo antes de
-gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock: …»), e uma reserva que o Gestor
-cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já ficou Em manutenção (vem antes da
-linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com **Repor stock** nos Alertas. A saída é
-de todos os recursos por sair de uma vez; a devolução pode ser parcial.
+Fica para o relatório: o stock lê-se e grava-se em dois passos, porque o Power Automate não tem gravação condicional atómica.
+O [pedido de alterações em grupo](https://learn.microsoft.com/power-automate/dataverse/change-set) do Dataverse grava tudo ou
+nada, mas não admite leituras nem ciclos. Por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor,
+e duas pessoas a registar a mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a
+reserva e o stock mesmo antes de gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock:
+…»), e uma reserva que o Gestor cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já
+ficou Em manutenção (vem antes da linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com
+**Repor stock** nos Alertas, que só soma, ou no ecrã Recursos. A saída é de todos os recursos por sair de uma vez; a
+devolução pode ser parcial.
 
 # Entrega D2 · alertas e reposição de stock
 
@@ -820,8 +822,8 @@ esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
 | D4-T12 | Contas de um consumível: sair 10, devolver 3, preço 2,00 € | A linha da fatura diz 7 unidades e 14,00 € |
 
 Fica para o relatório: a conversão para PDF passa pelo OneDrive de quem é dono da ligação (a pasta temporária esvazia-se a cada
-PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e
-tenta até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
+PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e,
+se falhar, repete até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
