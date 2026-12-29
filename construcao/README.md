@@ -876,7 +876,7 @@ Depois: Guardar, Verificador de aplicações e publicar.
 
 | Teste | Passos | Esperado |
 |---|---|---|
-| R-T01 | Em Esqueci-me da palavra-passe, pedir um código para um e-mail sem conta e escrever 000000 | «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
+| R-T01 | Em Esqueci-me da palavra-passe, pedir um código com o e-mail de uma conta que existe e escrever 000000. Repetir com um e-mail sem conta | O código chega ao e-mail guardado na conta. Das duas vezes a resposta é «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
 | R-T02 | Depois de publicar o serviço, entrar com uma conta que já existia | Abre o Painel |
 | R-T03 | Como Cliente, enviar a ficha Word preenchida só nos cinco campos obrigatórios e carregar em Atualizar | A leitura fica «Lida», com o tipo, o recurso e o dia com as horas, e mais nenhum campo. Com a versão antiga do serviço ficava «Incompleta», com as instruções da ficha nos campos opcionais |
 | R-T04 | Falhar cinco vezes a entrada com um e-mail e depois uma vez com outro | O segundo mostra «Tentativa falhada 1 de 5», sem o relógio |
