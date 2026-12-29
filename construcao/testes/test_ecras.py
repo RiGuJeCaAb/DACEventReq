@@ -262,6 +262,22 @@ def _acoes(fluxo):
     return d['properties']['definition']['actions']['Tentar']['actions']
 
 
+def _todas_as_acoes(fluxo):
+    """As ações de um fluxo pelo nome, também as que estão dentro de condições, âmbitos e casos."""
+    saida = {}
+
+    def entrar(no):
+        for nome, a in (no.get('actions') or {}).items():
+            saida[nome] = a
+            entrar(a)
+        for ramo in [no.get('else'), no.get('default'), *(no.get('cases') or {}).values()]:
+            if ramo:
+                entrar(ramo)
+
+    entrar(json.load(open(os.path.join(SAIDA_FLUXOS, fluxo + '.json'), encoding='utf-8'))['properties']['definition'])
+    return saida
+
+
 def test_decidir_recusa_conta_que_mudou():
     a = _acoes('EvReq_Conta_Decidir')
     assert "triggerBody()?['text_6']" in a['Validar']['expression']
@@ -1244,3 +1260,24 @@ def test_cartao_de_entrada_estreito_e_ao_centro():
     # O título mais comprido não pode ficar cortado: letra mais pequena e altura que acompanha o texto
     assert t['lblRecuperarTitulo']['Properties'].get('AutoHeight') == '=true'
     assert 'lblRecuperarTitulo.Height' in t['conRecuperarCartao']['Properties']['Height']
+
+
+def test_os_emails_vao_para_o_endereco_da_conta_e_sem_html_de_quem_escreveu():
+    """O Dataverse não distingue acentos ao comparar textos: «joão@» encontra a conta «joao@». O código de recuperação e o aviso
+    ao dono seguem por isso para o endereço gravado na conta, e nunca para o que foi escrito na app. O nome, o e-mail e o motivo
+    que alguém escreveu entram nos e-mails sem marcas de HTML."""
+    gravado = "@{first(outputs('Procurar')?['body/value'])?['gev_email']}"
+    for fluxo, acao in (('EvReq_Recuperar_Pedir', 'Enviar_codigo'), ('EvReq_Conta_Criar', 'Avisar_dono')):
+        a = _todas_as_acoes(fluxo)
+        assert a[acao]['inputs']['parameters']['emailMessage/To'] == gravado, fluxo
+        assert 'gev_email' in a['Procurar']['inputs']['parameters']['$select'].split(','), fluxo
+    corpo = _todas_as_acoes('EvReq_Conta_Criar')['Avisar_gestores']['inputs']['parameters']['emailMessage/Body']
+    assert corpo.count("'&lt;'") == 2, 'o nome e o e-mail escritos por quem pediu'
+    assert "'&lt;'" in _todas_as_acoes('EvReq_Conta_Decidir')['Email_recusar']['inputs']['parameters']['emailMessage/Body']
+
+
+def test_o_codigo_errado_responde_como_uma_conta_que_nao_existe():
+    """Na recuperação, o código errado de uma conta que existe e um e-mail sem conta recebem a mesma resposta."""
+    respostas = {n: a['inputs']['body']['mensagem'] for n, a in _todas_as_acoes('EvReq_Recuperar_Definir').items() if a['type'] == 'Response'}
+    codigo = {n: m for n, m in respostas.items() if 'ódigo' in m}
+    assert 'Responder_codigo_errado' in codigo and len(codigo) >= 2 and len(set(codigo.values())) == 1, codigo

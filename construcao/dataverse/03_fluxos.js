@@ -168,8 +168,9 @@ const validarSessao = (iToken) => ({
 
 // 4 · EvReq_Conta_Criar ---------------------------------------------------------------------------------------------------
 const PERFIL_PEDIDO = `toLower(${LIMPA(2)})`;
-// O nome vai para e-mails em HTML: sem <, > nem & por escapar
-const NOME_HTML = `replace(replace(replace(${LIMPA(0)},'&','&amp;'),'<','&lt;'),'>','&gt;')`;
+// O que alguém escreveu e vai para um e-mail em HTML: sem <, > nem & por escapar
+const html = (e) => `replace(replace(replace(string(${e}),'&','&amp;'),'<','&lt;'),'>','&gt;')`;
+const NOME_HTML = html(LIMPA(0));
 const PEDIDO_OK = 'Pedido de conta registado. Quando o Gestor o aprovar, recebes um e-mail e podes entrar.';
 const contaCriar = {
   gatilho: gatilhoApp([
@@ -190,12 +191,13 @@ const contaCriar = {
         },
         default: { actions: {} },
       },
-      Procurar: dv('ListRecords', { entityName: UT, $top: 1, $select: c('utilizadorid'), $filter: `${c('email')} eq '@{${aspas(EMAIL(1))}}'` }, { Validar: ['Succeeded'] }),
+      Procurar: dv('ListRecords', { entityName: UT, $top: 1, $select: `${c('utilizadorid')},${c('email')}`, $filter: `${c('email')} eq '@{${aspas(EMAIL(1))}}'` }, { Validar: ['Succeeded'] }),
       // Um e-mail que já tem conta recebe a mesma resposta, para a app não revelar que contas existem. O dono do e-mail é avisado.
       Ja_existe: se({ greater: ["@length(outputs('Procurar')?['body/value'])", 0] }, { Procurar: ['Succeeded'] }, {
         actions: {
           Responder_ja_existe: responder({ resultado: 'ok', mensagem: PEDIDO_OK }, {}),
-          Avisar_dono: enviarEmail('dono', `@{${EMAIL(1)}}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Nome indicado no pedido (escrito por quem pediu, não verificado): <b>@{${NOME_HTML}}</b></p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Recuperar palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, { Responder_ja_existe: ['Succeeded'] }),
+          // O Dataverse não distingue acentos ao comparar: o aviso vai para o endereço gravado na conta, não para o que foi escrito
+          Avisar_dono: enviarEmail('dono', `@{first(outputs('Procurar')?['body/value'])?['${c('email')}']}`, 'DACEventReq: pedido de conta com o teu e-mail', `<p>Alguém pediu uma conta na app DACEventReq da GesEventos com este e-mail, que já tem conta. Não foi criada outra.</p><p>Nome indicado no pedido (escrito por quem pediu, não verificado): <b>@{${NOME_HTML}}</b></p><p>Se não foste tu, não precisas de fazer nada. Se esqueceste a palavra-passe, usa «Esqueci-me da palavra-passe» no ecrã de entrada.</p>${LIGACAO}`, { Responder_ja_existe: ['Succeeded'] }),
           Terminar_ja_existe: terminar({ Avisar_dono: ['Succeeded', 'Failed'] }),
         },
       }),
@@ -218,7 +220,7 @@ const contaCriar = {
       Ler_gestores: dv('ListRecords', { entityName: UT, $select: c('email'), $filter: `${c('perfil')} eq ${PERFIL.gestor} and ${c('estadoconta')} eq ${CONTA.ativa}` }, { Confirmar_pedido: ['Succeeded', 'Failed'] }),
       Emails_gestores: { runAfter: { Ler_gestores: ['Succeeded'] }, type: 'Select', inputs: { from: "@outputs('Ler_gestores')?['body/value']", select: `@item()?['${c('email')}']` } },
       Ha_gestores: se({ greater: ["@length(body('Emails_gestores'))", 0] }, { Emails_gestores: ['Succeeded'] }, {
-        actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${NOME_HTML}}</b> (@{${EMAIL(1)}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
+        actions: { Avisar_gestores: enviarEmail('gestores', "@{join(body('Emails_gestores'),';')}", 'DACEventReq: conta nova à espera de aprovação', `<p><b>@{${NOME_HTML}}</b> (@{${html(EMAIL(1))}}) pediu uma conta com o perfil <b>@{if(equals(${PERFIL_PEDIDO},'funcionario'),'Funcionário','Cliente')}</b>.</p><p>Aprova ou recusa em Utilizadores.</p>${LIGACAO}`, {}) },
       }),
       }),
     }),
@@ -381,7 +383,7 @@ const decidir = {
           Recusar: {
             case: 'recusar', actions: {
               Gravar_recusar: atualizar(UT, `@${A}?['${c('utilizadorid')}']`, { [c('estadoconta')]: CONTA.recusada, [c('motivodecisao')]: `@{${MOTIVO}}` }),
-              Email_recusar: avisoConta('recusar', 'DACEventReq: pedido de conta recusado', `<p>O teu pedido de conta na app DACEventReq foi recusado.</p><p>Motivo: @{${MOTIVO}}</p>`, { Gravar_recusar: ['Succeeded'] }),
+              Email_recusar: avisoConta('recusar', 'DACEventReq: pedido de conta recusado', `<p>O teu pedido de conta na app DACEventReq foi recusado.</p><p>Motivo: @{${html(MOTIVO)}}</p>`, { Gravar_recusar: ['Succeeded'] }),
             },
           },
           Bloquear: {
@@ -422,12 +424,13 @@ const recuperarPedir = {
   gatilho: gatilhoApp([['Email', 'E-mail da conta']]),
   acoes: {
     ...tentar({
-      Procurar: dv('ListRecords', { entityName: UT, $top: 1, $select: `${c('utilizadorid')},${c('nome')}`, $filter: `${c('email')} eq '@{${aspas(EMAIL(0))}}' and ${c('estadoconta')} eq ${CONTA.ativa}` }),
+      Procurar: dv('ListRecords', { entityName: UT, $top: 1, $select: `${c('utilizadorid')},${c('nome')},${c('email')}`, $filter: `${c('email')} eq '@{${aspas(EMAIL(0))}}' and ${c('estadoconta')} eq ${CONTA.ativa}` }),
       Ha_conta: se({ greater: ["@length(outputs('Procurar')?['body/value'])", 0] }, { Procurar: ['Succeeded'] }, {
         actions: {
           // Código de 6 algarismos gerado na própria atualização (protegida) e lido da resposta dela
           Gravar_codigo: atualizar(UT, `@${R}?['${c('utilizadorid')}']`, { [c('codigorecuperacao')]: '@{rand(100000,1000000)}', [c('codigoexpira')]: '@addMinutes(utcNow(),15)', [c('codigotentativas')]: 0 }, {}, SEGURO),
-          Enviar_codigo: enviarEmail('codigo', `@{${EMAIL(0)}}`, 'DACEventReq: código para recuperar a palavra-passe', `<p>O teu código é <b style="font-size:20px">@{outputs('Gravar_codigo')?['body/${c('codigorecuperacao')}']}</b>.</p><p>Vale 15 minutos e só uma vez. Se não pediste este código, ignora este e-mail: a tua palavra-passe não muda.</p>`, { Gravar_codigo: ['Succeeded'] }, true),
+          // O Dataverse não distingue acentos ao comparar («joão@» encontra «joao@»): o código vai sempre para o endereço gravado na conta
+          Enviar_codigo: enviarEmail('codigo', `@{${R}?['${c('email')}']}`, 'DACEventReq: código para recuperar a palavra-passe', `<p>O teu código é <b style="font-size:20px">@{outputs('Gravar_codigo')?['body/${c('codigorecuperacao')}']}</b>.</p><p>Vale 15 minutos e só uma vez. Se não pediste este código, ignora este e-mail: a tua palavra-passe não muda.</p>`, { Gravar_codigo: ['Succeeded'] }, true),
           Atividade_pedir: atividade('Código de recuperação pedido', `@{${R}?['${c('utilizadorid')}']}`, '', `${R}?['${c('utilizadorid')}']`, { Enviar_codigo: ['Succeeded'] }),
         },
       }),
@@ -438,7 +441,7 @@ const recuperarPedir = {
 };
 
 // 9 · EvReq_Recuperar_Definir ------------------------------------------------------------------------------------------
-const INVALIDO_COD = 'Código inválido ou expirado. Pede um código novo.';
+const INVALIDO_COD = 'Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.';
 const recuperarDefinir = {
   gatilho: gatilhoApp([['Email', 'E-mail da conta'], ['Codigo', 'Código de 6 algarismos recebido por e-mail'], ['NovaPassword', 'Palavra-passe nova, 15 a 128 carateres']]),
   acoes: {
@@ -456,7 +459,7 @@ const recuperarDefinir = {
       Codigo_errado: se({ not: { equals: [`@${LIMPA(1)}`, `@${R}?['${c('codigorecuperacao')}']`] } }, { Sem_codigo: ['Succeeded'] }, {
         actions: {
           Contar_erro: atualizar(UT, `@${R}?['${c('utilizadorid')}']`, { [c('codigotentativas')]: `@add(coalesce(${R}?['${c('codigotentativas')}'],0),1)` }),
-          Responder_codigo_errado: responder({ resultado: 'erro', mensagem: 'O código não está certo. Confirma o último e-mail recebido.' }, { Contar_erro: ['Succeeded'] }),
+          Responder_codigo_errado: responder({ resultado: 'erro', mensagem: INVALIDO_COD }, { Contar_erro: ['Succeeded'] }),
           Terminar_codigo_errado: terminar({ Responder_codigo_errado: ['Succeeded'] }),
         },
       }),
