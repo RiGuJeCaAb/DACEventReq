@@ -58,7 +58,7 @@ unset CHAVE
 
 A primeira deve dar `400` com «pelo menos 15 caracteres» e a segunda `200`. Os valores de teste não são palavras-passe de ninguém.
 
-Uma consequência a registar: o fluxo `DAC2627_Utilizador_DefinirPassword`, da app das fichas, ainda valida 8 carateres, por isso aí uma palavra-passe nova entre 8 e 14 carateres passa a ser recusada pelo serviço. As que já existem continuam a entrar.
+Uma consequência a registar: o serviço é partilhado com a app das fichas (DAC2627), que ainda validava 8 carateres. O fluxo `DAC2627_Utilizador_DefinirPassword` e o ecrã da conta dessa app passaram também a pedir 15, a 12 e 13 de dezembro. As palavras-passe que já existiam continuam a entrar.
 
 ## 1. Abrir a consola no endereço da organização
 
