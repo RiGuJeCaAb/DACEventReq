@@ -8,24 +8,24 @@ Os links acima são privados (claude.ai). O passo a passo de construção e os t
 
 ## Mockups e capturas de ecrã
 
-Os mockups não vão ser refeitos. Ficam como o desenho da fase de planeamento, como pede o enunciado. No fim do projeto
-exportam-se os mockups em PDF e tiram-se **capturas de ecrã reais da app publicada**, as duas coisas para
-[`mockups/`](mockups/README.md) e para o relatório. O relatório põe-nas lado a lado para mostrar o que mudou entre o
-planeado e o construído.
+Os mockups não vão ser refeitos. Ficam como o desenho da fase de planeamento, como pede o enunciado. As 25 **capturas de ecrã
+reais da app publicada** foram tiradas a 28/12/2026 e já estão nos manuais e em parte das figuras do relatório, que compara o
+planeado com o construído. Falta juntar a [`mockups/`](mockups/README.md) essas capturas e os mockups em PDF.
 
 ## Decisões principais
 
 **Planeamento (08/12/2026)**
 
 - Nome da app: DACEventReq. Empresa: GesEventos S.A.
-- Tema verde (madeira #2F6B4F / #1F4A36, terra #E9C27A, fundo #F6F4EF, água #24507A, fogo #9A3624 só para alertas).
+- Tema verde (madeira #2F6B4F / #1F4A36, terra #E9C27A, fundo #F6F4EF, água #24507A, fogo #9A3623 só para alertas).
 - Perfil Cliente regista pedidos e vê o estado. A app lê os dados da ficha de pedido (desde 18/12 o Cliente também os pode
   preencher num formulário da app).
 - Limite de 20 MB por ficheiro. Tipos aceites: PDF, imagens (JPG, PNG, GIF, TIFF, WEBP, HEIC, JXL), Office (DOC, DOCX,
   XLSX, RTF…), OpenDocument (ODT, ODS, ODP), TXT, CSV, MSG, EML.
 - Ficheiros numa biblioteca SharePoint e metadados no Dataverse.
 - XLSX lido pelo conector Excel Online (Business). Word/ODT/PDF/TXT/CSV/MSG/EML lidos por um endpoint no App Service,
-  chamado com a ação HTTP. Fotos e digitalizações ficam para a equipa ler.
+  chamado com a ação HTTP. Fotos e digitalizações ficam para a equipa ler. (Na construção o XLSX e o ODS passaram a ser lidos
+  pelo mesmo endpoint, e o conector Excel só mantém a lista de recursos da ficha em branco.)
 
 **Construção (09/12 a 16/12/2026)**
 
