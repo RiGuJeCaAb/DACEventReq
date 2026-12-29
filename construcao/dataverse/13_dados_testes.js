@@ -15,9 +15,10 @@
 //     existem, com todos os campos do formulário. Sem ficheiros: os ficheiros reais são os que enviaste a 18/12.
 //
 // Idempotente: um recurso com o mesmo nome, uma reserva com a mesma marca «Teste T-nn» ou um pedido com a marca «Teste P-nn»
-// ficam como estão. Para repetir os testes noutro dia, apaga na app as reservas «Teste T-» (e os pedidos «Teste P-») e corre
-// outra vez. Não cria contas nem escreve palavras-passe. Nenhum recurso fica com duas reservas ao mesmo tempo: o script lê as
-// linhas que já existem e salta o recurso ocupado nesse horário.
+// ficam como estão. Para repetir os testes noutro dia, apaga as reservas «Teste T-» e os pedidos «Teste P-» nas tabelas Reserva
+// e Pedido do cliente, em make.powerapps.com (a app não apaga registos), e corre outra vez. Não cria contas nem escreve
+// palavras-passe. Nenhum recurso fica com duas reservas ao mesmo tempo: o script lê as linhas que já existem e salta o recurso
+// ocupado nesse horário.
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
 const API = '/api/data/v9.2/';
@@ -291,7 +292,7 @@ for (const [k, p] of PLANO.entries()) {
     }
   } catch (e) {
     try { await chamar('DELETE', `${RES}(${id})`); }
-    catch (e2) { throw new Error(`${e.message}. E não foi possível apagar a reserva incompleta ${marca}: apaga-a na app e corre outra vez. ${e2.message}`); }
+    catch (e2) { throw new Error(`${e.message}. E não foi possível apagar a reserva incompleta ${marca}: apaga-a na tabela Reserva, em make.powerapps.com, e corre outra vez. ${e2.message}`); }
     throw e;
   }
   if (ocupa) for (const l of linhas) if (l.r.tipo !== 'consumivel') ocupar(l.r.id, ini, fim);

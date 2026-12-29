@@ -131,7 +131,7 @@ As contas de teste são contas **da app**, criadas na própria app em **Pedir ac
 4. Abre `app/ecras/App.pt.txt`. Seleciona o objeto **App** na Vista de árvore e cola cada bloco na **barra de fórmulas** da propriedade com o mesmo nome (Formulas, OnStart, StartScreen), a substituir o que lá estiver. Na barra de fórmulas, não na árvore: colado na árvore, o Studio lê o texto como YAML e dá `PA1001`.
 5. Cola os ecrãs por esta ordem: `scrEntrar`, `scrCriarConta`, `scrRecuperar`, `scrPainel`, `scrUtilizadores`, `scrConta`. Para cada um, abre o ficheiro no GitHub, **Raw**, copia tudo, clica na Vista de árvore e faz Ctrl+V. O Studio converte as fórmulas para o formato português ao colar, e só aceita a colagem com um Ctrl+V teu.
 6. Elimina o `Screen1` que vem com a app nova (eliminar, nunca renomear).
-7. **Guardar**, fechar o Studio e voltar a abrir a app. Os ecrãs referem-se uns aos outros (o `scrEntrar` abre o `scrPainel` e o `scrPainel` volta ao `scrEntrar`), por isso os primeiros podem mostrar um erro de nome desconhecido até os outros entrarem. Ao recarregar, esses erros desaparecem. Se algum ficar, abre o **Verificador de aplicações** e manda-me o texto do erro.
+7. **Guardar**, fechar o Studio e voltar a abrir a app. Os ecrãs referem-se uns aos outros (o `scrEntrar` abre o `scrPainel` e o `scrPainel` volta ao `scrEntrar`), por isso os primeiros podem mostrar um erro de nome desconhecido até os outros entrarem. Ao recarregar, esses erros desaparecem. Se algum ficar, o **Verificador de aplicações** mostra o texto do erro e o controlo onde está.
 8. No Verificador, os avisos de acessibilidade esperados são só os de tabulação em etiquetas decorativas. O Desempenho deve ficar a zero.
 
 ## 7. Publicar e partilhar
@@ -169,17 +169,17 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T11 | RF19 | O Gestor bloqueia uma conta com sessão aberta | Na conta bloqueada, a ação seguinte responde «A sessão expirou ou não é válida» |
 | T12 | RNF15 | Mudar à mão a coluna Expira em de uma sessão para o passado e tentar decidir uma conta | O fluxo recusa e a app pede nova entrada |
 | T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão e um traço nos campos que não interessam) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app. No fim, **Sair** com essa conta para o testemunho deixar de valer |
-| T14 | RF19 | O Gestor tenta decidir a própria conta | Botões desativados na app e, forçando o fluxo, «Não podes decidir a tua própria conta» |
+| T14 | RF19 | O Gestor tenta decidir a própria conta | Na app os botões não aparecem e lê-se «Esta é a tua conta. As decisões sobre ela são de outro Gestor.» Forçando o fluxo, «Não podes decidir a tua própria conta» |
 
 ## 10. Fechar o incremento
 
 1. Exporta a solução DACEventReq não gerida.
-2. Corre `python3 construcao/trazer_app.py` com o `.zip`, como no `README.md` da raiz. O script retira os valores das variáveis e os endereços do ambiente, e para se encontrar algum no resultado.
+2. Corre `python3 construcao/trazer_app.py` com o `.zip`, como no `README.md` da raiz. O script retira os valores atuais e predefinidos das variáveis e os endereços do ambiente, e para se encontrar algum no resultado.
 3. Vê as diferenças, faz commit e apaga o `.zip`, que leva a chave do serviço.
 
 ## Decisões técnicas deste incremento
 
-**O testemunho da sessão fica numa coluna protegida, não como resumo.** O plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil de segurança de colunas para ninguém. Só os fluxos o leem, e uma identidade Microsoft não administradora que abra a app (por exemplo a do docente, com a função DACEventReq Abrir app) também não o vê pela API. O risco que fica é o de um administrador do sistema, que lê tudo, incluindo quem publica a app, e isso entra no relatório.
+**O testemunho da sessão fica numa coluna protegida, não como resumo.** A primeira versão do plano dizia que o Dataverse guardava só o resumo do testemunho. O Power Automate não tem nenhuma função de hash, por isso cada ação teria de chamar o serviço do App Service só para calcular o resumo, e o plano F1 adormece (14 segundos no primeiro pedido). A alternativa adotada, que já correu bem na DAC2627, guarda o testemunho aleatório de 64 carateres numa coluna com segurança de coluna, sem perfil de segurança de colunas para ninguém. Só os fluxos o leem, e uma identidade Microsoft não administradora que abra a app (por exemplo a do docente, com a função DACEventReq Abrir app) também não o vê pela API. O risco que fica é o de um administrador do sistema, que lê tudo, incluindo quem publica a app, e isso entra no relatório.
 
 Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na avaliação que o testemunho está protegido.
 
@@ -259,7 +259,7 @@ Correr outra vez não muda nada que já esteja certo.
 
 A disponibilidade com reservas só se testa a sério na entrega B, quando houver reservas.
 
-No teste A-T01, escolhe depois um equipamento com preço e confirma que o detalhe mostra o preço e o n.º de série. Se aparecerem vazios, avisa antes de gravar.
+No teste A-T01, escolhe depois um equipamento com preço e confirma que o detalhe mostra o preço e o n.º de série. Se aparecerem vazios, não graves sem saberes porquê.
 
 # Entrega B · reservas, validação e os meus pedidos
 
@@ -347,7 +347,7 @@ AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint d
 «GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
 Cria também a biblioteca **Modelos** e grava nela as quatro fichas em branco (vão dentro do script, iguais às de
 `sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. Com isso, a lista de recursos da
-ficha Excel volta aos exemplos, até mudares na app o nome, o tipo ou o estado de um recurso, que é o que acorda o fluxo
+ficha Excel volta aos exemplos, até gravares um recurso na app, mesmo sem mudar nada, que é o que acorda o fluxo
 `EvReq_Modelos_Recursos`. Por isso não corras o 07 outra vez sem ser preciso. As fichas são feitas pelos geradores de
 `sharepoint/fichas/` (`gerar_ficha_xlsx.py` e `gerar_fichas_texto.py` para Word, ODT e PDF): se mudares uma ficha, volta a meter o Base64 no 07.
 No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
@@ -425,15 +425,15 @@ cliente e os Ficheiros dos pedidos). Ninguém escreve nelas diretamente: só o f
 | C1-T01 | Correr o 07 e o 08 duas vezes cada | A segunda vez diz «já existe» e não cria nada em duplicado |
 | C1-T02 | Entrar como Funcionário e olhar para o menu | Não aparece «Os meus pedidos» nem há forma de chegar a Enviar pedido (se lá chegasse por outro caminho, o ecrã devolvia-o ao painel) |
 | C1-T03 | Cliente envia uma ficha .xlsx preenchida, sem anexos | Mensagem «Pedido P-… enviado», o pedido aparece Recebido com leitura Por ler e, depois de Atualizar, Lida ou Incompleta com os campos da ficha |
-| C1-T04 | Ver no SharePoint | O ficheiro está em Pedidos › 01-Recebidos › cliente › ano › mês, com o nome AAAAMMDD-HHmmss_ficha_nome.xlsx |
+| C1-T04 | Ver no SharePoint | O ficheiro está em Pedidos › 01-Recebidos › cliente › ano › mês, com o nome AAAAMMDD-HHmmss_xxxxxxxx_ficha_nome.xlsx (xxxxxxxx são 8 carateres ao acaso) |
 | C1-T05 | Ficha com 3 anexos (PDF, JPG e DOCX) | O pedido mostra 4 ficheiros e a ficha com SHA-256 (vê-se no Dataverse) |
 | C1-T06 | Tentar juntar um ficheiro de 25 MB e um .exe | O controlo recusa os dois antes de enviar |
 | C1-T07 | Ficha em JPG | Pedido criado com leitura Sem leitura e a mensagem «a equipa vai abri-lo» |
 | C1-T08 | Juntar 1 anexo a um pedido Recebido | Aparece nos ficheiros; com 5 ficheiros a área Juntar anexos desaparece |
 | C1-T09 | Mudar o valor da URL do serviço para `desligado` (texto sem https://, não apagar: um valor apagado pode continuar a ser usado), correr o 08 e esperar que o histórico de uma execução mostre esse valor no parâmetro. Depois enviar uma ficha | O pedido é criado e fica Sem leitura com o aviso «a leitura automática ainda não está configurada» |
 | C1-T10 | Cliente A tenta ver os pedidos do cliente B | Só vê os do seu cliente |
-| C1-T11 | Em Carregar a ficha, carregar em XLSX, Word, ODT e PDF | Cada botão descarrega a ficha em branco nesse formato |
-| C1-T12 | Em Preencher aqui, enviar sem sala, com o fim antes do início e com 12a pessoas | Três mensagens de erro, nenhum pedido criado |
+| C1-T11 | Em Carregar a ficha, carregar em Excel, Word, ODT e PDF | Cada botão descarrega a ficha em branco nesse formato |
+| C1-T12 | Em Preencher aqui, três tentativas: sem sala, com o fim antes do início e com -5 pessoas | Cada tentativa mostra a sua mensagem e nenhum pedido é criado |
 | C1-T13 | Em Preencher aqui, enviar um pedido completo com 1 anexo | «Pedido P-… enviado», o pedido aparece Recebido com leitura Preenchido na app, os campos escritos e o anexo |
 | C1-T14 | Como Gestor, criar um recurso «Sala Teste» e, uns minutos depois, descarregar a ficha XLSX e abrir a lista do campo Recurso | «Sala Teste» aparece na lista. Pôr o recurso Inativo e repetir: desaparece. Em Power Automate, as execuções do `EvReq_Modelos_Recursos` estão a verde |
 
@@ -537,8 +537,8 @@ segundo podem passar as duas (o Power Automate não tem gravação condicional a
 
 O Funcionário e o Gestor têm um ecrã novo, **Saídas e devoluções**, no menu (o mosaico deixa de dizer «em breve»). A lista
 tem três pílulas: **Para sair** (reservas Confirmadas que começam nas próximas 24 horas), **Fora** (reservas Em uso, com as
-que já passaram do fim marcadas **Atrasada** a vermelho) e **Concluídas**. Por cima há o campo **Número da reserva ou código
-da etiqueta** com o botão **Procurar**: com R-0001 abre essa reserva, com EQ-0003 abre a reserva por sair ou fora em que o
+que já passaram do fim marcadas **Atrasada** a vermelho) e **Concluídas**. Por cima há o campo **Reserva ou código da
+etiqueta** com o botão **Procurar**: com R-0001 abre essa reserva, com EQ-0003 abre a reserva por sair ou fora em que o
 recurso está. Na app Power Apps do telemóvel, o botão **Ler QR** (que inseres à mão, passo S2) lê a etiqueta e procura logo.
 
 O detalhe mostra o cliente, o período, o estado e os recursos, cada um com o seu ponto: Por sair, Fora desde (hora e quem) ou
@@ -759,7 +759,8 @@ no e-mail ao cliente.
 Os PDF fazem-se sem Encodian: o fluxo escreve a requisição ou a fatura em HTML, cria o ficheiro numa pasta temporária
 `DACEventReq` do teu OneDrive, converte-o para PDF com a ação **Converter ficheiro** do conector OneDrive for Business, grava o
 PDF na biblioteca **Pedidos** do SharePoint (pastas **Requisicoes** e **Faturas**). O HTML apaga-se logo depois da conversão,
-corra ela bem ou mal. A app abre o PDF logo a seguir.
+corra ela bem ou mal. A app manda abrir o PDF logo a seguir. O navegador pode bloquear essa janela, e nesse caso o PDF abre-se no
+menu, em **Abrir a última requisição** ou **Abrir a fatura**.
 
 A fatura (RF13) só se faz numa reserva **Concluída** (todos os recursos devolvidos). Salas e equipamentos: preço por hora ×
 horas da reserva × quantidade, sempre, mesmo sem saída registada (as salas muitas vezes não a têm). Consumíveis: preço por
@@ -875,8 +876,9 @@ O 13 cria as reservas, os recursos e os pedidos de que os testes D1-T07 a D4-T12
 Corre-o na consola do endereço da organização **no dia em que fazes os testes**, depois do 05, do 06 e do 12: as datas contam a
 partir da hora a que o corres, e as reservas de «agora» e das «próximas 24 horas» deixam de servir no dia seguinte. É
 idempotente (marca «Teste T-nn» nas observações das reservas e «Teste P-nn» nas observações dos pedidos). Para repetir noutro
-dia, apaga na app as reservas «Teste T-» e os pedidos «Teste P-» e corre outra vez. Num ciclo novo o 13 volta a pôr o Projetor
-portátil Em manutenção e os Sacos de oferta com 6 unidades, e avisa no registo dos equipamentos que ficaram Em manutenção. Não cria contas: usa o primeiro
+dia, apaga as reservas «Teste T-» e os pedidos «Teste P-» em make.powerapps.com, nas tabelas Reserva e Pedido do cliente (a app
+não apaga registos), e corre outra vez. Num ciclo novo o 13 volta a pôr o Projetor portátil Em manutenção e os Sacos de oferta
+com 6 unidades, e avisa no registo dos equipamentos que ficaram Em manutenção. Não cria contas: usa o primeiro
 Funcionário ativo em Registada por, Saída por, Devolução por e Fatura preparada por, o primeiro Gestor ativo em Validada por e
 Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
 

@@ -9,9 +9,11 @@
 // uma reserva por cima de uma destas. Só usa recursos no estado Disponível e nunca pede mais consumíveis do que o stock.
 //
 // Idempotente: cada reserva leva nas observações uma marca própria («Exemplo E-01» a «Exemplo E-48»). Se já existir uma reserva
-// com essa marca, fica como está, mesmo que corras o script noutro dia. Para recomeçar, apaga na app as reservas «Exemplo E-».
-// Não cria contas: «Registada por» e «Validada por» ficam vazios. O valor estimado segue a regra do fluxo EvReq_Reserva_Criar
-// (horas × preço/hora das salas e dos equipamentos, consumíveis sem preço).
+// com essa marca, fica como está, mesmo que corras o script noutro dia. Para recomeçar, apaga as reservas «Exemplo E-» na
+// tabela Reserva, em make.powerapps.com (a app não apaga registos).
+// Não cria contas: «Registada por» e «Validada por» ficam vazios. O valor estimado é horas × preço/hora das
+// salas e dos equipamentos. Os consumíveis ficam de fora, porque o preço por unidade só chegou depois, com o 12 (desde aí o fluxo
+// EvReq_Reserva_Criar também os soma).
 
 { // bloco: as declarações ficam só aqui dentro, por isso podes colar este script no mesmo separador dos outros sem F5
 const API = '/api/data/v9.2/';
@@ -185,7 +187,7 @@ for (let n = 0; n < 48; n++) {
   } catch (e) {
     // Como no fluxo: uma reserva sem as linhas todas não fica (as linhas já criadas vão com ela, em cascata)
     try { await chamar('DELETE', `${RES}(${id})`); }
-    catch (e2) { throw new Error(`${e.message}. E não foi possível apagar a reserva incompleta ${marca}: apaga-a na app e corre outra vez. ${e2.message}`); }
+    catch (e2) { throw new Error(`${e.message}. E não foi possível apagar a reserva incompleta ${marca}: apaga-a na tabela Reserva, em make.powerapps.com, e corre outra vez. ${e2.message}`); }
     throw e;
   }
   if (ativa) for (const l of linhas) ocupar(l.r.id, ini, fim);

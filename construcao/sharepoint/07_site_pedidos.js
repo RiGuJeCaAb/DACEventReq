@@ -14,9 +14,9 @@
 //     esteja é substituída pela do script, para ficarem sempre iguais às do repositório.
 // As subpastas por cliente, ano e mês são criadas pelo fluxo EvReq_Pedido_Enviar quando chega o primeiro ficheiro.
 //
-// Não partilhes o site nem a biblioteca Pedidos com mais ninguém. Os fluxos gravam com a tua ligação ao SharePoint e quem usa a
-// app nunca recebe permissões diretas nos ficheiros (plano, secção 8). A biblioteca Modelos só tem fichas em branco: a app
-// abre-as com a conta Microsoft de quem a usa (neste trabalho, tu e o professor, que já têm acesso ao site).
+// Partilha o site só com quem usa a app, e só em leitura (grupo Visitantes). Os fluxos gravam com a tua ligação ao SharePoint, mas
+// a app abre as fichas em branco, os ficheiros dos pedidos e os PDF com a conta Microsoft de quem a usa (neste trabalho, tu e o
+// professor). Esse acesso é ao site inteiro e não distingue os clientes entre si.
 //
 // Referências: Microsoft Learn, «Manage modern SharePoint sites using REST» (SPSiteManager/create e /status) e «Working with
 // lists and list items with REST» / «Working with folders and files with REST» (listas e pastas).
@@ -132,8 +132,8 @@ for (const [nomeF, b64] of MODELOS) {
   log.push(`ficha ${nomeF} gravada (${bytes.length} bytes)`);
 }
 // A ficha Excel gravada por cima traz a lista de recursos de exemplo. O fluxo EvReq_Modelos_Recursos só a refaz quando um recurso muda.
-log.push('ATENÇÃO: a lista de recursos da ficha Excel voltou aos exemplos. Para a pôr igual à app, muda na app o nome, o tipo ou o estado de um recurso');
-log.push('(o fluxo EvReq_Modelos_Recursos só acorda com esses três campos) e reescreve a lista em cerca de 6 minutos. Depois podes repor o valor.');
+log.push('ATENÇÃO: a lista de recursos da ficha Excel voltou aos exemplos. Para a pôr igual à app, grava um recurso na app, mesmo sem mudar nada.');
+log.push('O fluxo EvReq_Modelos_Recursos reescreve a lista em cerca de 6 minutos.');
 
 // Identificador da biblioteca Modelos para o conector Excel Online (Business) do fluxo EvReq_Modelos_Recursos. O fluxo não o
 // pode pedir sozinho porque a política de dados do tenant da escola bloqueia a ação «Enviar um pedido HTTP ao SharePoint».
