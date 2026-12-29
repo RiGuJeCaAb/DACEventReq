@@ -42,6 +42,12 @@ def test_para_se_um_valor_ou_um_endereco_ficar_noutro_ficheiro(tmp_path):
         (p / f'{nome}.json').write_text(texto, 'utf-8')
     achados = trazer_app.procurar(p, retirados)
     assert {a.split('.json')[0] for a in achados} == set(casos)
+    # Se o formato da exportação mudar, a limpeza pode não ver o valor. Nesse caso o script tem de parar
+    for nome, texto in {'environmentvariabledefinition.xml': '<defaultvalue xml:space="preserve">outra-chave</defaultvalue>',
+                        'environmentvariablevalues.xml': '<value>outra-chave</value>'}.items():
+        q = _solucao(tmp_path / nome, {'gev_ChaveServico': ''})
+        (q / 'environmentvariabledefinitions' / 'gev_ChaveServico' / nome).write_text(texto, 'utf-8')
+        assert trazer_app.procurar(q, trazer_app.limpar(q)), nome
 
 
 def test_a_solucao_do_repositorio_esta_limpa():
