@@ -12,10 +12,12 @@ ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 
 - **Cliente** (interno ou externo): envia pedidos e acompanha as suas reservas em «Os meus pedidos». Pode carregar a ficha de
   pedido (XLSX, DOCX, ODT ou PDF preenchível, até 20 MB), que a app lê sozinha, ou preencher os mesmos campos na app.
-- **Funcionário**: consulta a disponibilidade, gere clientes, regista reservas e cancela as que registou e ainda estão por
-  validar, e regista a saída e a devolução de equipamento (com o QR da etiqueta na app móvel).
-- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, gerir recursos e aprovar contas, e os
-  alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock, e as estatísticas.
+- **Funcionário**: consulta a disponibilidade e os recursos, gere clientes, trata os pedidos dos clientes, regista reservas e
+  cancela as que registou e ainda estão por validar, regista a saída e a devolução de equipamento (com o QR da etiqueta na app
+  móvel), emite a requisição e prepara a fatura.
+- **Gestor**: tudo o que o Funcionário faz, mais validar, rejeitar e cancelar reservas, validar e emitir faturas, gerir recursos
+  e aprovar contas, os alertas (devoluções em atraso, stock baixo, por validar e conflitos) com a reposição de stock, e as
+  estatísticas.
 
 Os perfis são da app (tabela Utilizador), não do Microsoft Entra ID. As funções de segurança do Dataverse só controlam o que
 a identidade Microsoft que abre a app pode ler.
@@ -61,11 +63,13 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 | `docs/` | Decisões, referências ao plano e aos mockups |
 | `docs/mockups/` | Para a exportação dos mockups do planeamento e as capturas de ecrã da app publicada (por juntar) |
 | `construcao/dataverse/` | Scripts colados na consola do ambiente: modelo, funções de segurança, fluxos, dados de exemplo |
+| `construcao/sharepoint/` | Script do site de SharePoint (07), as quatro fichas em branco e os seus geradores |
 | `construcao/app/` | Gerador (`gerar.py`) e os ecrãs `.pa.yaml` para colar no Power Apps Studio |
-| `construcao/testes/` | Simulação da Web API e verificações dos ecrãs |
+| `construcao/testes/` | Simulação da Web API e verificações dos ecrãs e do `trazer_app.py` |
+| `construcao/trazer_app.py` | Traz para `src/` a solução exportada, sem segredos nem endereços do ambiente |
 | `src/solution/` | Solução Power Platform desempacotada (`pac solution unpack`): app, 23 fluxos, 9 tabelas, 4 funções de segurança e conector |
 | `src/app/` | Os 16 ecrãs e a App em YAML, tirados do `.msapp`, só para ler |
-| `servicos/` | Código de apoio próprio deste projeto (vazio: o serviço de hash vive no seu próprio repositório) |
+| `servicos/` | Vazia. O serviço que verifica as palavras-passe e lê as fichas está no repositório DAC2627, na pasta [`azure/servico-hash`](https://github.com/RiGuJeCaAb/DAC2627/tree/main/azure/servico-hash) |
 
 ## Verificar o kit sem tocar no ambiente
 
@@ -86,8 +90,9 @@ python3 -m pytest -q construcao/testes    # regenera os ecrãs e verifica-os
    ```bash
    python3 construcao/trazer_app.py DACEventReq_1_0_0_0.zip
    ```
-   O script desempacota com `pac solution unpack`, retira os valores das variáveis, troca os endereços do Dataverse e do App
-   Service por endereços fictícios, confirma que não sobrou nenhum, volta a empacotar para testar e só então atualiza `src/`.
+   O script desempacota com `pac solution unpack`, retira os valores atuais e predefinidos das variáveis, troca os endereços do
+   Dataverse e do App Service por endereços fictícios, confirma que não sobrou nenhum, volta a empacotar para testar e só então
+   atualiza `src/`.
 3. Vê as diferenças e faz commit com uma mensagem que diga o que mudou.
 
 Para voltar a importar, empacota com `pac solution pack --zipfile DACEventReq.zip --folder src/solution --packagetype Unmanaged`.
