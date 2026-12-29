@@ -14,6 +14,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
 | [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T10 validados até 24/12 |
 | [Entrega D4 · requisição, fatura e menu das reservas](#entrega-d4--requisição-fatura-e-menu-das-reservas) | 12, 04, 09 | Reservas, Recursos | D4-T01 a T12 validados até 24/12 |
+| [Acertos da revisão geral](#acertos-da-revisão-geral-29122026) | 03 | Entrar, A minha conta, Enviar pedido, Os meus pedidos, Pedidos dos clientes, Disponibilidade | Por correr e publicar |
 | [Dados de exemplo](#dados-de-exemplo-05_dados_exemplojs) | 05, 06 | nenhum | Corrido |
 | [Dados para os testes D1 a D4](#dados-para-os-testes-d1-a-d4-13_dados_testesjs) | 13 | nenhum | Corrido a 23/12 |
 
@@ -165,7 +166,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T07b | RNF03 | Em Pedir acesso, Recuperar (passo 2) e A minha conta, «Sugerir uma palavra-passe» | Os dois campos ficam com o mesmo valor no formato xxxxx-xxxxx-xxxxx (17 carateres, só minúsculas e algarismos sem i, l, o, 0 e 1), à vista, e o contador diz «Comprimento válido» |
 | T08 | RNF03 | Abrir a linha do utilizador e o histórico do `EvReq_Sessao_Entrar` | Nenhuma palavra-passe em lado nenhum. No histórico, entradas e saídas protegidas aparecem ocultas |
 | T09 | RF03 | Recuperar a palavra-passe com o código do e-mail | Palavra-passe nova aceite, e-mail de aviso, sessões anteriores deixam de valer |
-| T10 | RF03 | Usar o mesmo código outra vez, ou um com mais de 15 minutos | «Código inválido ou expirado» |
+| T10 | RF03 | Usar o mesmo código outra vez, um com mais de 15 minutos ou um errado | «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» A resposta é a mesma para um e-mail sem conta |
 | T11 | RF19 | O Gestor bloqueia uma conta com sessão aberta | Na conta bloqueada, a ação seguinte responde «A sessão expirou ou não é válida» |
 | T12 | RNF15 | Mudar à mão a coluna Expira em de uma sessão para o passado e tentar decidir uma conta | O fluxo recusa e a app pede nova entrada |
 | T13 | RNF06 | Com uma sessão de Cliente ou Funcionário, forçar o `EvReq_Conta_Decidir` (no portal, **Testar › Manualmente**, com o Testemunho dessa sessão lido na tabela Sessão e um traço nos campos que não interessam) | «Só o Gestor decide contas.» O perfil vem da sessão no Dataverse, não da app. No fim, **Sair** com essa conta para o testemunho deixar de valer |
@@ -189,7 +190,9 @@ Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na 
 
 **Os fluxos decidem, a app organiza.** Cada fluxo que altera dados em nome de quem já entrou lê o perfil na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
 
-**As mesmas mensagens para o que não se deve revelar.** E-mail inexistente e palavra-passe errada recebem a mesma resposta, um pedido de conta com um e-mail que já existe responde como se fosse novo (e avisa o dono do e-mail), e o pedido de código responde sempre da mesma forma. O estado da conta (Pendente, Recusada, Bloqueada) só se diz a quem acertou na palavra-passe.
+**As mesmas mensagens para o que não se deve revelar.** E-mail inexistente e palavra-passe errada recebem a mesma resposta, um pedido de conta com um e-mail que já existe responde como se fosse novo (e avisa o dono do e-mail), o pedido de código responde sempre da mesma forma e um código errado responde como um e-mail sem conta. O estado da conta (Pendente, Recusada, Bloqueada) só se diz a quem acertou na palavra-passe.
+
+**O código segue para o e-mail guardado na conta.** O Dataverse [não distingue acentos](https://learn.microsoft.com/power-platform/admin/language-collations) quando compara textos, por isso um e-mail escrito com um acento a mais pode encontrar a conta de outra pessoa. O `EvReq_Recuperar_Pedir` e o aviso de pedido repetido do `EvReq_Conta_Criar` escrevem por isso ao endereço que está na conta, e nunca ao que foi escrito na app.
 
 **Um Gestor não decide a própria conta.** Evita que o único Gestor se bloqueie por engano ou mude o próprio perfil.
 
@@ -831,6 +834,56 @@ esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
 Fica para o relatório: a conversão para PDF passa pelo OneDrive de quem é dono da ligação (a pasta temporária esvazia-se a cada
 PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e,
 se falhar, repete até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
+
+# Acertos da revisão geral (29/12/2026)
+
+A revisão do projeto antes da entrega deu origem a três acertos, que se publicam por esta ordem. Não há tabelas, colunas nem
+fluxos novos, e as entradas e as saídas dos fluxos não mudam. Escolhe uma altura em que ninguém esteja a usar a app.
+
+## R1. Script `03_fluxos.js` outra vez
+
+Corre-o na consola do endereço da organização. No fim aparecem sete linhas «fluxo atualizado» e sete linhas «ativar» com 200
+ou 204. Enquanto corre, durante cerca de um minuto, as entradas na app ficam desligadas. O que muda:
+
+- O código de recuperação e o aviso de pedido de conta repetido seguem para o e-mail guardado na conta.
+- Um código errado responde o mesmo que um e-mail sem conta.
+- O nome, o e-mail e o motivo que alguém escreveu entram nos e-mails como texto simples.
+
+## R2. Serviço de hash e de leitura das fichas
+
+A versão nova está em `azure/servico-hash`, no [DAC2627](https://github.com/RiGuJeCaAb/DAC2627). O zip de publicação passa a ter
+**seis** ficheiros: sem o `ficha_fio.js` o serviço não arranca e ninguém entra na app.
+
+## R3. App no Studio
+
+Mudam nove propriedades. Elimina e cola de novo os seis ecrãs, como nas outras partes, ou troca só estas na barra de fórmulas:
+
+| Ecrã | Controlo e propriedade | O que passa a fazer |
+|---|---|---|
+| `scrEntrar` | o ecrã, `OnVisible` | Esquece a reserva que a conta anterior deixou a meio |
+| `scrEntrar` | `btnEntrar.OnSelect` | O relógio do bloqueio de um e-mail não aparece quando se escreve outro |
+| `scrConta` | o ecrã, `OnVisible` | Limpa as palavras-passe escritas e não enviadas |
+| `scrNovoPedido` | o ecrã, `OnVisible` | Limpa o pedido por enviar quando entra outra conta |
+| `scrNovoPedido` | `drpNovRecurso.Items` | Só mostra salas e equipamentos |
+| `scrNovoPedido` | `lblNovModelosNota.Text` | Diz que as fichas em branco demoram uns segundos a ficar prontas |
+| `scrPedidos` | `tmrPedidosGuarda.OnTimerEnd` | Lê os pedidos e as reservas de novo ao abrir |
+| `scrPedidosClientes` | `tmrPedidosClientesGuarda.OnTimerEnd` | Lê os pedidos e os ficheiros de novo ao abrir |
+| `scrDisponibilidade` | `tmrDisponibilidadeGuarda.OnTimerEnd` | Lê as reservas e os recursos de novo antes de dizer o que está livre |
+
+Depois: Guardar, Verificador de aplicações e publicar.
+
+## R4. Testes
+
+| Teste | Passos | Esperado |
+|---|---|---|
+| R-T01 | Em Esqueci-me da palavra-passe, pedir um código para um e-mail sem conta e escrever 000000 | «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
+| R-T02 | Depois de publicar o serviço, entrar com uma conta que já existia | Abre o Painel |
+| R-T03 | Como Cliente, enviar a ficha Word preenchida só nos cinco campos obrigatórios e carregar em Atualizar | A leitura fica «Lida», com o tipo, o recurso e o dia com as horas, e mais nenhum campo. Com a versão antiga do serviço ficava «Incompleta», com as instruções da ficha nos campos opcionais |
+| R-T04 | Falhar cinco vezes a entrada com um e-mail e depois uma vez com outro | O segundo mostra «Tentativa falhada 1 de 5», sem o relógio |
+| R-T05 | Em A minha conta, escrever nos três campos, ir ao Painel e voltar | Os campos aparecem vazios |
+| R-T06 | Em Enviar pedido, Preencher aqui, abrir a lista «Sala ou equipamento» | Não aparecem consumíveis |
+| R-T07 | Como Funcionário, Criar reserva a partir de um pedido, sair sem registar, entrar outra vez e abrir Reservas | Abre a lista das reservas, e não o formulário |
+| R-T08 | Abrir Disponibilidade | «A consultar…» durante um instante e depois os resultados |
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
