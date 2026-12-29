@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEnv: Blank(), locModo: "ficha"}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEnv: Blank(), locModo: "ficha"}); If(locQuem <> gblSessao.utilizadorid, Reset(anxNovFicha); Reset(anxNovAnexos); Reset(anxNovJuntar); Reset(drpNovTipo); Reset(drpNovRecurso); Reset(dpkNovData); Reset(drpNovInicio); Reset(drpNovFim); Reset(txtNovPessoas); Reset(txtNovEquip); Reset(txtNovObs); Reset(txtNovContacto); UpdateContext({locQuem: gblSessao.utilizadorid})); UpdateContext({locGuarda: true})
     Children:
       - conNovoPedidoEcra:
           Control: GroupContainer@1.5.0
@@ -722,7 +722,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =22
                                           Size: =evTamMeta
-                                          Text: =If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")
+                                          Text: =If(IsBlank(locModelos), "As fichas em branco ficam prontas em poucos segundos. Se não ficarem, usa «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")
                                           VerticalAlign: =VerticalAlign.Top
                                           Visible: =locModo = "ficha"
                                     - lblNovFichaRot:
@@ -845,7 +845,7 @@ Screens:
                                                 DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
                                                 Height: =48
                                                 HoverFill: =evVerdeFundo
-                                                Items: =Sort(Filter(Recursos, 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível'), Nome)
+                                                Items: =Sort(Filter(Recursos, 'Estado do recurso' = 'Estado do recurso (Recursos)'.'Disponível', Tipo <> 'Tipo (Recursos)'.'Consumível'), Nome)
                                                 Items.Value: =gev_nome
                                                 LayoutMinWidth: =0
                                                 PressedColor: =Color.White

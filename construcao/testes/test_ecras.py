@@ -1281,3 +1281,41 @@ def test_o_codigo_errado_responde_como_uma_conta_que_nao_existe():
     respostas = {n: a['inputs']['body']['mensagem'] for n, a in _todas_as_acoes('EvReq_Recuperar_Definir').items() if a['type'] == 'Response'}
     codigo = {n: m for n, m in respostas.items() if 'ódigo' in m}
     assert 'Responder_codigo_errado' in codigo and len(codigo) >= 2 and len(set(codigo.values())) == 1, codigo
+
+
+def test_nada_escrito_numa_conta_fica_para_a_seguinte():
+    """No mesmo separador pode entrar outra pessoa: as palavras-passe, o formulário por enviar e o pedido a meio não passam."""
+    abrir = lambda nome: _ecra(nome).split('OnVisible:')[1].split('Children:')[0]
+    conta = abrir('scrConta')
+    for campo in ('txtContaAtual', 'txtContaNova', 'txtContaConfirmar'):
+        assert f'Reset({campo})' in conta, campo
+    novo = abrir('scrNovoPedido')
+    assert 'If(locQuem <> gblSessao.utilizadorid,' in novo
+    for campo in ('anxNovFicha', 'anxNovAnexos', 'anxNovJuntar', 'txtNovObs', 'txtNovContacto', 'txtNovEquip', 'txtNovPessoas'):
+        assert f'Reset({campo})' in novo, campo
+    entrar = abrir('scrEntrar')
+    for v in ('gblDoPedido', 'gblAbrirReserva', 'gblAbrirRecurso'):
+        assert f'Set({v}, Blank())' in entrar, v
+    # uma palavra-passe errada noutra conta não herda o relógio da conta que ficou bloqueada
+    assert re.search(r'UpdateContext\(\{locFalhas: n, locFalhasEmail: [^}]*, locBloqAte: Blank\(\)\}\)', _ecra('scrEntrar'))
+
+
+def test_as_listas_releem_se_ao_abrir_o_ecra():
+    """Uma app de tela só volta a pedir os dados com Refresh. Quem abre os pedidos ou a Disponibilidade vê o que outra conta gravou."""
+    esperado = {'scrPedidosClientes': ["'Pedidos do cliente'", "'Ficheiros dos pedidos'"], 'scrPedidos': ["'Pedidos do cliente'", "'Ficheiros dos pedidos'", 'Reservas'],
+                'scrDisponibilidade': ['Reservas', "'Linhas de reserva'", 'Recursos']}
+    for nome, tabelas in esperado.items():
+        guarda = _ecra(nome).split(f"tmr{nome.replace('scr', '')}Guarda:")[1].split('Start: =locGuarda')[0]
+        for tab in tabelas:
+            assert guarda.index('gblSessao.token') < guarda.index(f'Refresh({tab})'), (nome, tab, 'só se relê depois de a guarda confirmar a sessão')
+    # a pesquisa limpa-se antes de reler, para não apagar o que a pessoa escreveu entretanto
+    guarda = _ecra('scrPedidosClientes').split('tmrPedidosClientesGuarda:')[1]
+    assert guarda.index('Reset(txtPclPesquisa)') < guarda.index("Refresh('Pedidos do cliente')")
+    # o botão «Ver disponibilidade» fica desligado enquanto as tabelas se releem, e volta a ligar-se antes da consulta
+    guarda = _ecra('scrDisponibilidade').split('tmrDisponibilidadeGuarda:')[1]
+    assert guarda.index('locAOcupado: true') < guarda.index('Refresh(Reservas)') < guarda.index('locAOcupado: false') < guarda.index('ClearCollect(')
+
+
+def test_o_formulario_do_cliente_nao_oferece_consumiveis():
+    t = _ecra('scrNovoPedido')
+    assert "Tipo <> 'Tipo (Recursos)'.'Consumível'" in t

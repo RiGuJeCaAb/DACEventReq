@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEu: Blank()}); UpdateContext({locGuarda: true})
+        =UpdateContext({locAOcupado: false, locMsg: "", locMsgTipo: "ok", locMsgTempo: false, locEu: Blank(), locSugestao: "", locVerContaAtual: false, locVerContaNova: false, locVerContaConfirmar: false}); Reset(txtContaAtual); Reset(txtContaNova); Reset(txtContaConfirmar); UpdateContext({locGuarda: true})
     Children:
       - conContaEcra:
           Control: GroupContainer@1.5.0

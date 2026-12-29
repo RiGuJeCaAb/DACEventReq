@@ -7,7 +7,7 @@ Screens:
     Properties:
       Fill: =evFundo
       OnVisible: |-
-        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); Reset(txtEntrarEmail); Reset(txtEntrarPassword); UpdateContext({locVerEntrarPassword: false})
+        =UpdateContext({locAOcupado: false, locMsg: gblAviso, locMsgTipo: gblAvisoTipo, locMsgTempo: gblAvisoTipo = "ok"}); Set(gblAviso, ""); Set(gblAvisoTipo, ""); Reset(txtEntrarEmail); Reset(txtEntrarPassword); Set(gblDoPedido, Blank()); Set(gblAbrirReserva, Blank()); Set(gblAbrirRecurso, Blank()); UpdateContext({locVerEntrarPassword: false})
     Children:
       - conEntrarEcra:
           Control: GroupContainer@1.5.0
@@ -392,7 +392,7 @@ Screens:
                                             UpdateContext({locFalhas: 0, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text)), locBloqAte: DateAdd(Now(), 5, TimeUnit.Minutes), locAgora: Now()});
                                             UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 5 minutos."}),
                                             r.falha = "credenciais",
-                                            UpdateContext({locFalhas: n, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text))});
+                                            UpdateContext({locFalhas: n, locFalhasEmail: Lower(Trim(txtEntrarEmail.Text)), locBloqAte: Blank()});
                                             UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem}),
                                             UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                         )

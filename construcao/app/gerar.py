@@ -386,7 +386,7 @@ def ecra_entrar():
         f'            UpdateContext({{locFalhas: 0, locFalhasEmail: {email}, locBloqAte: DateAdd(Now(), 5, TimeUnit.Minutes), locAgora: Now()}});\n'
         f'            {ERRO % (q + "Conta bloqueada por 5 tentativas falhadas. Tenta de novo dentro de 5 minutos." + q)},\n'
         '            r.falha = "credenciais",\n'
-        f'            UpdateContext({{locFalhas: n, locFalhasEmail: {email}}});\n'
+        f'            UpdateContext({{locFalhas: n, locFalhasEmail: {email}, locBloqAte: Blank()}});\n'
         f'            {ERRO % "r.mensagem"},\n'
         f'            {ERRO % "r.mensagem"}\n'
         '        )\n'
@@ -435,7 +435,7 @@ def ecra_entrar():
                         ' + If(conEntrarBloqueio.Visible, conEntrarBloqueio.Height + 12, 0) + If(lblEntrarTentativas.Visible, 22 + 12, 0)',
                         # Pedido de 18/12: ao sair da app, ou ao voltar de outro ecrã, o Entrar aparece limpo. As falhas e o
                         # bloqueio continuam guardados por e-mail (locFalhasEmail): ao escrever o mesmo e-mail o aviso volta.
-                        ao_abrir=AO_ABRIR_PUBLICO + '; Reset(txtEntrarEmail); Reset(txtEntrarPassword); UpdateContext({locVerEntrarPassword: false})')
+                        ao_abrir=AO_ABRIR_PUBLICO + '; Reset(txtEntrarEmail); Reset(txtEntrarPassword); Set(gblDoPedido, Blank()); Set(gblAbrirReserva, Blank()); Set(gblAbrirRecurso, Blank()); UpdateContext({locVerEntrarPassword: false})')
     # Temporizador do relógio: corre de segundo a segundo enquanto há bloqueio e para sozinho quando ele acaba
     ecra['Screens']['scrEntrar']['Children'].append(ctl('tmrEntrarBloqueio', 'Timer@2.1.1', {
         'AutoStart': '=false', 'Duration': '=1000', 'OnTimerEnd': '=UpdateContext({locAgora: Now()})', 'Repeat': '=true',
@@ -730,13 +730,14 @@ def temporizador_guarda(s, guarda_extra='', depois=''):
     return ctl(f'tmr{s}Guarda', 'Timer@2.1.1', {'Duration': '=1', 'OnTimerEnd': '=UpdateContext({locGuarda: false}); ' + guarda, 'Start': '=locGuarda', 'Visible': '=false'})
 
 
-def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='', ativo='inicio', depois='', sobre=None):
-    """sobre: controlos por cima do ecrã (o menu de contexto das reservas), abaixo só das mensagens."""
+def ecra_sessao(nome, titulo, conteudo, contexto='', voltar=None, guarda_extra='', ativo='inicio', depois='', sobre=None, limpar=''):
+    """sobre: controlos por cima do ecrã (o menu de contexto das reservas), abaixo só das mensagens.
+    limpar: Reset dos campos que não podem guardar o que se escreveu antes (palavras-passe e pesquisas)."""
     s = nome.replace('scr', '')
     coluna = caixa(f'con{s}Coluna', {'FillPortions': '=1'}, [cabecalho(s, nome, titulo, voltar), topo(s, nome, titulo), linha_sep(f'con{s}TopoLinha'), conteudo])
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [navegacao(s, nome, ativo), coluna], 'Horizontal')
     ocupado = 'locAOcupado: false, ' if 'locAOcupado' in repr(raiz) else ''
-    abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); UpdateContext({locGuarda: true})'
+    abrir = 'UpdateContext({' + ocupado + 'locMsg: "", locMsgTipo: "ok", locMsgTempo: false' + (', ' + contexto if contexto else '') + '}); ' + (limpar + '; ' if limpar else '') + 'UpdateContext({locGuarda: true})'
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + abrir}, 'Children': [raiz] + (sobre or []) + [temporizador_sessao(s), temporizador_guarda(s, guarda_extra, depois)] + mensagens(s, f'If({nome}.Size >= ScreenSize.Large, 4, 64 + 8)')}}}
 
 
@@ -1052,7 +1053,8 @@ def ecra_conta():
                                   'LayoutGap': '=16', 'LayoutWrap': '=true', 'PaddingRight': '=2'}, [dados, senha], 'Horizontal'),
     ])
     # locEu só se lê depois de a guarda confirmar a sessão
-    return ecra_sessao('scrConta', 'A minha conta', conteudo, 'locEu: Blank()', voltar='scrPainel', ativo='conta',
+    return ecra_sessao('scrConta', 'A minha conta', conteudo, 'locEu: Blank(), locSugestao: "", locVerContaAtual: false, locVerContaNova: false, locVerContaConfirmar: false',
+                       voltar='scrPainel', ativo='conta', limpar='Reset(txtContaAtual); Reset(txtContaNova); Reset(txtContaConfirmar)',
                        depois='UpdateContext({locEu: LookUp(Utilizadores, Utilizador = GUID(gblSessao.utilizadorid))})')
 
 
@@ -1559,9 +1561,10 @@ def ecra_disponibilidade():
         ]),
         filtros, resultados,
     ])
-    # A primeira consulta corre logo a seguir à guarda (hoje, das 09:00 às 18:00)
+    # A primeira consulta corre logo a seguir à guarda (hoje, das 09:00 às 18:00), depois de reler as tabelas: outra conta pode ter reservado
+    reler = "UpdateContext({locAOcupado: true}); IfError(Refresh(Reservas), false); IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Recursos), false); UpdateContext({locAOcupado: false}); "
     return ecra_sessao('scrDisponibilidade', 'Disponibilidade', conteudo, 'locTipo: "Salas", locVer: false, locFalhou: false, locIni: Blank(), locFim: Blank(), locCapMin: 0',
-                       voltar='scrPainel', guarda_extra=SO_EQUIPA, ativo='disponibilidade', depois=consultar)
+                       voltar='scrPainel', guarda_extra=SO_EQUIPA, ativo='disponibilidade', depois=reler + consultar)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2057,7 +2060,7 @@ def ecra_pedidos():
     # o endereço do site (para o olho que abre cada ficheiro) vem do mesmo fluxo da ficha em branco, depois de a guarda confirmar a sessão
     modelos = 'With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), ' + FALHA_ID + ')}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")}))'
     return ecra_sessao('scrPedidos', 'Os meus pedidos', conteudo, 'locFiltro: "Pedidos", locPed: Blank(), locPedP: Blank()', voltar='scrPainel',
-                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos', depois=modelos)
+                       guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos', depois="IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); IfError(Refresh(Reservas), false); " + modelos)
 
 
 # scrNovoPedido (Cliente): enviar a ficha de pedido e até 4 anexos, e acompanhar os pedidos enviados (a leitura da ficha e os
@@ -2254,7 +2257,7 @@ def ecra_novo_pedido():
                   Width='=RoundDown((Parent.Width - 4 - 3 * 8) / 4, 0)')
             for n, t, ext in MODELOS
         ], 'Horizontal'),
-        etiqueta('lblNovModelosNota', '=If(IsBlank(locModelos), "A ficha em branco ainda não está disponível. Podes preencher o pedido aqui, em «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")',
+        etiqueta('lblNovModelosNota', '=If(IsBlank(locModelos), "As fichas em branco ficam prontas em poucos segundos. Se não ficarem, usa «Preencher aqui».", "Abre com a tua conta Microsoft. Preenche só a coluna Valor, sem mudar os nomes dos campos.")',
                  auto=True, cor='=evTextoSuave', Height='=22', Size='=evTamMeta', Visible='=' + ficha),
         rotulo('lblNovFichaRot', 'Ficha preenchida (obrigatória)', auto=True, Visible='=' + ficha),
         anexos('anxNovFicha', 'Ficha de pedido preenchida', 1, 150, Visible='=' + ficha),
@@ -2262,7 +2265,7 @@ def ecra_novo_pedido():
         etiqueta('lblNovAppSub', '="Os mesmos campos da ficha. Os assinalados com * são obrigatórios. A GesEventos confirma o pedido e cria a reserva."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta', Visible='=' + na_app),
         campo(p, 'Tipo', 'Tipo de pedido *', lista('drpNovTipo', 'Tipo de pedido', '=["Reserva de sala", "Requisição de equipamento", "Sala e equipamento"]', '="Reserva de sala"', DisplayMode=modo), base=na_app),
-        campo(p, 'Recurso', 'Sala ou equipamento *', lista('drpNovRecurso', 'Sala ou equipamento', f"=Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível'), Nome)", '=""',
+        campo(p, 'Recurso', 'Sala ou equipamento *', lista('drpNovRecurso', 'Sala ou equipamento', f"=Sort(Filter(Recursos, 'Estado do recurso' = {E}.'Disponível', Tipo <> 'Tipo (Recursos)'.'Consumível'), Nome)", '=""',
                                                           **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'DisplayMode': modo}), base=na_app),
         campo(p, 'Data', 'Dia *', ctl('dpkNovData', 'Classic/DatePicker@2.6.0', dict(sorted({
             'AccessibleLabel': '="Dia do pedido"', 'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evBorda', 'Color': '=evTexto', 'DefaultDate': '=Today()',
@@ -2323,7 +2326,9 @@ def ecra_novo_pedido():
     conteudo = conteudo_lista_detalhe(p, 'scrNovoPedido', formulario, lista_painel)
     # O endereço da ficha em branco vem do fluxo (variável de ambiente do site), depois de a guarda confirmar a sessão
     modelos = 'With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), ' + FALHA_ID + ')}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")}))'
-    return ecra_sessao('scrNovoPedido', 'Enviar pedido', conteudo, 'locEnv: Blank(), locModo: "ficha"', voltar='scrPedidos',
+    # O que ficou por enviar só se mantém para a mesma conta: quem entra a seguir no mesmo separador encontra o formulário vazio
+    outra_conta = f'If(locQuem <> gblSessao.utilizadorid, Reset(anxNovFicha); Reset(anxNovAnexos); Reset(anxNovJuntar); {limpar_app}; UpdateContext({{locQuem: gblSessao.utilizadorid}}))'
+    return ecra_sessao('scrNovoPedido', 'Enviar pedido', conteudo, 'locEnv: Blank(), locModo: "ficha"', voltar='scrPedidos', limpar=outra_conta,
                        guarda_extra='gblSessao.perfil <> "Cliente", Navigate(scrPainel, ScreenTransition.None)', ativo='pedidos', depois=modelos)
 
 
@@ -2450,7 +2455,7 @@ def ecra_pedidos_clientes():
     # O endereço do site (para abrir os ficheiros) vem do mesmo fluxo da ficha em branco, depois de a guarda confirmar a sessão
     modelos = 'With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), ' + FALHA_ID + ')}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")}))'
     return ecra_sessao('scrPedidosClientes', 'Pedidos dos clientes', conteudo, 'locFiltro: "Por tratar", locPcl: Blank(), locConfirmar: ""', voltar='scrPainel',
-                       guarda_extra=SO_EQUIPA, ativo='pedidoscli', depois=modelos)
+                       guarda_extra=SO_EQUIPA, ativo='pedidoscli', depois="Reset(txtPclPesquisa); IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); " + modelos)
 
 
 # scrSaidas (Funcionário e Gestor, D1, RF12): saída e devolução dos recursos de uma reserva. Encontra-se a reserva pela lista
