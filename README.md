@@ -49,8 +49,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 - Palavra-passe com mínimo de 15 carateres (NIST SP 800-63B rev. 4), bloqueio de 5 min após 5 falhas (com relógio até ao
   desbloqueio), contas novas pendentes até aprovação.
 - Sem Encodian, sem Azure Function, sem conector Aprovações.
-- Tema verde (tokens `ev*`) e tipo de letra Open Sans. A cor está assim na app publicada, a letra não: os controlos usam a do
-  tema do Power Apps (`App.Theme.Font`), que no Windows aparece como Segoe UI. Por decidir se muda.
+- Tema verde (tokens `ev*`). O plano previa a Open Sans, mas os controlos usam a letra do tema do Power Apps
+  (`App.Theme.Font`), que no Windows aparece como Segoe UI. A 29/12/2026 decidiu-se mantê-la.
 - A IA que ajuda no projeto não entra com perfis da app nem escreve palavras-passe.
 - Entrega marcada para 10/01/2027. O limite oficial é 17/01/2027, sem defesa.
 
