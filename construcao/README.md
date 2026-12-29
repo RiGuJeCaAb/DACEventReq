@@ -9,7 +9,7 @@ passos e os testes. As partes estão por ordem, e cada uma assume que as anterio
 | [Entrega A · recursos, clientes e disponibilidade](#entrega-a--recursos-clientes-e-disponibilidade) | 02, 04 | Recursos, Clientes, Disponibilidade | Testado (A-T01 a A-T09) |
 | [Entrega B · reservas, validação e os meus pedidos](#entrega-b--reservas-validação-e-os-meus-pedidos) | 04 | Reservas, Os meus pedidos | Testado (B-T01 a B-T10) |
 | [Entrega C1 · o Cliente envia pedidos com ficheiros](#entrega-c1--o-cliente-envia-pedidos-com-ficheiros) | 07, 08, 02 | Enviar pedido, Os meus pedidos | Testado a 18/12 (C1-T01 a C1-T14) |
-| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | C2-T01 a T15 e T18 validados até 24/12, T16, T17 e T19 por validar |
+| [Entrega C2 · a equipa trata os pedidos dos clientes](#entrega-c2--a-equipa-trata-os-pedidos-dos-clientes) | 04, 08 | Pedidos dos clientes, Reservas, Painel | C2-T01 a T19 validados (T16, T17 e T19 a 28/12) |
 | [Entrega D1 · saídas e devoluções](#entrega-d1--saídas-e-devoluções) | 09 | Saídas e devoluções, Painel | D1-T01 a T14 validados até 24/12 |
 | [Entrega D2 · alertas e reposição de stock](#entrega-d2--alertas-e-reposição-de-stock) | 10 | Alertas, Painel, Saídas, Reservas, Recursos | D2-T01 a T10 validados até 24/12 |
 | [Entrega D3 · estatísticas](#entrega-d3--estatísticas) | 11 | Estatísticas, Painel | D3-T01 a T10 validados até 24/12 |
@@ -33,14 +33,14 @@ O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo
 | Pasta | Conteúdo |
 |---|---|
 | `dataverse/01_modelo.js` | Editor GesEventos (prefixo `gev`), solução DACEventReq e as sete tabelas que não dependem da prova de conceito |
-| `dataverse/02_funcoes_seguranca.js` | Funções DACEventReq Cliente, Funcionário e Gestor, com a matriz da secção 8 do plano |
-| `dataverse/03_fluxos.js` | Referências de ligação, variável de ambiente e os seis fluxos da autenticação |
-| `app/ecras/` | `App.pt.txt` e os seis ecrãs em `.pa.yaml`, gerados por `app/gerar.py` |
+| `dataverse/02_funcoes_seguranca.js` | Funções DACEventReq Cliente, Funcionário e Gestor, a partir da matriz da secção 8 do plano, e DACEventReq Abrir app |
+| `dataverse/03_fluxos.js` | Referências de ligação, variável de ambiente e os sete fluxos da autenticação |
+| `app/ecras/` | `App.pt.txt` e os ecrãs em `.pa.yaml` (seis neste incremento), gerados por `app/gerar.py` |
 | `testes/` | Simulação da Web API (`simular.mjs`) e verificações dos ecrãs (`test_ecras.py`) |
 
-## O que fica à espera da prova de conceito
+## O que ficou para as entregas seguintes
 
-As tabelas **Ficheiro**, **Leitura do pedido** e **Alerta** só entram no incremento 2, depois do portão 2. Os nomes `gev_ficheiro`, `gev_leiturapedido` e `gev_alerta` estão reservados para a solução DACEventReqPoC até lá, e as colunas finais dependem do que a prova medir (ItemId ao mover, MB decimais, licença da ação HTTP). Por isso, no incremento 1, o aviso ao Gestor de uma conta nova vai por e-mail e não por alerta na app. Nada do que está aqui precisa de ser refeito quando essas tabelas chegarem.
+Este incremento não cria tabelas de ficheiros nem de alertas. O plano previa três, **Ficheiro**, **Leitura do pedido** e **Alerta**, e a construção seguiu outro caminho: a entrega C1 criou **Pedido do cliente** e **Ficheiro do pedido**, a leitura da ficha guarda-se no próprio pedido, e os alertas da entrega D2 calculam-se na hora, sem tabela. O aviso ao Gestor de uma conta nova vai por e-mail.
 
 ## 0. Antes de começar: o serviço de hash com 15 carateres
 
@@ -58,7 +58,7 @@ unset CHAVE
 
 A primeira deve dar `400` com «pelo menos 15 caracteres» e a segunda `200`. Os valores de teste não são palavras-passe de ninguém.
 
-Uma consequência a registar: o fluxo `DAC2627_Utilizador_DefinirPassword`, da app das fichas, ainda valida 8 carateres, por isso aí uma palavra-passe nova entre 8 e 14 carateres passa a ser recusada pelo serviço. As que já existem continuam a entrar.
+Uma consequência a registar: o serviço é partilhado com a app das fichas (DAC2627), que ainda validava 8 carateres. O fluxo `DAC2627_Utilizador_DefinirPassword` e o ecrã da conta dessa app passaram também a pedir 15, a 12 e 13 de dezembro. As palavras-passe que já existiam continuam a entrar.
 
 ## 1. Abrir a consola no endereço da organização
 
@@ -93,16 +93,17 @@ Cola e corre da mesma forma. Cria ou atualiza as funções na unidade de negóci
 | Recurso | ler (organização) | ler, alterar, associar (organização) | tudo (organização) |
 | Reserva | ler (próprio) | criar, ler, alterar, associar, atribuir (organização) | tudo (organização) |
 | Linha de reserva | ler (próprio) | criar, ler, alterar, associar (organização) | tudo (organização) |
+| Pedido do cliente e Ficheiro do pedido (depois do 08) | ler (próprio) | ler (organização) | ler (organização) |
 
 Ninguém altera nem elimina a Atividade, e só os fluxos escrevem na Sessão e no Utilizador. A matriz está no topo do script: se quiseres mudar alguma coisa, muda lá e corre outra vez, porque uma alteração feita à mão no portal é substituída na execução seguinte.
 
-**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Por isso o script cria uma quarta função, **DACEventReq Abrir app**, que só lê Utilizador, Cliente, Recurso, Reserva e Linha de reserva (o que os ecrãs leem diretamente). É a única que dás, com Utilizador Básico, a uma conta não administradora que precise de abrir a app. Não lhe dês a DACEventReq Gestor: daria a essa identidade escrita direta no Dataverse, por fora das regras de sessão e perfil dos fluxos.
+**Estas funções não são os perfis da app.** Os perfis Cliente, Funcionário e Gestor vivem na coluna Perfil da tabela Utilizador e são dados e mudados dentro da app, no ecrã Utilizadores, como na DAC2627. Quem entra na app entra com o e-mail e a palavra-passe da app, verificados pelo serviço de hash, sem Entra ID. As funções do Dataverse só se aplicam à identidade Microsoft que abre a app no Power Apps, que é a tua (e, se a partilhares, a do docente). O Power Apps não abre uma app de tela sem essa identidade, e é por isso que ela existe, mas não serve para autenticar ninguém na app. Por isso o script cria uma quarta função, **DACEventReq Abrir app**, que só lê Utilizador, Cliente, Recurso, Reserva, Linha de reserva e, depois do 08, Pedido do cliente e Ficheiro do pedido (o que os ecrãs leem diretamente). É a única que dás, com Utilizador Básico, a uma conta não administradora que precise de abrir a app. Não lhe dês a DACEventReq Gestor: daria a essa identidade escrita direta no Dataverse, por fora das regras de sessão e perfil dos fluxos.
 
 ## 4. Fluxos (`03_fluxos.js`)
 
 O script não cria ligações. Reaproveita as três que a solução DAC2627 já usa (Dataverse, Office 365 Outlook e o conector DAC2627-ServicoHash, que guarda a chave do serviço) e cria referências da DACEventReq para elas. Acrescenta também o conector personalizado à solução DACEventReq, para a exportação o levar.
 
-Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de cloud** que os seis estão **Ativados**:
+Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de cloud** que os sete estão **Ativados**:
 
 | Fluxo | Faz | Requisitos |
 |---|---|---|
@@ -112,6 +113,7 @@ Cola e corre. No fim, confirma em **Soluções › DACEventReq › Fluxos de clo
 | `EvReq_Conta_Decidir` | O Gestor aprova, recusa, bloqueia, desbloqueia ou muda o perfil | RF19 |
 | `EvReq_Recuperar_Pedir` | Envia um código de 6 algarismos, válido 15 minutos | RF03 |
 | `EvReq_Recuperar_Definir` | Define a palavra-passe nova com o código e termina as sessões abertas | RF03 |
+| `EvReq_Conta_MudarPassword` | Quem tem sessão muda a sua palavra-passe, com a atual (A minha conta), e as outras sessões terminam | RF03, RNF03 |
 
 Se a linha `ativar …` de algum fluxo mostrar um erro de ligação, abre esse fluxo no portal: ele pede para confirmares as ligações, e depois ativas com **Ativar**. Abre também o `EvReq_Sessao_Entrar` em modo de edição e confirma que a ação **Verificar** e o gatilho mostram o cadeado das entradas e saídas seguras.
 
@@ -185,7 +187,7 @@ Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na 
 
 **Primeiro terminam as sessões, depois grava-se a palavra-passe.** No `EvReq_Recuperar_Definir` e no `EvReq_Conta_MudarPassword`, as sessões abertas terminam antes de a palavra-passe nova ser gravada, e um segundo varrimento logo a seguir à gravação termina qualquer sessão criada entretanto com a palavra-passe antiga (as criadas até esse instante). Só depois o fluxo responde «ok». Se alguma coisa falhar antes da gravação, a palavra-passe fica a antiga. Se falhar no segundo varrimento, já é a nova, e por isso a mensagem de erro diz que não foi possível confirmar a mudança e sugere entrar com a nova.
 
-**Os fluxos decidem, a app organiza.** Cada fluxo que altera dados lê o perfil de quem pede na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
+**Os fluxos decidem, a app organiza.** Cada fluxo que altera dados em nome de quem já entrou lê o perfil na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
 
 **As mesmas mensagens para o que não se deve revelar.** E-mail inexistente e palavra-passe errada recebem a mesma resposta, um pedido de conta com um e-mail que já existe responde como se fosse novo (e avisa o dono do e-mail), e o pedido de código responde sempre da mesma forma. O estado da conta (Pendente, Recusada, Bloqueada) só se diz a quem acertou na palavra-passe.
 
@@ -194,7 +196,7 @@ Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na 
 ## Verificar o kit sem tocar no ambiente
 
 ```bash
-node construcao/testes/simular.mjs        # corre os três scripts contra uma Web API simulada
+node construcao/testes/simular.mjs        # corre os scripts 01 a 12 contra uma Web API simulada
 python3 -m pytest -q construcao/testes    # regenera os ecrãs e cruza-os com os fluxos
 ```
 
@@ -251,7 +253,7 @@ Correr outra vez não muda nada que já esteja certo.
 | A-T04 | Funcionário cria um cliente externo com e-mail | Aparece em Externos |
 | A-T05 | Cliente com o NIF de outro cliente | Erro «Já existe outro cliente com este NIF» |
 | A-T06 | Disponibilidade, hoje, 09:00 às 18:00 | Todas as salas ativas «Livre» (ainda não há reservas) |
-| A-T07 | Gestor põe uma sala Em manutenção | Na Disponibilidade aparece «Em manutenção» |
+| A-T07 | Gestor põe uma sala Em manutenção | Na Disponibilidade a sala sai da lista e conta em «n em manutenção» (até 15/12 aparecia na lista com o aviso) |
 | A-T08 | Gestor põe um recurso Inativo | Desaparece da Disponibilidade, continua em Recursos |
 | A-T09 | Entrar com uma conta Cliente | No painel e na barra lateral não aparecem Recursos, Clientes nem Disponibilidade |
 
@@ -275,7 +277,8 @@ Regras:
   procurar ao validar, sem contar a própria reserva.
 - Todas as linhas têm o início e o fim da reserva. Salas e equipamentos levam 1 unidade, os consumíveis não entram nos
   conflitos e a quantidade não pode passar o stock.
-- Valor estimado = horas × preço/hora das salas e equipamentos. O tipo de pedido é Sala se houver pelo menos uma sala.
+- Valor estimado = horas × preço/hora das salas e equipamentos (desde a D4 soma também os consumíveis, ao preço por unidade).
+  O tipo de pedido é Sala se houver pelo menos uma sala.
 - Funcionário e Gestor registam. Só o Gestor valida ou rejeita, e a rejeição pede motivo. O Funcionário cancela só as Por
   validar que registou, o Gestor cancela qualquer uma antes de Em uso. O cancelamento pede motivo e confirmação (dois toques).
 - Se a reserva mudou de estado desde que a abriste, o fluxo recusa e pede para atualizar.
@@ -302,7 +305,7 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T01 | Funcionário regista uma reserva amanhã, 10:00–12:00, uma sala com preço | Aparece em Por validar com número R-… e valor = 2 × preço |
 | B-T02 | Outra reserva para a mesma sala, 11:00–13:00 | Recusada: «já está reservado nesse período (R-…)» |
 | B-T03 | Reserva com um consumível acima do stock | Recusada com a quantidade disponível |
-| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 aparece ocupada |
+| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 não aparece entre as livres e conta em «n ocupados» |
 | B-T05 | Funcionário abre a reserva de B-T01 | Vê Cancelar, não vê Validar nem Rejeitar |
 | B-T06 | Gestor valida a reserva de B-T01 | Passa a Confirmada, o cliente recebe o e-mail de confirmação |
 | B-T07 | Gestor rejeita outra reserva sem motivo, depois com motivo | Primeiro recusa, depois Rejeitada e e-mail com o motivo |
@@ -319,7 +322,7 @@ fluxo `EvReq_Pedido_Enviar` confirma a sessão e o perfil no Dataverse, grava ca
 `/Pedidos/01-Recebidos/<cliente>/<AAAA>/<MM>`, regista o pedido (P-0001…) e o ficheiro no Dataverse e responde à app. Só depois
 manda a ficha ao `/api/ler-ficha` e grava o que leu no pedido, por isso a leitura não conta para o tempo de espera da app. Do
 lado direito do ecrã o Cliente vê os pedidos que enviou, o que se leu da ficha, os ficheiros e, enquanto o pedido estiver
-Recebido, pode juntar mais anexos. Transformar o pedido em reserva fica para a entrega seguinte, a da equipa.
+Recebido, pode juntar mais anexos. Transformar o pedido em reserva é da entrega C2, a da equipa.
 
 Desde 18/12 há dois caminhos no mesmo ecrã. **Carregar a ficha**: o Cliente descarrega a ficha em branco (XLSX, DOCX, ODT ou
 PDF, da biblioteca **Modelos** do site), preenche-a e junta-a. **Preencher aqui**: escreve os mesmos campos num formulário da
@@ -327,7 +330,8 @@ app (tipo de pedido, sala ou equipamento, dia, início, fim, pessoas, equipament
 `EvReq_Pedido_Preencher` cria o pedido com os dados nas mesmas colunas da leitura e o estado da leitura **Preenchido na app**,
 e os anexos juntam-se como num pedido com ficha. O endereço da biblioteca Modelos chega à app pelo fluxo `EvReq_Pedido_Modelos`,
 que o lê da variável de ambiente do site: nenhum endereço do SharePoint fica escrito na app nem no repositório. A ficha em
-branco abre-se com a conta Microsoft de quem usa a app (neste trabalho, tu e o docente, que já têm acesso ao site).
+branco abre-se com a conta Microsoft de quem usa a app, que por isso precisa de leitura no site do SharePoint (neste
+trabalho, tu e o docente).
 
 Custos: nenhum novo. O fluxo usa o conector Dataverse e a ação HTTP, que são premium, mas um fluxo chamado por uma app do
 Power Apps corre no contexto da app e fica coberto pela licença do Power Apps de quem a usa ([Power Automate licensing FAQ,
@@ -339,10 +343,12 @@ O SharePoint é standard.
 Abre uma página qualquer do SharePoint do teu tenant (`https://<tenant>.sharepoint.com`, sem `-admin`), F12 › Consola, cola o
 script e Enter. O tenant é o do ambiente da DACEventReq e a conta tem de ser a mesma do make.powerapps.com. Para saberes o endereço, vê o valor
 da variável **Site SharePoint** da prova de conceito, ou abre o SharePoint pelo menu das aplicações do office.com. O erro
-AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» em tudo e não muda nada. Senão cria o site de comunicação
+AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» no que encontra (site, bibliotecas e pastas) e só volta a gravar as quatro fichas em branco. Senão cria o site de comunicação
 «GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
 Cria também a biblioteca **Modelos** e grava nela as quatro fichas em branco (vão dentro do script, iguais às de
-`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. São feitas pelos geradores de
+`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. Com isso, a lista de recursos da
+ficha Excel volta aos exemplos, até mudares na app o nome, o tipo ou o estado de um recurso, que é o que acorda o fluxo
+`EvReq_Modelos_Recursos`. Por isso não corras o 07 outra vez sem ser preciso. As fichas são feitas pelos geradores de
 `sharepoint/fichas/` (`gerar_ficha_xlsx.py` e `gerar_fichas_texto.py` para Word, ODT e PDF): se mudares uma ficha, volta a meter o Base64 no 07.
 No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
 `SITE_CAMINHO` no topo do script antes de o correr.
@@ -364,8 +370,9 @@ No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito de
    avisa que um valor novo pode levar até uma hora a chegar aos fluxos ([Environment variables,
    FAQ](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#frequently-asked-questions)): se o
    C1-T03 disser «ainda não está configurado», espera um pouco e tenta de novo.
-4. Antes de exportar a solução (entrega final), em cada uma das três variáveis: **Valor atual › … › Remover desta solução**.
-   O valor fica no teu ambiente mas não vai no ficheiro exportado, e a chave nunca sai daqui.
+4. O `.zip` de uma exportação leva os valores atuais destas variáveis, incluindo a chave. Para o repositório passa sempre pelo
+   `trazer_app.py`, que os retira. Para um `.zip` sem valores, antes de exportar faz em cada variável **Valor atual › … ›
+   Remover desta solução**: o valor fica no teu ambiente e não vai no ficheiro.
 
 5. **Lista de recursos da ficha Excel** (fluxo `EvReq_Modelos_Recursos`). A ficha Excel em branco tem uma folha escondida
    «Listas» com a tabela `tblRecursos`, e o campo Recurso mostra essa lista (se o nome escrito não estiver lá, o Excel só avisa).
@@ -385,10 +392,13 @@ No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito de
 A chave fica numa variável de texto (o tipo Segredo exige o Azure Key Vault, fora deste trabalho). A ação HTTP que a usa tem as
 entradas protegidas, por isso não aparece no histórico das execuções.
 
-Risco que fica para o relatório: a função Utilizador Básico do Dataverse lê as variáveis de ambiente
-([Environment variables, Segurança](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#security)),
-por isso uma identidade Microsoft com acesso ao ambiente (a tua, a do docente) consegue ler a chave pela API. A alternativa sem
-esse risco é uma operação nova «LerFicha» no conector DAC2627-ServicoHash, que já guarda a chave na ligação. Fica como melhoria.
+Risco que fica para o relatório: a função Utilizador Básico do Dataverse traz, por omissão, privilégios sobre as variáveis de
+ambiente ([Environment variables, Segurança](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#security)).
+A página não diz até onde vai esse acesso, por isso conta com a hipótese de uma identidade Microsoft com acesso ao ambiente (a
+tua, a do docente) conseguir ler a chave pela API. A melhoria a fazer é guardá-la no Azure Key Vault, numa variável do tipo
+Segredo. Uma operação nova «LerFicha» no conector DAC2627-ServicoHash, que já guarda a chave na ligação, também evitava o
+risco, mas só para fichas pequenas: a Microsoft indica cerca de 3 MB como máximo por pedido de um conector personalizado
+([Custom connector FAQ](https://learn.microsoft.com/connectors/custom-connectors/faq)) e as fichas podem ter 20 MB.
 
 ## C2. Funções de segurança outra vez (`02_funcoes_seguranca.js`)
 
@@ -550,8 +560,8 @@ reserva tem desde o 01, por isso não há colunas novas) e deixa uma linha no re
 O leitor de QR é o controlo **Leitor de código de barras** (Barcode reader) do Power Apps, que só lê na app móvel Power Apps
 (iOS, Android e Windows), não no navegador ([Microsoft Learn](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader),
 [limitações dos controlos](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations)). Por isso o campo
-aceita sempre o código escrito à mão. O controlo não vem no YAML colado (a versão dele no Studio não está confirmada) e
-insere-se à mão no passo S2.
+aceita sempre o código escrito à mão. O controlo não vem no YAML colado e insere-se à mão no passo S2 (na app publicada é o
+`BarcodeReader@1.0.25`, como se vê em `src/app/scrSaidas.pa.yaml`).
 
 Custos: nenhum. O fluxo usa só o conector Dataverse, como os outros.
 
@@ -572,7 +582,9 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
    - **Width**: `120` (o campo do código conta com 120) e **Height**: `44`
    - **BarcodeType**: QR code (no painel de propriedades)
    - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
-   - **BorderColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color.
+   - **BorderFillColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color: a cor e a
+     letra do botão são **FillColor**, **TextColor** e **FontSize**. Na app publicada ficaram com os valores de origem, e por isso
+     o botão aparece azul e com letra maior do que a dos outros.
    No Studio aparece o aviso de que o controlo só funciona em dispositivos móveis: é esperado.
 4. Guardar, Verificador de aplicações e publicar. O leitor só se testa no telemóvel, na app Power Apps (a versão publicada).
 
@@ -600,13 +612,15 @@ em Recursos.
 | D1-T13 | Com uma reserva Confirmada das próximas 24 horas aberta em dois separadores, cancelá-la como Gestor num e Registar saída no outro sem Atualizar | «Só saem recursos de reservas Confirmadas ou Em uso. Confirma o estado da reserva.» Nada sai. (A mensagem «mudou de estado entretanto» só aparece se o cancelamento acontecer durante os segundos em que o fluxo verifica as linhas.) |
 | D1-T14 | Percorrer as reservas de Para sair, Fora e Concluídas | O botão **Acertar estado da reserva** não aparece em nenhuma reserva feita na app. Só surge numa reserva de exemplo do script 06 criada Em uso sem a saída da sala e dos consumíveis (é dos dados, não é erro), ou quando uma gravação falhou a meio (linhas fora com a reserva ainda Confirmada, ou tudo devolvido com a reserva ainda Em uso), e então põe a reserva no estado certo |
 
-Fica para o relatório: o stock lê-se e grava-se em dois passos (o Power Automate não tem gravação condicional atómica nem
-transações), por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor, e duas pessoas a registar a
-mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a reserva e o stock mesmo antes de
-gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock: …»), e uma reserva que o Gestor
-cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já ficou Em manutenção (vem antes da
-linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com **Repor stock** nos Alertas. A saída é
-de todos os recursos por sair de uma vez; a devolução pode ser parcial.
+Fica para o relatório: o stock lê-se e grava-se em dois passos, porque o Power Automate não tem gravação condicional atómica.
+O [pedido de alterações em grupo](https://learn.microsoft.com/power-automate/dataverse/change-set) do Dataverse grava tudo ou
+nada, mas não admite leituras nem ciclos. Por isso duas saídas do mesmo consumível no mesmo segundo podem ler o mesmo valor,
+e duas pessoas a registar a mesma linha no mesmo segundo podem ambas passar. Para encurtar essas janelas o fluxo relê a
+reserva e o stock mesmo antes de gravar: um consumível cujo stock já não chega fica por sair («Não saíram por falta de stock:
+…»), e uma reserva que o Gestor cancelou entretanto não é tocada. Se uma gravação falhar a meio, um recurso com danos já
+ficou Em manutenção (vem antes da linha), o estado da reserva repara-se com **Acertar estado da reserva** e o stock com
+**Repor stock** nos Alertas, que só soma, ou no ecrã Recursos. A saída é de todos os recursos por sair de uma vez; a
+devolução pode ser parcial.
 
 # Entrega D2 · alertas e reposição de stock
 
@@ -814,8 +828,8 @@ esta parte: o 04 e o 09 novos usam colunas que só o 12 cria):
 | D4-T12 | Contas de um consumível: sair 10, devolver 3, preço 2,00 € | A linha da fatura diz 7 unidades e 14,00 € |
 
 Fica para o relatório: a conversão para PDF passa pelo OneDrive de quem é dono da ligação (a pasta temporária esvazia-se a cada
-PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e
-tenta até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
+PDF). A Microsoft documenta que a conversão às vezes falha logo depois de criar o ficheiro, por isso o fluxo espera 3 segundos e,
+se falhar, repete até 3 vezes. A fatura é um documento de apoio: a fatura legal sai do ERP certificado, com os dados do CSV.
 
 # Dados de exemplo (`05_dados_exemplo.js`)
 
@@ -841,8 +855,9 @@ em que corres o script, em dias úteis, das 09:00 às 13:00 ou das 14:00 às 18:
 
 Cada cliente tem reservas só de sala, de sala com equipamento e consumíveis, de sala com consumíveis e requisições só de
 equipamento. Só entram recursos no estado Disponível: os que estão em manutenção no teu ambiente ficam de fora e o registo
-do script diz quais. O valor estimado segue a regra do fluxo (horas × preço/hora das salas e dos equipamentos). Nos
-equipamentos das reservas Em uso fica a hora de saída, e nas Concluídas e Faturadas também a devolução, em bom estado.
+do script diz quais. O valor estimado conta só as horas × preço/hora das salas e dos equipamentos (desde a D4 o fluxo da app
+soma também os consumíveis, que este script deixa de fora). Nos equipamentos das reservas Em uso fica a hora de saída, e nas
+Concluídas e Faturadas também a devolução, em bom estado.
 
 Nenhum recurso fica com duas reservas ativas (Por validar, Confirmada, Em uso) ao mesmo tempo, contando também as que já
 existiam no ambiente: o script lê as linhas ativas e salta os recursos ocupados. Os consumíveis nunca passam do stock, e um

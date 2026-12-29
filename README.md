@@ -5,8 +5,8 @@ fictícia que aluga espaços para eventos. É o trabalho final da UC de Desenvol
 ligação à UC de Sistemas Empresariais e Gestão de Processos (SEGP).
 
 > Este repositório é a cópia segura do projeto: documentação, kit de construção (scripts do Dataverse e ecrãs para colar no
-> Studio), testes e, no fim, a solução desempacotada. É **público**, por isso nenhuma chave, palavra-passe, nome de pessoa,
-> endereço do ambiente ou dado pessoal entra aqui.
+> Studio), testes e a solução publicada, desempacotada em `src/`. É **público**, por isso nenhuma chave, palavra-passe, nome
+> de pessoa, endereço do ambiente ou dado pessoal entra aqui.
 
 ## Perfis da app
 
@@ -49,16 +49,17 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 - Palavra-passe com mínimo de 15 carateres (NIST SP 800-63B rev. 4), bloqueio de 5 min após 5 falhas (com relógio até ao
   desbloqueio), contas novas pendentes até aprovação.
 - Sem Encodian, sem Azure Function, sem conector Aprovações.
-- Tipo de letra Open Sans, tema verde (tokens `ev*`).
+- Tema verde (tokens `ev*`). O plano previa a Open Sans, mas os controlos usam a letra do tema do Power Apps
+  (`App.Theme.Font`), que no Windows aparece como Segoe UI. A 29/12/2026 decidiu-se mantê-la.
 - A IA que ajuda no projeto não entra com perfis da app nem escreve palavras-passe.
-- Entrega a 17/01/2027.
+- Entrega marcada para 10/01/2027. O limite oficial é 17/01/2027, sem defesa.
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 |---|---|
 | `docs/` | Decisões, referências ao plano e aos mockups |
-| `docs/mockups/` | Exportação dos mockups do planeamento e capturas de ecrã da app publicada, no fim do projeto |
+| `docs/mockups/` | Para a exportação dos mockups do planeamento e as capturas de ecrã da app publicada (por juntar) |
 | `construcao/dataverse/` | Scripts colados na consola do ambiente: modelo, funções de segurança, fluxos, dados de exemplo |
 | `construcao/app/` | Gerador (`gerar.py`) e os ecrãs `.pa.yaml` para colar no Power Apps Studio |
 | `construcao/testes/` | Simulação da Web API e verificações dos ecrãs |
@@ -68,7 +69,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 
 ## Verificar o kit sem tocar no ambiente
 
-Precisas de Node.js e de Python 3 com o pytest e o PyYAML (`python3 -m pip install pytest pyyaml`).
+Precisas de Node.js e de Python 3 com o pytest, o PyYAML, o openpyxl e o pypdf
+(`python3 -m pip install pytest pyyaml openpyxl pypdf`). Sem os dois últimos, falham dois testes das fichas de pedido.
 
 ```bash
 node construcao/testes/simular.mjs        # corre os scripts contra uma Web API simulada
