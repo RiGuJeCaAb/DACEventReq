@@ -5,7 +5,7 @@ Uso: python3 construcao/trazer_app.py DACEventReq_1_0_0_0.zip
 Precisa da Power Platform CLI (pac) no PATH, ou do caminho dela na variável de ambiente PAC.
 
 1. Desempacota o .zip com `pac solution unpack` numa pasta temporária.
-2. Tira o valor atual das variáveis de ambiente e o valor predefinido da Ligação à app.
+2. Tira o valor atual e o valor predefinido de todas as variáveis de ambiente.
 3. Troca o endereço do Dataverse (dentro do .msapp) e o do App Service (no conector) por endereços fictícios.
 4. Procura no resultado, também dentro do .msapp, cada valor retirado e padrões de dados do ambiente. Se encontrar
    algum, para sem tocar em src/. Nunca escreve no ecrã os valores que encontra.
@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from html import unescape
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -35,7 +36,8 @@ PROIBIDOS = {
     'ligação à app': r'apps\.powerapps\.com/play/e/' + GUID,
     'assinatura de endereço': r'[?&]sig=[\w%-]{16,}',
     'biblioteca do SharePoint': r'\bb![\w-]{40,}',
-    'e-mail': r'[\w.+-]+@(?!exemplo\.pt\b|odata\.|OData\.)[\w-]+\.(?:pt|com|net|org|eu)\b',
+    'identificador do ambiente': r'\bdefault-' + GUID,
+    'e-mail': r'[\w.+-]+@(?!exemplo\.pt\b|odata\.)(?:[\w-]+\.)+[a-z]{2,}\b',
 }
 
 
@@ -67,12 +69,13 @@ def limpar(pasta):
         for v in valores if isinstance(valores, list) else [valores]:
             retirados.add(v.get('value', ''))
         f.unlink()
-    ligacao = variaveis / 'gev_LigacaoApp' / 'environmentvariabledefinition.xml'
-    texto = ligacao.read_bytes().decode('utf-8')
-    predefinido = re.search(r'\s*<defaultvalue>(.*?)</defaultvalue>', texto, re.S)
-    if predefinido:
-        retirados.update(re.findall(GUID, predefinido[1]))
-        ligacao.write_bytes(texto.replace(predefinido[0], '').encode('utf-8'))
+    for f in variaveis.glob('*/environmentvariabledefinition.xml'):
+        texto = f.read_bytes().decode('utf-8')
+        for tudo, valor in re.findall(r'(\s*<defaultvalue>(.*?)</defaultvalue>)', texto, re.S):
+            # A Ligação à app é um endereço longo: basta procurar os identificadores que leva dentro
+            retirados.update(re.findall(GUID, valor) if f.parent.name == 'gev_LigacaoApp' else [unescape(valor).strip()])
+            texto = texto.replace(tudo, '')
+            f.write_bytes(texto.encode('utf-8'))
     for f in (pasta / 'Connectors').glob('*_openapidefinition.json'):
         texto = f.read_bytes().decode('utf-8')
         servico = json.loads(texto.lstrip('\ufeff'))['host']
