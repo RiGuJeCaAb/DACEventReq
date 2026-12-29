@@ -343,10 +343,12 @@ O SharePoint é standard.
 Abre uma página qualquer do SharePoint do teu tenant (`https://<tenant>.sharepoint.com`, sem `-admin`), F12 › Consola, cola o
 script e Enter. O tenant é o do ambiente da DACEventReq e a conta tem de ser a mesma do make.powerapps.com. Para saberes o endereço, vê o valor
 da variável **Site SharePoint** da prova de conceito, ou abre o SharePoint pelo menu das aplicações do office.com. O erro
-AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» em tudo e não muda nada. Senão cria o site de comunicação
+AADSTS50020 («does not exist in tenant») quer dizer que abriste o SharePoint de outro tenant. Se fizeste a prova de conceito, ele diz «já existe» no que encontra (site, bibliotecas e pastas) e só volta a gravar as quatro fichas em branco. Senão cria o site de comunicação
 «GesEventos DACEventReq», a biblioteca **Pedidos** e as pastas 01-Recebidos, 02-EmValidacao, 03-Confirmados e 09-Rejeitados.
 Cria também a biblioteca **Modelos** e grava nela as quatro fichas em branco (vão dentro do script, iguais às de
-`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. São feitas pelos geradores de
+`sharepoint/modelos/`). As fichas são sempre gravadas por cima, para ficarem iguais às do repositório. Com isso, a lista de recursos da
+ficha Excel volta aos exemplos, até mudares na app o nome, o tipo ou o estado de um recurso, que é o que acorda o fluxo
+`EvReq_Modelos_Recursos`. Por isso não corras o 07 outra vez sem ser preciso. As fichas são feitas pelos geradores de
 `sharepoint/fichas/` (`gerar_ficha_xlsx.py` e `gerar_fichas_texto.py` para Word, ODT e PDF): se mudares uma ficha, volta a meter o Base64 no 07.
 No fim mostra o endereço do site: copia-o para o C1. Se na prova de conceito deste outro endereço ao site, muda a linha
 `SITE_CAMINHO` no topo do script antes de o correr.
@@ -580,7 +582,9 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
    - **Width**: `120` (o campo do código conta com 120) e **Height**: `44`
    - **BarcodeType**: QR code (no painel de propriedades)
    - **OnScan**: `UpdateContext({locCodigo: First(Self.Barcodes).Value});; Reset(txtSaiCodigo);; Select(btnSaiProcurar)`
-   - **BorderColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color.
+   - **BorderFillColor** `evVerde` e **BorderThickness** `1` (opcional, só aspeto). O leitor não tem Fill nem Color: a cor e a
+     letra do botão são **FillColor**, **TextColor** e **FontSize**. Na app publicada ficaram com os valores de origem, e por isso
+     o botão aparece azul e com letra maior do que a dos outros.
    No Studio aparece o aviso de que o controlo só funciona em dispositivos móveis: é esperado.
 4. Guardar, Verificador de aplicações e publicar. O leitor só se testa no telemóvel, na app Power Apps (a versão publicada).
 

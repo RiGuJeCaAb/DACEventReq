@@ -9,8 +9,8 @@ Os links acima são privados (claude.ai). O passo a passo de construção e os t
 ## Mockups e capturas de ecrã
 
 Os mockups não vão ser refeitos. Ficam como o desenho da fase de planeamento, como pede o enunciado. As 25 **capturas de ecrã
-reais da app publicada** foram tiradas a 28/12/2026 e já estão nos manuais e em parte das figuras do relatório, que compara o
-planeado com o construído. Falta juntar a [`mockups/`](mockups/README.md) essas capturas e os mockups em PDF.
+reais da app publicada** foram tiradas a 28/12/2026. Destas, 22 estão nos manuais, e cinco das 22 estão também no relatório, que
+compara o planeado com o construído. Falta juntar a [`mockups/`](mockups/README.md) as 25 capturas e os mockups em PDF.
 
 ## Decisões principais
 
