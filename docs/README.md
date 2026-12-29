@@ -30,7 +30,8 @@ planeado com o construído. Falta juntar a [`mockups/`](mockups/README.md) essas
 **Construção (09/12 a 16/12/2026)**
 
 - Três perfis da app: Cliente, Funcionário e Gestor. As escritas passam sempre por fluxos do Power Automate, que leem o
-  perfil na sessão guardada no Dataverse. As leituras são diretas.
+  perfil na sessão guardada no Dataverse. Os de criar conta, entrar e recuperar a palavra-passe servem quem ainda não tem
+  sessão, e por isso têm controlos próprios. As leituras são diretas.
 - O testemunho de sessão fica numa coluna protegida por segurança de coluna, e não como resumo, porque o Power Automate não
   calcula hashes.
 - Dois Gestores não gravam um por cima do outro: os fluxos de decisão recebem o estado que estava no ecrã e recusam se mudou.

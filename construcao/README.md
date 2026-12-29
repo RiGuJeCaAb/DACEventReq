@@ -187,7 +187,7 @@ Confirmado a 12/12: fica assim, também porque a coluna com o cadeado mostra na 
 
 **Primeiro terminam as sessões, depois grava-se a palavra-passe.** No `EvReq_Recuperar_Definir` e no `EvReq_Conta_MudarPassword`, as sessões abertas terminam antes de a palavra-passe nova ser gravada, e um segundo varrimento logo a seguir à gravação termina qualquer sessão criada entretanto com a palavra-passe antiga (as criadas até esse instante). Só depois o fluxo responde «ok». Se alguma coisa falhar antes da gravação, a palavra-passe fica a antiga. Se falhar no segundo varrimento, já é a nova, e por isso a mensagem de erro diz que não foi possível confirmar a mudança e sugere entrar com a nova.
 
-**Os fluxos decidem, a app organiza.** Cada fluxo que altera dados lê o perfil de quem pede na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
+**Os fluxos decidem, a app organiza.** Cada fluxo que altera dados em nome de quem já entrou lê o perfil na sessão guardada no Dataverse, nunca do que a app envia. A app esconde botões por perfil, mas não é ela que garante a regra.
 
 **As mesmas mensagens para o que não se deve revelar.** E-mail inexistente e palavra-passe errada recebem a mesma resposta, um pedido de conta com um e-mail que já existe responde como se fosse novo (e avisa o dono do e-mail), e o pedido de código responde sempre da mesma forma. O estado da conta (Pendente, Recusada, Bloqueada) só se diz a quem acertou na palavra-passe.
 
@@ -393,8 +393,10 @@ entradas protegidas, por isso não aparece no histórico das execuções.
 Risco que fica para o relatório: a função Utilizador Básico do Dataverse traz, por omissão, privilégios sobre as variáveis de
 ambiente ([Environment variables, Segurança](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables#security)).
 A página não diz até onde vai esse acesso, por isso conta com a hipótese de uma identidade Microsoft com acesso ao ambiente (a
-tua, a do docente) conseguir ler a chave pela API. A alternativa sem esse risco é uma operação nova «LerFicha» no conector
-DAC2627-ServicoHash, que já guarda a chave na ligação. Fica como melhoria.
+tua, a do docente) conseguir ler a chave pela API. A melhoria a fazer é guardá-la no Azure Key Vault, numa variável do tipo
+Segredo. Uma operação nova «LerFicha» no conector DAC2627-ServicoHash, que já guarda a chave na ligação, também evitava o
+risco, mas só para fichas pequenas: a Microsoft indica cerca de 3 MB como máximo por pedido de um conector personalizado
+([Custom connector FAQ](https://learn.microsoft.com/connectors/custom-connectors/faq)) e as fichas podem ter 20 MB.
 
 ## C2. Funções de segurança outra vez (`02_funcoes_seguranca.js`)
 

@@ -69,7 +69,8 @@ O detalhe de cada parte, com os passos e os testes, está em [`construcao/README
 
 ## Verificar o kit sem tocar no ambiente
 
-Precisas de Node.js e de Python 3 com o pytest e o PyYAML (`python3 -m pip install pytest pyyaml`).
+Precisas de Node.js e de Python 3 com o pytest, o PyYAML, o openpyxl e o pypdf
+(`python3 -m pip install pytest pyyaml openpyxl pypdf`). Sem os dois últimos, falham dois testes das fichas de pedido.
 
 ```bash
 node construcao/testes/simular.mjs        # corre os scripts contra uma Web API simulada
