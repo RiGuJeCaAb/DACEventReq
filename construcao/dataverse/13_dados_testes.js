@@ -16,7 +16,8 @@
 //
 // Idempotente: um recurso com o mesmo nome, uma reserva com a mesma marca «Teste T-nn» ou um pedido com a marca «Teste P-nn»
 // ficam como estão. Para repetir os testes noutro dia, apaga as reservas «Teste T-» e os pedidos «Teste P-» nas tabelas Reserva
-// e Pedido do cliente, em make.powerapps.com (a app não apaga registos), e corre outra vez. Não cria contas nem escreve
+// e Pedido do cliente, em make.powerapps.com (a app não apaga registos), e corre outra vez. Apagar as reservas não devolve o
+// stock que elas gastaram: repõe-no antes no ecrã Recursos (as quantidades estão no README). Não cria contas nem escreve
 // palavras-passe. Nenhum recurso fica com duas reservas ao mesmo tempo: o script lê as linhas que já existem e salta o recurso
 // ocupado nesse horário.
 
@@ -240,7 +241,12 @@ for (const [k, p] of PLANO.entries()) {
     if (!r) { falta = quem; break; }
     linhas.push({ r, q: r.tipo === 'consumivel' ? q : 1, dev: r.tipo === 'consumivel' ? dev : 0 });
   }
-  if (falta) { log.push(`${marca}: sem ${falta} livre no horário (reserva não criada; apaga reservas antigas que estejam por cima ou corre noutro dia)`); continue; }
+  if (falta) {
+    log.push(recursos[falta]?.tipo === 'consumivel'
+      ? `${marca}: o stock de ${falta} não chega. Reserva não criada: repõe o stock no ecrã Recursos e corre outra vez`
+      : `${marca}: sem ${falta} livre no horário (reserva não criada; apaga reservas antigas que estejam por cima ou corre noutro dia)`);
+    continue;
+  }
   const cliente = clienteDe(p);
   const valor = dois(linhas.reduce((s, l) => s + (l.r.tipo === 'consumivel' ? l.r.precoUnidade * l.q : l.r.precoHora * horas), 0));
   const corpo = {

@@ -935,6 +935,10 @@ com 6 unidades, e avisa no registo dos equipamentos que ficaram Em manutenção.
 Funcionário ativo em Registada por, Saída por, Devolução por e Fatura preparada por, o primeiro Gestor ativo em Validada por e
 Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
 
+**Antes de repetir, repõe o stock no ecrã Recursos:** apagar as reservas não devolve o que elas gastaram. Cada corrida gasta 80
+Cordões para crachá, 65 Crachás em PVC, 54 Garrafas de água, 8 Marcadores para flipchart e 7 Pacotes de café. Com o stock do
+05, à sexta corrida seguida já não há para a T-10 nem para a T-14, e o registo diz que consumível falta.
+
 **Recursos novos:** Sala Arrábida (22 €/h), Coluna de som portátil (12 €/h), Projetor portátil (18 €/h, **Em manutenção**),
 Pacotes de café (2,00 €/un., stock 200, mínimo 20) e Sacos de oferta (1,50 €/un., stock 6, **abaixo do mínimo** de 25). Os
 consumíveis do 05 sem preço por unidade ficam com um preço (os que já preencheste não mudam).
