@@ -53,7 +53,7 @@ const MATRIZ = {
   },
 };
 // Tabelas criadas pelo 08_pedidos_cliente.js. Se ainda não existirem, ficam de fora e o script diz para o correres outra vez
-// depois do 08. Os pedidos e ficheiros só se escrevem pelo fluxo EvReq_Pedido_Enviar.
+// depois do 08. Os pedidos e ficheiros só se escrevem pelos fluxos EvReq_Pedido_*.
 const DO_08 = ['PedidoCliente', 'FicheiroPedido'];
 const VERBO = { C: 'Create', R: 'Read', W: 'Write', D: 'Delete', A: 'Append', T: 'AppendTo', S: 'Assign', P: 'Share' };
 const PROF = { U: 'Basic', O: 'Global' };
