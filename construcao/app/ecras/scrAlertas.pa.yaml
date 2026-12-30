@@ -675,6 +675,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', Fim < Now()), Fim)
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "atraso", locAleRes: ThisItem, locAleRec: Blank(), locMsg: ""})
                                           TabIndex: =0
@@ -753,6 +754,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Filter(colAleStock, Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "stock", locAleRec: With({g: ThisItem.Recurso}, LookUp(Recursos, Recurso = g)), locAleRes: Blank(), locMsg: ""}); Reset(txtAleRepor)
                                           TabIndex: =0
@@ -831,6 +833,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar', 'Início' < DateAdd(Now(), 1, TimeUnit.Days)), 'Início')
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "validar", locAleRes: ThisItem, locAleRec: Blank(), locMsg: ""})
                                           TabIndex: =0
@@ -909,6 +912,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =colAleConflitos
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "conflito", locAleRes: With({g: ThisItem.reservaid}, LookUp(Reservas, Reserva = g)), locAleRec: With({g: ThisItem.recursoid}, LookUp(Recursos, Recurso = g)), locMsg: ""})
                                           TabIndex: =0

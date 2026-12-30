@@ -1403,6 +1403,7 @@ Screens:
                                           Height: =Max(1, galNovEnv.AllItemsCount) * If(Self.Width < 520 + 16, 112, 72)
                                           Items: |-
                                             =If(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid), With({g: GUID(gblSessao.clienteid)}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locEnv: ThisItem}); Reset(anxNovJuntar)
                                           ShowScrollbar: =false
@@ -1926,6 +1927,7 @@ Screens:
                                           Height: =Max(1, galNovFicheiros.AllItemsCount) * 52
                                           Items: |-
                                             =With({g: locEnv.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0

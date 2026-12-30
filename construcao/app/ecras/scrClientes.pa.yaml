@@ -691,6 +691,7 @@ Screens:
                                                 Nome
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locCli: ThisItem, locNovo: false, locMsg: ""}); Reset(txtCliNome); Reset(txtCliNif); Reset(drpCliTipo); Reset(txtCliEmail); Reset(txtCliTelefone); Reset(txtCliMorada)
                                           TabIndex: =0

@@ -1006,6 +1006,7 @@ Screens:
                                     FocusedBorderThickness: =1
                                     Height: =If(!locVer, 0, RoundUp(galDispLista.AllItemsCount / Max(1, Min(3, RoundDown(galDispLista.Width / 340, 0), galDispLista.AllItemsCount)), 0) * 132)
                                     Items: =If(gblSessao.perfil in ["Funcionário", "Gestor"], Sort(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção') && IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))), Nome))
+                                    LayoutMinWidth: =0
                                     ShowScrollbar: =false
                                     TabIndex: =0
                                     TemplatePadding: =0

@@ -675,6 +675,7 @@ Screens:
                                                 Sort(Filter(Reservas, StartsWith('Número', txtResPesquisa.Text)), 'Início', SortOrder.Descending)
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locRes: ThisItem, locNovo: false, locConfirmar: "", locMsg: ""}); Set(gblDoPedido, Blank()); Reset(txtResMotivo)
                                           TabIndex: =0
@@ -1241,6 +1242,7 @@ Screens:
                                           Height: =Max(1, galResLinhas.AllItemsCount) * 52
                                           Items: |-
                                             =With({g: locRes.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
@@ -1886,6 +1888,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Height: =CountRows(colResLinhas) * 52
                                           Items: =colResLinhas
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
@@ -2193,6 +2196,7 @@ Screens:
                         {a: "abrir_fat", t: If(locRes.'Estado da fatura' = 'Estado da fatura (Reservas)'.'Por validar', "Abrir a fatura por validar", "Abrir a fatura em PDF"), v: !IsBlank(locRes.'Fatura em PDF')},
                         {a: "abrir_csv", t: "Abrir o ficheiro para o ERP (CSV)", v: !IsBlank(locRes.'Fatura para o ERP (CSV)')}
                     ), v)
+                  LayoutMinWidth: =0
                   TabIndex: =0
                   TemplatePadding: =0
                   TemplateSize: =48

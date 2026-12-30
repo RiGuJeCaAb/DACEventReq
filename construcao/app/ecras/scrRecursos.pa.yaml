@@ -703,6 +703,7 @@ Screens:
                                                 Nome
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locRec: ThisItem, locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
                                           TabIndex: =0

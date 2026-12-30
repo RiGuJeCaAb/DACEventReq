@@ -145,9 +145,10 @@ def ctl(nome, controlo, props, filhos=None, variante=None):
     return {nome: corpo}
 
 
-# Dentro de um contentor, o Studio dá a estes controlos uma largura mínima por omissão (328 px nas listas pendentes) e eles
-# não encolhem abaixo dela: numa coluna estreita ou num telemóvel ficavam cortados à direita (setas de Das e Às nas Reservas).
-ENCOLHEM = ('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker')
+# Dentro de um contentor, o Studio dá a estes controlos uma largura mínima por omissão (328 px nas listas pendentes, 320 nas
+# galerias) e eles não encolhem abaixo dela: numa coluna estreita ou num telemóvel ficavam cortados à direita (setas de Das e Às
+# nas Reservas, e o contorno direito das listas a 360 e 375 px, visto a 30/12).
+ENCOLHEM = ('Classic/DropDown', 'Classic/TextInput', 'Classic/DatePicker', 'Gallery')
 
 
 def caixa(nome, props, filhos, direcao='Vertical'):

@@ -766,6 +766,7 @@ Screens:
                                                 Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Concluída'), Fim, SortOrder.Descending)
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locSai: ThisItem, locMsg: ""})
                                           TabIndex: =0
@@ -1038,6 +1039,7 @@ Screens:
                                           Height: =Max(1, galSaiLinhas.AllItemsCount) * If(locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', 112, 60)
                                           Items: |-
                                             =With({g: locSai.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0

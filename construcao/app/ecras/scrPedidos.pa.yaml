@@ -680,6 +680,7 @@ Screens:
                                           Items: |-
                                             =If(gblSessao.perfil = "Cliente" && !IsBlank(gblSessao.clienteid), With({g: GUID(gblSessao.clienteid)}, Sort(Filter('Pedidos do cliente', Cliente.Cliente = g), 'Número', SortOrder.Descending)))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locPedP: ThisItem, locPed: Blank()})
                                           TabIndex: =0
@@ -763,6 +764,7 @@ Screens:
                                                 Sort(Filter(Reservas, Cliente.Cliente = g), 'Início', SortOrder.Descending)
                                             )))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locPed: ThisItem, locPedP: Blank()})
                                           TabIndex: =0
@@ -1360,6 +1362,7 @@ Screens:
                                           Height: =Max(1, galPedPFicheiros.AllItemsCount) * 52
                                           Items: |-
                                             =With({g: locPedP.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
@@ -1745,6 +1748,7 @@ Screens:
                                           Height: =Max(1, galPedLinhas.AllItemsCount) * 52
                                           Items: |-
                                             =With({g: locPed.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0

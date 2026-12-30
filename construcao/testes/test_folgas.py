@@ -18,6 +18,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ECRAS = os.path.join(RAIZ, 'app', 'ecras')
 TELEMOVEL, COMPUTADOR = 360, 1900  # larguras de ecrã, do telemóvel mais estreito que se considera a um computador largo
 CAMPOS = ('Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Classic/ComboBox')
+# A largura mínima que o Studio dá a um controlo que não a diz (lida no .msapp exportado a 28/12)
+MINIMO = {'Gallery': 320, 'GroupContainer': 250, 'Classic/Button': 160, 'Label': 150, 'Classic/Icon': 64}
 # O que muda com quem entra ou com a escolha feita: as contas fazem-se com todas as combinações
 ESCOLHAS = {'gblSessao.perfil': ('Gestor', 'Funcionário'), 'locTipo': ('Salas', 'Equipamentos'), 'locModo': ('app', 'ficha'), 'drpResRecurso.Selected.Tipo': ('Consumível', 'Sala')}
 FIXOS = {'ScreenSize.Small': 1, 'ScreenSize.Medium': 2, 'ScreenSize.Large': 3, 'ScreenSize.ExtraLarge': 4, "'Tipo (Recursos)'.'Consumível'": 'Consumível'}
@@ -225,6 +227,13 @@ def largura(p, v):
     return conta(p['Width'], {**v, 'Self.Text': fixo.group(1) if fixo else 'Em manutenção'})
 
 
+def minimo(tipo, p, v):
+    """A largura abaixo da qual um controlo que estica não encolhe: a que ele diz, ou a do Studio."""
+    if 'LayoutMinWidth' in p:
+        return conta(p['LayoutMinWidth'], v)
+    return next((x for t, x in MINIMO.items() if tipo.startswith(t)), 0)
+
+
 def linhas(larguras, util, intervalo):
     """Quantos controlos ficam em cada linha e quanto ocupam, pela regra do navegador: o que não cabe passa para baixo."""
     feitas = []
@@ -288,12 +297,45 @@ def test_filas_que_nao_quebram_cabem_na_largura():
                 continue
             for visiveis, estado in a_vista(filhos, v):
                 v2 = {**v, **estado}
-                minimos = [num(q, 'LayoutMinWidth') if q.get('FillPortions', '=0') != '=0' else largura(q, v2) for _, _, q in visiveis]
+                minimos = [minimo(t, q, v2) if q.get('FillPortions', '=0') != '=0' else largura(q, v2) for _, t, q in visiveis]
                 sai = sum(minimos) + num(p, 'LayoutGap') * (len(minimos) - 1) + margens(p) - v['Self.Width']
                 if sai > 0:
                     cortadas.setdefault(nome, {})[int(v['Self.Width'])] = sai
     assert vistas >= 150, vistas
     assert not cortadas, {n: f'{len(x)} larguras, de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
+
+
+def test_o_que_estica_numa_coluna_cabe_na_largura():
+    """Visto a 30/12 na app publicada, a 360 e a 375 px: as listas acabavam para lá da caixa de pesquisa e o cartão cortava-lhes o
+    contorno do lado direito. Uma galeria sem largura mínima escrita fica com os 320 px do Studio, e num telemóvel a coluna tem
+    menos do que isso."""
+    vistas, cortadas = 0, {}
+    for nome, p, filhos, fora in contentores():
+        esticam = [(n, t, q) for n, t, q in filhos if estica(p, t, q) and not so_texto(t, q)]
+        if p.get('LayoutDirection') != '=LayoutDirection.Vertical' or not esticam:
+            continue
+        vistas += 1
+        for v in medidas_a_volta(nome, p, filhos, fora, ate=700):  # daí para cima todas as colunas têm mais de 320
+            if not any(a_vista([(nome, '', p)], v)):
+                continue
+            for n, t, q in esticam:
+                sai = minimo(t, q, v) + margens(p) - v['Self.Width']
+                if sai > 0 and any(a_vista([(n, t, q)], v)):
+                    cortadas.setdefault(n, {})[int(v.get('App.Width', 0))] = sai
+    assert vistas >= 100, vistas
+    assert not cortadas, {n: f'ecrãs de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
+
+
+def so_texto(tipo, q):
+    """Uma etiqueta não tem caixa à vista: com o texto curto ou numa linha só, passar da coluna não corta nada que se veja."""
+    return tipo.startswith('Label') and (q.get('Wrap') == '=false' or re.fullmatch('="[^"]{1,12}"', q.get('Text', '')))
+
+
+def estica(p, tipo, q):
+    alinha = q.get('AlignInContainer', '=AlignInContainer.SetByContainer').split('.')[-1]
+    if alinha == 'SetByContainer':  # um contentor sem alinhamento estica (visto a 28/12), os outros seguem o contentor de fora
+        return tipo.startswith('GroupContainer') or p.get('LayoutAlignItems') == '=LayoutAlignItems.Stretch'
+    return alinha == 'Stretch'
 
 
 def contorno(tipo, p):

@@ -700,6 +700,7 @@ Screens:
                                                 Sort(Filter('Pedidos do cliente', (StartsWith('Número', txtPclPesquisa.Text) || StartsWith(Cliente.Nome, txtPclPesquisa.Text))), 'Número', SortOrder.Descending)
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locPcl: ThisItem, locConfirmar: "", locMsg: ""}); Reset(txtPclMotivo)
                                           TabIndex: =0
@@ -1336,6 +1337,7 @@ Screens:
                                           Height: =Max(1, galPclFicheiros.AllItemsCount) * 52
                                           Items: |-
                                             =With({g: locPcl.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))
+                                          LayoutMinWidth: =0
                                           ShowScrollbar: =false
                                           TabIndex: =0
                                           TemplatePadding: =0
