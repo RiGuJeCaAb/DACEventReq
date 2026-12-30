@@ -784,6 +784,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnSaiGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -797,6 +798,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnSaiGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -822,7 +824,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), "Atrasada", Text(ThisItem.'Estado da reserva'))
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recSaiGLinha:
                                               Control: Rectangle@2.3.0
@@ -1100,7 +1102,10 @@ Screens:
                                                       Color: =evTexto
                                                       FocusedBorderThickness: =0
                                                       Height: =26
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Text: =ThisItem.Nome
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 40
                                                       Wrap: =false
                                                       X: =36
@@ -1111,8 +1116,11 @@ Screens:
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =0
                                                       Height: =22
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Size: =evTamMeta
                                                       Text: =ThisItem.Recurso.'Código' & "  ·  " & If(IsBlank(ThisItem.'Saída em'), "Por sair", IsBlank(ThisItem.'Devolução em'), "Fora desde " & Text(ThisItem.'Saída em', "dd/mm hh:mm") & If(IsBlank(ThisItem.'Saída por'), "", " (" & ThisItem.'Saída por'.Nome & ")"), "Voltou " & Text(ThisItem.'Devolução em', "dd/mm hh:mm") & " · " & Text(ThisItem.'Estado do equipamento'))
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 40
                                                       Wrap: =false
                                                       X: =36
@@ -1371,7 +1379,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblSaidasMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1392,16 +1400,16 @@ Screens:
             - icoSaidasMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblSaidasMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

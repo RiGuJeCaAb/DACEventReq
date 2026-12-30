@@ -476,6 +476,36 @@ def test_cada_dado_com_o_nome_e_o_valor_inteiros():
 SO_NUMEROS = r'lblEst\w+N|lblSaiLSobraRot'  # contas curtas, feitas para caber: «12 · 34%» e «de 120 sobraram»
 
 
+def test_o_texto_que_nao_cabe_numa_linha_ve_se_inteiro():
+    """Pedido de 30/12: nas listas, o que não cabe numa linha acaba em reticências. No computador o texto inteiro aparece ao passar o
+    rato (Tooltip). Num telemóvel não há rato: numa lista que abre um detalhe basta tocar na linha, nas outras o toque no texto
+    mostra-o na faixa das mensagens. Só quando o texto não cabe, senão qualquer toque abria a faixa."""
+    vistos, maus = {True: 0, False: 0}, []
+    nao_cabe = 'Len(Self.Text) * 11 > Self.Width - 10'
+    for f in sorted(os.listdir(ECRAS)):
+        for lista, abre, n, p in linhas_das_listas(f) if f.startswith('scr') else ():
+            if p.get('Wrap') != '=false' or re.fullmatch(SO_NUMEROS, n):
+                continue
+            vistos[abre] += 1
+            toque = '=Select(Parent)' if abre else f'=If({nao_cabe}, UpdateContext({{locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}}))'
+            if p.get('Tooltip') != f'=If({nao_cabe}, Self.Text)' or p.get('OnSelect') != toque:
+                maus.append(n)
+    assert vistos[True] >= 24 and vistos[False] >= 17, vistos
+    assert not maus, maus
+
+
+def linhas_das_listas(ficheiro):
+    """As etiquetas que estão no modelo de cada galeria, e se tocar numa linha dessa galeria abre alguma coisa."""
+    def anda(no, galeria=None):
+        for item in no or []:
+            (nome, c), = item.items()
+            if galeria and c['Control'].startswith('Label'):
+                yield *galeria, nome, c['Properties']
+            yield from anda(c.get('Children'), (nome, 'OnSelect' in c['Properties']) if c['Control'].startswith('Gallery') else galeria)
+    for ecra in yaml.safe_load(open(os.path.join(ECRAS, ficheiro), encoding='utf-8'))['Screens'].values():
+        yield from anda(ecra.get('Children'))
+
+
 def so_texto(tipo, q):
     """Uma etiqueta não tem caixa à vista: com o texto curto ou numa linha só, passar da coluna não corta nada que se veja."""
     return tipo.startswith('Label') and (q.get('Wrap') == '=false' or re.fullmatch('="[^"]{1,12}"', q.get('Text', '')))

@@ -1404,8 +1404,11 @@ Screens:
                                                 Color: =evTexto
                                                 FocusedBorderThickness: =0
                                                 Height: =26
+                                                OnSelect: |-
+                                                  =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.valor
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 VerticalAlign: =VerticalAlign.Middle
                                                 Width: =Parent.TemplateWidth - 112
                                                 Wrap: =false
@@ -1502,8 +1505,11 @@ Screens:
                                                 Color: =evTexto
                                                 FocusedBorderThickness: =0
                                                 Height: =26
+                                                OnSelect: |-
+                                                  =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.valor
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 VerticalAlign: =VerticalAlign.Middle
                                                 Width: =Parent.TemplateWidth - 112
                                                 Wrap: =false
@@ -1783,7 +1789,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblEstatisticasMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1804,16 +1810,16 @@ Screens:
             - icoEstatisticasMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblEstatisticasMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

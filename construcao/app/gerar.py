@@ -233,23 +233,24 @@ def lista(nome, rotulo_acessivel, itens, padrao, **o):
 
 
 def mensagens(ecra: str, y='76') -> list:
-    """Faixa de mensagem (erro ou sucesso), temporizador de 6 s para o sucesso e etiqueta anunciadora sempre visível.
+    """Faixa de mensagem (erro, sucesso ou o texto inteiro de uma linha cortada), temporizador de 6 s, que só o erro não usa, e
+    etiqueta anunciadora sempre visível.
     Nos ecrãs com sessão, em ecrã grande fica em y=4, por cima da barra do topo (só título e pílulas, nada para carregar), para não tapar
     o título da lista nem os botões. No telemóvel fica logo abaixo do cabeçalho escuro, que tem «Sair» e «Voltar»."""
     s = ecra
     return [
         caixa(f'con{s}Mensagem', {
-            'DropShadow': '=DropShadow.Regular', 'Fill': '=If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)',
+            'DropShadow': '=DropShadow.Regular', 'Fill': '=Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)',
             'Height': f'=Max(56, lbl{s}Mensagem.Height + 16)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12',
             'PaddingBottom': '=8', 'PaddingLeft': '=16', 'PaddingRight': '=8', 'PaddingTop': '=8',
             'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
             'Visible': '=!IsBlank(locMsg)', 'Width': '=Min(600, Parent.Width - 32)', 'X': '=(Parent.Width - Self.Width) / 2', 'Y': f'={y}',
         }, [
             ctl(f'ico{s}MsgIcone', 'Classic/Icon@2.5.0', {
-                'AccessibleLabel': '=If(locMsgTipo = "erro", "Erro", "Sucesso")', 'Color': '=If(locMsgTipo = "erro", evFogo, evVerde)',
-                'Height': '=24', 'Icon': '=If(locMsgTipo = "erro", Icon.Warning, Icon.Check)', 'Width': '=24'}),
+                'AccessibleLabel': '=Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")', 'Color': '=Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)',
+                'Height': '=24', 'Icon': '=Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)', 'Width': '=24'}),
             etiqueta(f'lbl{s}Mensagem', '=locMsg', esticar=False, AutoHeight='=true', FillPortions='=1', FontWeight='=FontWeight.Semibold',
-                     cor='=If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)'),
+                     cor='=Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)'),
             ctl(f'ico{s}FecharMsg', 'Classic/Icon@2.5.0', {
                 'AccessibleLabel': '="Fechar mensagem"', 'Color': '=evTextoSuave', 'Height': '=44', 'Icon': '=Icon.Cancel',
                 'OnSelect': '=UpdateContext({locMsg: "", locMsgTempo: false})', 'TabIndex': '=0', 'Width': '=44'}),
@@ -623,6 +624,12 @@ ALTURA_LINHAS_NEGRITO = ALTURA_LINHAS.replace('* 9 /', '* 10 /')
 # 10 por caratere e não 9: a 900 px a quebra por palavras gastava mais uma linha e a última ficava cortada (visto a 28/12).
 ALTURA_PARAGRAFOS = '10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 / Max(1, Self.Width - 10), 0))'
 COM_PARAGRAFOS = ('Obs', 'Motivo')  # campos escritos em caixas de várias linhas
+# Nas listas, o que não cabe numa linha acaba em reticências (pedido de 30/12). No computador o texto inteiro aparece ao passar o rato.
+# Num telemóvel não há rato: numa lista que abre um detalhe basta tocar na linha, nas outras o toque mostra-o na faixa das mensagens.
+# 11 px por letra, como nos títulos: conta por cima, porque um texto cortado sem aviso é pior do que um repetido.
+NAO_CABE = 'Len(Self.Text) * 11 > Self.Width - 10'
+UMA_LINHA = {'Tooltip': f'=If({NAO_CABE}, Self.Text)', 'Wrap': '=false'}
+UMA_LINHA_AO_TOQUE = {**UMA_LINHA, 'OnSelect': f'=If({NAO_CABE}, UpdateContext({{locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}}))'}
 
 
 def chip(nome, texto, fundo, cor, largura=PILULA, **o):
@@ -1188,9 +1195,9 @@ def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor, selecionado
         # o nome e o detalhe vão até à pílula, que tem a largura do texto (com 150 fixos cortavam «50 lugares» e os nomes).
         # Numa lista estreita o nome e o detalhe ficam com a largura toda e a pílula desce para uma linha própria.
         etiqueta(f'lbl{p}GNome', titulo, esticar=False, FontWeight='=FontWeight.Semibold', Height='=28', OnSelect='=Select(Parent)',
-                 Width=f'=If({LINHA_ESTREITA}, {estreita}, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 12, 8)', Wrap='=false', FocusedBorderThickness='=0'),
-        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width=f'=If({LINHA_ESTREITA}, {estreita}, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 42, 38)', Wrap='=false', FocusedBorderThickness='=0'),
-        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X=f'=If({LINHA_ESTREITA}, 16, Parent.TemplateWidth - 16 - {m} - Self.Width)' if m else f'=If({LINHA_ESTREITA}, 16, Parent.TemplateWidth - 16 - Self.Width)', Y=f'=If({LINHA_ESTREITA}, 72, 22)'),
+                 Width=f'=If({LINHA_ESTREITA}, {estreita}, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 12, 8)', FocusedBorderThickness='=0', **UMA_LINHA),
+        etiqueta(f'lbl{p}GInfo', info, esticar=False, cor='=evTextoSuave', Height='=24', OnSelect='=Select(Parent)', Size='=evTamMeta', Width=f'=If({LINHA_ESTREITA}, {estreita}, {ao_lado})', X='=16', Y=f'=If({LINHA_ESTREITA}, 42, 38)', FocusedBorderThickness='=0', **UMA_LINHA),
+        chip(f'btn{p}GEstado', chip_texto, fundo, chip_cor, DisabledFill=fundo, X=f'=If({LINHA_ESTREITA}, 21, Parent.TemplateWidth - 16 - {m} - Self.Width)' if m else f'=If({LINHA_ESTREITA}, 21, Parent.TemplateWidth - 16 - Self.Width)', Y=f'=If({LINHA_ESTREITA}, 72, 22)'),
         ctl(f'rec{p}GLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'OnSelect': '=Select(Parent)', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ]
     if menu:
@@ -1525,16 +1532,16 @@ def ecra_disponibilidade():
             'BorderThickness': '=0', 'DisabledFill': fundo, 'DisplayMode': '=DisplayMode.View', 'Fill': fundo, 'Height': '=44',
             'RadiusBottomLeft': '=12', 'RadiusBottomRight': '=12', 'RadiusTopLeft': '=12', 'RadiusTopRight': '=12', 'Text': '=""', 'Width': '=44', 'X': '=24', 'Y': '=24'}),
         ctl('icoDispGIcone', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=22', 'Icon': icone, 'Width': '=22', 'X': '=35', 'Y': '=35'}),
-        etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Tooltip='=ThisItem.Nome',
+        etiqueta('lblDispGNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', **UMA_LINHA_AO_TOQUE,
                  # no telemóvel a letra desce para «Kit de 4 microfones sem fios» caber
-                 Size='=If(Parent.TemplateWidth < 370, evTamCorpo, evTamSeccao)', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', Wrap='=false', X='=80', Y='=20'),
+                 Size='=If(Parent.TemplateWidth < 370, evTamCorpo, evTamSeccao)', Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', X='=80', Y='=20'),
         etiqueta('lblDispGDados', dados, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
-                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', Wrap='=false', X='=80', Y='=46'),
+                 Width=f'=Parent.TemplateWidth - 16 - 80 - If({largo}, btnDispGEstado.Width + 32, 16)', X='=80', Y='=46', **UMA_LINHA_AO_TOQUE),
         # em cartões estreitos a pílula sai: o ícone, a cor e a linha de baixo já dizem o estado
         chip('btnDispGEstado', estado, fundo, cor, Visible='=' + largo, X='=Parent.TemplateWidth - 8 - 16 - Self.Width', Y='=24'),
         ctl('recDispGLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth - 16 - 32', 'X': '=24', 'Y': '=80'}),
         etiqueta('lblDispGDetalhe', detalhe, esticar=False, cor=cor, FocusedBorderThickness='=0', Height='=28', Size='=evTamMeta',
-                 Width='=Parent.TemplateWidth - 16 - 32', Wrap='=false', X='=24', Y='=88'),
+                 Width='=Parent.TemplateWidth - 16 - 32', X='=24', Y='=88', **UMA_LINHA_AO_TOQUE),
     ], 'Vertical')
     horas = '=ForAll(Sequence(33, 14), Text(DateAdd(Date(2000, 1, 1), Value * 30, TimeUnit.Minutes), "hh:mm"))'
     # Filtros em duas linhas de controlos diretos (sem caixas dentro de caixas): uma de rótulos e outra de campos, com as
@@ -1717,15 +1724,15 @@ def detalhe_reserva(p, var, ver, equipa):
     filhos = [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares]
     galeria = ctl(f'gal{p}Linhas', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Recursos da reserva"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': f'=Max(1, gal{p}Linhas.AllItemsCount) * 52',
+        'Height': f'=Max(1, gal{p}Linhas.AllItemsCount) * 56',
         # o GUID sai do registo antes do Filter, para o Studio enviar ao Dataverse uma comparação com um valor já calculado
         'Items': f"=With({{g: {var}.Reserva}}, Filter('Linhas de reserva', Reserva.Reserva = g))",
-        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
+        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=56', 'Visible': '=' + ver,
     }, [
-        ctl(f'ico{p}LIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': '=Icon.DetailList', 'Width': '=20', 'X': '=4', 'Y': '=16'}),
-        etiqueta(f'lbl{p}LNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=2'),
+        ctl(f'ico{p}LIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': '=Icon.DetailList', 'Width': '=20', 'X': '=4', 'Y': '=18'}),
+        etiqueta(f'lbl{p}LNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', X='=36', Y='=4', **UMA_LINHA_AO_TOQUE),
         etiqueta(f'lbl{p}LCodigo', "=ThisItem.Recurso.'Código'", esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
-                 Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=26'),
+                 Width='=Parent.TemplateWidth - 40', X='=36', Y='=28', **UMA_LINHA_AO_TOQUE),
         ctl(f'rec{p}LLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     return filhos + [
@@ -1899,14 +1906,14 @@ def ecra_reservas():
     horas_campo = lambda n, rot, d, padrao: caixa(f'conResCampo{n}', {'FillPortions': '=1', 'Height': '=24 + 4 + 48 + 2', 'LayoutMinWidth': '=0', **CAIXA_CAMPO}, [
         rotulo(f'lblRes{n}Rot', rot), lista(d, rot, HORAS, padrao, DisplayMode=modo)])
     novas = ctl('galResNovas', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Recursos da reserva nova"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=CountRows(colResLinhas) * 52',
-        'Items': '=colResLinhas', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': f'={novo} && !IsEmpty(colResLinhas)',
+        'AccessibleLabel': '="Recursos da reserva nova"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=CountRows(colResLinhas) * 56',
+        'Items': '=colResLinhas', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=56', 'Visible': f'={novo} && !IsEmpty(colResLinhas)',
     }, [
-        etiqueta('lblResNNome', '=ThisItem.nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 56', Wrap='=false', X='=4', Y='=2'),
+        etiqueta('lblResNNome', '=ThisItem.nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 56', X='=4', Y='=4', **UMA_LINHA_AO_TOQUE),
         etiqueta('lblResNInfo', '=ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades" & If(ThisItem.preco > 0, " a " & Text(ThisItem.preco, "#,##0.00", "pt-PT") & " €", ""), If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))',
-                 esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 56', Wrap='=false', X='=4', Y='=26'),
+                 esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 56', X='=4', Y='=28', **UMA_LINHA_AO_TOQUE),
         ctl('icoResNTirar', 'Classic/Icon@2.5.0', {'AccessibleLabel': '="Tirar " & ThisItem.nome & " da reserva"', 'Color': '=evFogo', 'Height': '=44', 'Icon': '=Icon.Cancel',
-                                                  'OnSelect': '=Remove(colResLinhas, ThisItem)', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 48', 'Y': '=4'}),
+                                                  'OnSelect': '=Remove(colResLinhas, ThisItem)', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 48', 'Y': '=6'}),
         ctl('recResNLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     # salas e equipamentos: preço por hora × horas. Consumíveis: preço por unidade × quantidade (desde a D4, como na fatura)
@@ -2237,17 +2244,17 @@ def ficheiros_pedido(p, var, ver):
     """Ficheiros de um pedido, com o olho que abre cada um no SharePoint (o site chega no locModelos)."""
     g = ctl('galNovFicheiros', 'Gallery@2.15.0', {
         'AccessibleLabel': '="Ficheiros do pedido"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0',
-        'Height': '=Max(1, galNovFicheiros.AllItemsCount) * 52',
+        'Height': '=Max(1, galNovFicheiros.AllItemsCount) * 56',
         'Items': "=With({g: locEnv.'Pedido do cliente'}, Sort(Filter('Ficheiros dos pedidos', Pedido.'Pedido do cliente' = g), Nome))",
-        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=52', 'Visible': '=' + ver,
+        'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=56', 'Visible': '=' + ver,
     }, [
-        ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)", 'Width': '=20', 'X': '=4', 'Y': '=16'}),
-        etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=2'),
+        ctl('icoNovFIcone', 'Classic/Icon@2.5.0', {'Color': '=evVerde', 'Height': '=20', 'Icon': "=If(ThisItem.Papel = 'Papel (Ficheiros dos pedidos)'.'Ficha de pedido', Icon.DocumentWithContent, Icon.Document)", 'Width': '=20', 'X': '=4', 'Y': '=18'}),
+        etiqueta('lblNovFNome', "=ThisItem.'Nome original'", esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40 - 48', X='=36', Y='=4', **UMA_LINHA_AO_TOQUE),
         etiqueta('lblNovFInfo', "=Text(ThisItem.Papel) & \"  ·  \" & With({b: ThisItem.'Tamanho (bytes)'}, If(b < 1000000, Text(Max(1, RoundUp(b / 1000, 0))) & \" kB\", Text(b / 1000000, \"0.0\") & \" MB\"))", esticar=False, cor='=evTextoSuave',
-                 FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40 - 48', Wrap='=false', X='=36', Y='=26'),
+                 FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta', Width='=Parent.TemplateWidth - 40 - 48', X='=36', Y='=28', **UMA_LINHA_AO_TOQUE),
         ctl('icoNovFAbrir', 'Classic/Icon@2.5.0', {'AccessibleLabel': "=\"Abrir \" & ThisItem.'Nome original'", 'Color': '=evVerde', 'DisplayMode': f"=If({ABRIR_URL} = \"\", DisplayMode.Disabled, DisplayMode.Edit)",
             'Height': '=44', 'Icon': '=Icon.View', 'OnSelect': f'=Launch({ABRIR_URL})', 'PaddingBottom': '=10', 'PaddingLeft': '=10',
-            'PaddingRight': '=10', 'PaddingTop': '=10', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 44', 'Y': '=4'}),
+            'PaddingRight': '=10', 'PaddingTop': '=10', 'TabIndex': '=0', 'Width': '=44', 'X': '=Parent.TemplateWidth - 44', 'Y': '=6'}),
         ctl('recNovFLinha', 'Rectangle@2.3.0', {'Fill': '=evLinha', 'Height': '=1', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=Parent.TemplateHeight - 1'}),
     ], 'Vertical')
     # escrita para o ecrã do Cliente (Nov, locEnv) e trocada pelo prefixo e pela variável de cada ecrã
@@ -2699,9 +2706,9 @@ def ecra_saidas():
     }, [
         ctl('icoSaiLIcone', 'Classic/Icon@2.5.0', {'Color': f'=If({SAI_FORA}, evAgua, evVerde)', 'Height': '=20', 'Icon': "=If(IsBlank(ThisItem.'Saída em'), Icon.Clock, IsBlank(ThisItem.'Devolução em'), Icon.Reload, Icon.Check)",
                                                   'Width': '=20', 'X': '=4', 'Y': '=10'}),
-        etiqueta('lblSaiLNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=4'),
+        etiqueta('lblSaiLNome', '=ThisItem.Nome', esticar=False, FocusedBorderThickness='=0', Height='=26', Width='=Parent.TemplateWidth - 40', X='=36', Y='=4', **UMA_LINHA_AO_TOQUE),
         etiqueta('lblSaiLEstado', estado_linha, esticar=False, cor='=evTextoSuave', FocusedBorderThickness='=0', Height='=22', Size='=evTamMeta',
-                 Width='=Parent.TemplateWidth - 40', Wrap='=false', X='=36', Y='=30'),
+                 Width='=Parent.TemplateWidth - 40', X='=36', Y='=30', **UMA_LINHA_AO_TOQUE),
         ctl('drpSaiLVolta', 'Classic/DropDown@2.3.1', dict(sorted({
             'AccessibleLabel': '="Como volta " & ThisItem.Nome', 'BorderColor': '=evBorda', 'ChevronBackground': '=evVerde', 'ChevronFill': '=Color.White', 'Color': '=evTexto',
             'Default': f'=If({SAI_CONSUMIVEL}, "Volta agora", "Bom")', 'DisplayMode': ocupado, 'Height': '=44', 'HoverFill': '=evVerdeFundo',
@@ -3099,7 +3106,7 @@ def ecra_estatisticas():
             'Items': '=' + itens, 'LayoutMinWidth': '=0', 'ShowScrollbar': '=false', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': f'={linha_h}', 'Visible': f'={n} > 0',
         }, [
             etiqueta(f'lblEst{suf}Valor', '=ThisItem.valor', esticar=False, FocusedBorderThickness='=0', Height='=26', Size='=evTamMeta',
-                     VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 112', Wrap='=false', X='=0', Y='=2'),
+                     VerticalAlign='=VerticalAlign.Middle', Width='=Parent.TemplateWidth - 112', X='=0', Y='=2', **UMA_LINHA_AO_TOQUE),
             etiqueta(f'lblEst{suf}N', contagem(col), esticar=False, Align='=Align.Right',
                      FocusedBorderThickness='=0', FontWeight='=FontWeight.Semibold', Height='=26', Size='=evTamMeta',
                      VerticalAlign='=VerticalAlign.Middle', Width='=112', Wrap='=false', X='=Parent.TemplateWidth - 112', Y='=2'),

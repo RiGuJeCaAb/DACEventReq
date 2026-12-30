@@ -695,7 +695,7 @@ def test_linhas_das_listas_com_folga_em_baixo_na_lista_estreita():
         p = c.get('Properties', {}) if isinstance(c, dict) else {}
         if re.match(r'btn\w+GEstado$', nome):
             assert p['Y'] == f'=If({estreita}, 72, 22)' and p['Height'] == '=28', nome  # 72 + 28 + 12 = 112
-            assert p['X'].startswith(f'=If({estreita}, 16,'), nome
+            assert p['X'].startswith(f'=If({estreita}, 21,'), nome  # alinhada com o texto de cima, que tem 5 px de margem interna
         if re.match(r'lbl\w+GInfo$', nome) and nome != 'lblDispGInfo':
             assert p['Width'].startswith(f'=If({estreita}, Parent.TemplateWidth - 32,'), nome
 

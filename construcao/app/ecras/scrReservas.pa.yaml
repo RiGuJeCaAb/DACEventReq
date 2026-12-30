@@ -693,6 +693,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48 - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -706,6 +707,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Início', "dd/mm hh:mm") & " – " & If(Text(ThisItem.'Início', "yyyymmdd") = Text(ThisItem.Fim, "yyyymmdd"), Text(ThisItem.Fim, "hh:mm"), Text(ThisItem.Fim, "dd/mm hh:mm")) & "  ·  " & If(Text(ThisItem.'Tipo de pedido') = "Reserva de sala", "Sala", "Equipamento")
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnResGEstado.Width - 48 - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -731,7 +733,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Estado da reserva')
                                                 Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - 48 - Self.Width)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - 48 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - btnResGMenu:
                                               Control: Classic/Button@2.2.0
@@ -1334,14 +1336,14 @@ Screens:
                                                 FillPortions: =0
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =1
-                                                Height: =Max(1, galResLinhas.AllItemsCount) * 52
+                                                Height: =Max(1, galResLinhas.AllItemsCount) * 56
                                                 Items: |-
                                                   =With({g: locRes.Reserva}, Filter('Linhas de reserva', Reserva.Reserva = g))
                                                 LayoutMinWidth: =0
                                                 ShowScrollbar: =false
                                                 TabIndex: =0
                                                 TemplatePadding: =0
-                                                TemplateSize: =52
+                                                TemplateSize: =56
                                                 Visible: =!locNovo && !IsBlank(locRes)
                                               Children:
                                                 - icoResLIcone:
@@ -1352,30 +1354,36 @@ Screens:
                                                       Icon: =Icon.DetailList
                                                       Width: =20
                                                       X: =4
-                                                      Y: =16
+                                                      Y: =18
                                                 - lblResLNome:
                                                     Control: Label@2.5.1
                                                     Properties:
                                                       Color: =evTexto
                                                       FocusedBorderThickness: =0
                                                       Height: =26
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Text: =ThisItem.Nome
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 40
                                                       Wrap: =false
                                                       X: =36
-                                                      Y: =2
+                                                      Y: =4
                                                 - lblResLCodigo:
                                                     Control: Label@2.5.1
                                                     Properties:
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =0
                                                       Height: =22
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Size: =evTamMeta
                                                       Text: =ThisItem.Recurso.'Código'
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 40
                                                       Wrap: =false
                                                       X: =36
-                                                      Y: =26
+                                                      Y: =28
                                                 - recResLLinha:
                                                     Control: Rectangle@2.3.0
                                                     Properties:
@@ -1981,13 +1989,13 @@ Screens:
                                                 FillPortions: =0
                                                 FocusedBorderColor: =evVerde
                                                 FocusedBorderThickness: =1
-                                                Height: =CountRows(colResLinhas) * 52
+                                                Height: =CountRows(colResLinhas) * 56
                                                 Items: =colResLinhas
                                                 LayoutMinWidth: =0
                                                 ShowScrollbar: =false
                                                 TabIndex: =0
                                                 TemplatePadding: =0
-                                                TemplateSize: =52
+                                                TemplateSize: =56
                                                 Visible: =locNovo && !IsEmpty(colResLinhas)
                                               Children:
                                                 - lblResNNome:
@@ -1996,23 +2004,29 @@ Screens:
                                                       Color: =evTexto
                                                       FocusedBorderThickness: =0
                                                       Height: =26
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Text: =ThisItem.nome
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 56
                                                       Wrap: =false
                                                       X: =4
-                                                      Y: =2
+                                                      Y: =4
                                                 - lblResNInfo:
                                                     Control: Label@2.5.1
                                                     Properties:
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =0
                                                       Height: =22
+                                                      OnSelect: |-
+                                                        =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                                       Size: =evTamMeta
                                                       Text: =ThisItem.codigo & "  ·  " & If(ThisItem.consumivel, ThisItem.quantidade & " unidades" & If(ThisItem.preco > 0, " a " & Text(ThisItem.preco, "#,##0.00", "pt-PT") & " €", ""), If(ThisItem.preco > 0, Text(ThisItem.preco, "#,##0.00", "pt-PT") & " € por hora", "sem preço"))
+                                                      Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                       Width: =Parent.TemplateWidth - 56
                                                       Wrap: =false
                                                       X: =4
-                                                      Y: =26
+                                                      Y: =28
                                                 - icoResNTirar:
                                                     Control: Classic/Icon@2.5.0
                                                     Properties:
@@ -2024,7 +2038,7 @@ Screens:
                                                       TabIndex: =0
                                                       Width: =44
                                                       X: =Parent.TemplateWidth - 48
-                                                      Y: =4
+                                                      Y: =6
                                                 - recResNLinha:
                                                     Control: Rectangle@2.3.0
                                                     Properties:
@@ -2412,7 +2426,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblReservasMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -2433,16 +2447,16 @@ Screens:
             - icoReservasMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblReservasMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

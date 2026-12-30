@@ -1069,9 +1069,11 @@ Screens:
                                           FocusedBorderThickness: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =26
+                                          OnSelect: |-
+                                            =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                           Size: =If(Parent.TemplateWidth < 370, evTamCorpo, evTamSeccao)
                                           Text: =ThisItem.Nome
-                                          Tooltip: =ThisItem.Nome
+                                          Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                           Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 460, btnDispGEstado.Width + 32, 16)
                                           Wrap: =false
                                           X: =80
@@ -1082,8 +1084,11 @@ Screens:
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =0
                                           Height: =22
+                                          OnSelect: |-
+                                            =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                           Size: =evTamMeta
                                           Text: =ThisItem.'Código' & If(ThisItem.Tipo = 'Tipo (Recursos)'.Sala, "  ·  " & ThisItem.Capacidade & " lugares", "")
+                                          Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                           Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 460, btnDispGEstado.Width + 32, 16)
                                           Wrap: =false
                                           X: =80
@@ -1134,9 +1139,12 @@ Screens:
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
                                           FocusedBorderThickness: =0
                                           Height: =28
+                                          OnSelect: |-
+                                            =If(Len(Self.Text) * 11 > Self.Width - 10, UpdateContext({locMsgTipo: "texto", locMsgTempo: true, locMsg: Self.Text}))
                                           Size: =evTamMeta
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso), n: CountRows(Filter(colDispOcupacoes, recurso = ThisItem.Recurso))}, If(!locVer, "Carrega em «Ver disponibilidade».", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção: não se pode reservar.", IsBlank(o), "Livre em todo o período.", "Reserva " & o.numero & ", " & If(Text(o.inicio, "yyyymmdd") = Text(locIni, "yyyymmdd") && Text(o.fim, "yyyymmdd") = Text(locIni, "yyyymmdd"), Text(o.inicio, "hh:mm") & "–" & Text(o.fim, "hh:mm"), Text(o.inicio, "dd/mm hh:mm") & "–" & Text(o.fim, "dd/mm hh:mm")) & If(n > 1, " (e mais " & (n - 1) & ")", "")))
+                                          Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                           Width: =Parent.TemplateWidth - 16 - 32
                                           Wrap: =false
                                           X: =24
@@ -1278,7 +1286,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblDisponibilidadeMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1299,16 +1307,16 @@ Screens:
             - icoDisponibilidadeMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblDisponibilidadeMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold
