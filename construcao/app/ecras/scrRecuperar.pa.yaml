@@ -166,7 +166,7 @@ Screens:
                               FocusedBorderThickness: =2
                               Height: =44
                               Size: =evTamCorpo
-                              Text: =If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")
+                              Text: =If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.")
                               VerticalAlign: =VerticalAlign.Top
                         - lblRecEmailRot:
                             Control: Label@2.5.1

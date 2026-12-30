@@ -543,7 +543,7 @@ def ecra_recuperar():
     filhos = [
         # título comprido: letra que cabe numa linha do cartão de 460, e a altura acompanha se quebrar no telemóvel
         etiqueta('lblRecuperarTitulo', '="Recuperar a palavra-passe"', AutoHeight='=true', FontWeight='=FontWeight.Bold', Height='=36', Size='=Min(evTamTitulo, 23)'),
-        etiqueta('lblRecuperarSub', '=If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")',
+        etiqueta('lblRecuperarSub', '=If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.")',
                  auto=True, cor='=evTextoSuave', Height='=44', Size='=evTamCorpo'),
         rotulo('lblRecEmailRot', 'E-mail'),
         entrada('txtRecEmail', 'E-mail', 'nome@exemplo.pt', DisplayMode='=If(locPasso = 2, DisplayMode.View, DisplayMode.Edit)', **NO_CARTAO),
