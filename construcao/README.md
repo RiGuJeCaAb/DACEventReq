@@ -308,7 +308,7 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T01 | Funcionário regista uma reserva amanhã, 10:00–12:00, uma sala com preço | Aparece em Por validar com número R-… e valor = 2 × preço |
 | B-T02 | Outra reserva para a mesma sala, 11:00–13:00 | Recusada: «já está reservado nesse período (R-…)» |
 | B-T03 | Reserva com um consumível acima do stock | Recusada com a quantidade disponível |
-| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 não aparece entre as livres e conta em «n ocupados» |
+| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 não aparece entre as livres e conta em «n ocupadas» |
 | B-T05 | Funcionário abre a reserva de B-T01 | Vê Cancelar, não vê Validar nem Rejeitar |
 | B-T06 | Gestor valida a reserva de B-T01 | Passa a Confirmada, o cliente recebe o e-mail de confirmação |
 | B-T07 | Gestor rejeita outra reserva sem motivo, depois com motivo | Primeiro recusa, depois Rejeitada e e-mail com o motivo |
@@ -912,6 +912,7 @@ colar os outros.
 | Pormenores: margem a mais em «Convertido em reserva», duas linhas quase coladas no fim dos pedidos enviados, nomes de ficheiros encostados à linha de baixo, o título de Os meus pedidos acima do meio dos botões | Valores contados à letra ou fixos | Largura das pílulas compridas, linhas de 56 px, o traço só quando a lista está vazia e a altura do título |
 | «Aparece à direita» em Enviar pedido, que num telemóvel fica em baixo, e «validar» no mosaico Reservas de quem não valida | Texto igual para todos | «Aparece em Pedidos enviados» e «Registar e acompanhar reservas e requisições» |
 | «e-mail» partido no hífen, no primeiro passo de Recuperar, em todos os computadores e tablets | O cartão tem 460 px de largura e a frase quebrava aí | A mesma frase por outra ordem: «Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.» |
+| Cinco textos que não diziam bem o que se passava: «Período de .» enquanto as Estatísticas calculam, «Não há reservas neste separador.» quando foi a pesquisa que não encontrou nada, «2 ocupados» por baixo de Salas, «Ainda não volta deixa-o fora.» na devolução e um mosaico do Cliente sem falar em enviar pedidos | Textos fixos, anotados na revisão de 29/12 | «A calcular o período.», «Sem resultados neste separador.» nas cinco listas com pesquisa, «2 ocupadas» e «1 livre», «Com «Ainda não volta», o recurso continua fora.» e «Enviar pedidos e acompanhar o estado de cada um.» |
 
 A sugestão de palavra-passe junta agora maiúsculas, minúsculas e algarismos (teste T07b). A app continua a pedir só os 15 carateres.
 

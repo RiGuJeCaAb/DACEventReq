@@ -315,6 +315,8 @@ def test_todas_as_areas_prontas_tem_ecra():
     assert prontas <= set(gerar.ECRA_DA_AREA), prontas - set(gerar.ECRA_DA_AREA)
     for ecra in gerar.ECRA_DA_AREA.values():
         assert ecra + '.pa.yaml' in gerar.ECRAS, ecra
+    # o Cliente envia os pedidos a partir de Os meus pedidos, e o mosaico tem de o dizer
+    assert next(texto for i, _, texto, *_ in gerar.MOSAICOS if i == 'pedidos').startswith('Enviar pedidos')
 
 
 def test_preco_vai_com_ponto_decimal():
@@ -491,6 +493,13 @@ def test_listas_vazias_escondem_a_galeria():
     for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
         # pode juntar uma condição antes (Os meus pedidos mostra uma de duas listas, conforme a pílula escolhida)
         assert listas[nome]['Properties']['Visible'].endswith('!IsEmpty(Self.AllItems)'), nome
+    # onde há pesquisa, o aviso não diz que o separador está vazio quando foi a pesquisa que não encontrou nada
+    por_nome = {n: c for n, c in todos() if isinstance(n, str)}
+    pesquisas = sorted(n for n in por_nome if n.startswith('txt') and n.endswith('Pesquisa'))
+    assert len(pesquisas) == 5, pesquisas
+    for nome in pesquisas:
+        aviso = por_nome['lbl' + nome[3:-len('Pesquisa')] + 'Vazio']['Properties']['Text']
+        assert aviso.startswith(f'=If(IsBlank({nome}.Text), ') and aviso.endswith(', "Sem resultados neste separador.")'), aviso
 
 
 def test_subtitulo_do_painel_tem_altura_pelas_linhas():
@@ -635,6 +644,10 @@ def test_dados_das_fichas_quebram_linha_por_baixo_do_rotulo():
 def test_disponibilidade_so_mostra_os_livres():
     gal = next(c for n, c in todos() if n == 'galDispLista')
     assert "'Em manutenção'" in gal['Properties']['Items'] and 'IsBlank(LookUp(colDispOcupacoes' in gal['Properties']['Items']
+    # as contagens concordam com o que contam: «1 livre», «2 salas ocupadas» e «2 equipamentos ocupados»
+    texto = {n: c['Properties']['Text'] for n, c in todos() if n in ('btnDispResumoLivres', 'btnDispResumoOcupados')}
+    assert '" livre", " livres")' in texto['btnDispResumoLivres']
+    assert '" ocupad" & If(locTipo = "Equipamentos", "o", "a") & If(oc = 1, "", "s")' in texto['btnDispResumoOcupados']
 
 
 def test_titulo_que_estica_ao_lado_de_um_botao_pode_encolher():
@@ -1057,6 +1070,8 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
         for prop in props:
             assert novo[nome]['Properties'].get(prop) == app[nome]['Properties'].get(prop), (nome, prop)
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
+    # a ajuda diz o nome da opção entre aspas, para não se ler como parte da frase
+    assert 'Com «Ainda não volta», o recurso continua fora.' in novo['lblSaiDetSub']['Properties']['Text']
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
     fluxo = json.dumps(_acoes('EvReq_Saida_Registar'), ensure_ascii=False)
@@ -1102,6 +1117,9 @@ def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
     assert 'FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10)' in t
     assert "createdon >= d1, createdon < d2" in t and "'Início' >= d1, 'Início' < d2" in t
     assert 'EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact))' in t
+    # enquanto a primeira conta não acaba o período está vazio: não se lê «Período de .»
+    resumo = next(c for n, c in todos() if n == 'lblEstResumo')['Properties']['Text']
+    assert resumo.startswith('=If(IsBlank(locEstPeriodo), "A calcular o período.", "Período de " & locEstPeriodo & ".")'), resumo
     fluxo = json.dumps(_acoes('EvReq_Estatisticas_Exportar'), ensure_ascii=False)
     assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
 

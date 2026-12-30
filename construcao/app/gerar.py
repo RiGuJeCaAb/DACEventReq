@@ -677,7 +677,7 @@ MOSAICOS = [
     ('disponibilidade', 'Disponibilidade', 'Salas e equipamentos livres por dia, hora, tipo e capacidade.', 'Funcionário,Gestor', 2, 'CalendarBlank', True),
     ('recursos', 'Recursos', 'Salas, equipamentos e consumíveis, com o código da etiqueta.', 'Funcionário,Gestor', 2, 'DetailList', True),
     ('clientes', 'Clientes', 'Clientes internos e externos e os contactos para os avisos.', 'Funcionário,Gestor', 2, 'AddUser', True),
-    ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', True),
+    ('pedidos', 'Os meus pedidos', 'Enviar pedidos e acompanhar o estado de cada um.', 'Cliente', 2, 'Folder', True),
     ('pedidoscli', 'Pedidos dos clientes', 'Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.', 'Funcionário,Gestor', 2, 'DocumentWithContent', True),
     ('reservas', 'Reservas', 'Registar e acompanhar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
     ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', True),
@@ -969,7 +969,7 @@ def ecra_utilizadores():
         # 5 separadores de 104 com 8 de intervalo: as filas contam-se pela largura (com 140 fixos sobrava uma fila vazia, visto a 15/12)
         grelha_separadores('conUtilSeparadores', separadores, 104),
         entrada('txtUtilPesquisa', 'Pesquisar pelo início do nome', 'Pesquisar nome', DelayOutput='=true'),
-        etiqueta('lblUtilVazio', '="Não há contas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galUtilLista.AllItems)'),
+        aviso_sem_resultados('Util', 'Não há contas neste separador.'),
         galeria,
     ])
     sel = '!IsBlank(locUtil)'
@@ -1141,6 +1141,12 @@ def grelha_separadores(nome, seps, minimo, props=None):
          'PaddingLeft': '=1', 'PaddingTop': '=2'}  # folga: o contorno do botão desenha-se por fora e o contentor cortava-o (24/12)
     o.update(props or {})
     return caixa(nome, o, seps, 'Horizontal')
+
+
+def aviso_sem_resultados(p, vazio):
+    """Aviso no lugar de uma lista sem linhas. Com uma pesquisa escrita, o separador pode ter linhas e ser ela a não encontrar nada."""
+    return etiqueta(f'lbl{p}Vazio', f'=If(IsBlank(txt{p}Pesquisa.Text), "{vazio}", "Sem resultados neste separador.")',
+                    cor='=evTextoSuave', Height='=32', Visible=f'=IsEmpty(gal{p}Lista.AllItems)')
 
 
 def painel_branco(nome, props, filhos):
@@ -1329,7 +1335,7 @@ def ecra_recursos():
         ], 'Horizontal'),
         grelha_separadores('conRecursoSeparadores', seps, 122),
         entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar nome ou código', DelayOutput='=true'),
-        etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
+        aviso_sem_resultados('Recurso', 'Não há recursos neste separador.'),
         galeria,
     ])
     # O Gestor edita o recurso escolhido ou o novo. O Funcionário vê os mesmos campos só para leitura.
@@ -1418,7 +1424,7 @@ def ecra_clientes():
                  auto=True, cor='=evTextoSuave', FillPortions='=0', Height='=40', Size='=evTamMeta'),
         grelha_separadores('conCliSeparadores', seps, 88),
         entrada('txtCliPesquisa', 'Pesquisar pelo início do nome ou do NIF', 'Pesquisar nome ou NIF', DelayOutput='=true'),
-        etiqueta('lblCliVazio', '="Não há clientes neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galCliLista.AllItems)'),
+        aviso_sem_resultados('Cli', 'Não há clientes neste separador.'),
         galeria,
     ])
     editar = 'locNovo || !IsBlank(locCli)'
@@ -1608,6 +1614,7 @@ def ecra_disponibilidade():
     # Contagens por baixo do título, sempre: o cabeçalho que trocava de direção (lado a lado ou empilhado) ficava, no telemóvel,
     # com a altura antiga e a galeria tapava as pílulas (visto a 15/12 a 430 e 600 px). Num cabeçalho estreito vão as palavras curtas.
     curto = 'conDispResCabeca.Width < 460'
+    livres = '(n - m - oc) & If(n - m - oc = 1, " livre", " livres")'
     resumo_chip = lambda n, texto, curto_txt, fundo_c, cor_c: chip(f'btnDispResumo{n}', '=' + contagens + f'If(!locVer, "—", {curto}, {curto_txt}, {texto}))',
                                                                  '=' + fundo_c, '=' + cor_c, FillPortions='=0',
                                                                  # num ecrã muito estreito (320) as três não cabiam: cada uma fica com no máximo um terço da fila
@@ -1621,8 +1628,8 @@ def ecra_disponibilidade():
         ]),
         caixa('conDispResContagens', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=32', 'LayoutGap': '=8', 'LayoutMinWidth': '=0',
                                        'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2', 'Visible': '=locVer'}, [
-            resumo_chip('Livres', '(n - m - oc) & " livres"', '(n - m - oc) & " livres"', 'evVerdeFundo', 'evVerdeEscuro'),
-            resumo_chip('Ocupados', 'oc & " ocupados"', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto'),
+            resumo_chip('Livres', livres, livres, 'evVerdeFundo', 'evVerdeEscuro'),
+            resumo_chip('Ocupados', 'oc & " ocupad" & If(locTipo = "Equipamentos", "o", "a") & If(oc = 1, "", "s")', 'oc & " ocup."', 'evFogoFundo', 'evFogoTexto'),
             resumo_chip('Manutencao', 'm & " em manutenção"', 'm & " manut."', 'evTerraFundo', 'evTerraTexto'),
         ], 'Horizontal'),
     ])
@@ -1812,7 +1819,7 @@ def ecra_reservas():
         ], 'Horizontal'),
         grelha_separadores('conResSeparadores', seps, 'If(App.Width <= 600, 101, 109)'),
         entrada('txtResPesquisa', 'Pesquisar pelo início do número', 'Pesquisar número (R-0001)', DelayOutput='=true'),
-        etiqueta('lblResVazio', '="Não há reservas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galResLista.AllItems)'),
+        aviso_sem_resultados('Res', 'Não há reservas neste separador.'),
         galeria,
     ])
 
@@ -2509,7 +2516,7 @@ def ecra_pedidos_clientes():
         ], 'Horizontal'),
         grelha_separadores('conPclSeparadores', seps, 112),
         entrada('txtPclPesquisa', 'Pesquisar pelo número ou pelo cliente', 'Número ou cliente', DelayOutput='=true'),
-        etiqueta('lblPclVazio', '="Não há pedidos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galPclLista.AllItems)'),
+        aviso_sem_resultados('Pcl', 'Não há pedidos neste separador.'),
         galeria,
     ])
 
@@ -2740,7 +2747,7 @@ def ecra_saidas():
     ]
     detalhe = painel_branco('conSaiDetalhe', {'altura': 1100, 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         etiqueta('lblSaiDetTitulo', "=If(IsBlank(locSai), \"Escolhe uma reserva na lista ou procura-a\", \"Reserva \" & locSai.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
-        etiqueta('lblSaiDetSub', f"=If(IsBlank(locSai), \"Para sair: reservas Confirmadas que começam nas próximas 24 horas. Fora: reservas Em uso, as atrasadas a vermelho.\", {sai_em_uso}, \"Escolhe como volta cada recurso. Nos consumíveis indica quantos sobraram (voltam ao stock). Ainda não volta deixa-o fora.\", \"\")",
+        etiqueta('lblSaiDetSub', f"=If(IsBlank(locSai), \"Para sair: reservas Confirmadas que começam nas próximas 24 horas. Fora: reservas Em uso, as atrasadas a vermelho.\", {sai_em_uso}, \"Escolhe como volta cada recurso. Nos consumíveis indica quantos sobraram (voltam ao stock). Com «Ainda não volta», o recurso continua fora.\", \"\")",
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta'),
     ] + [par_reserva(p, n, r, v, vis) for n, r, v, vis in pares] + [
         etiqueta('lblSaiLinhasTitulo', '="Recursos"', FontWeight='=FontWeight.Semibold', Height='=32', Size='=evTamSeccao', Visible='=' + ver, VerticalAlign='=VerticalAlign.Middle'),
@@ -3163,7 +3170,7 @@ def ecra_estatisticas():
             ('Ficheiros', 'Ficheiros', 'Text(CountRows(colEstFic))', 'Nos pedidos'),
         ]], 'Horizontal')
 
-    resumo = ('="Período de " & locEstPeriodo & ". O valor estimado não conta as reservas anuladas (rejeitadas e canceladas)."'
+    resumo = ('=If(IsBlank(locEstPeriodo), "A calcular o período.", "Período de " & locEstPeriodo & ".") & " O valor estimado não conta as reservas anuladas (rejeitadas e canceladas)."'
               # O ForAll traz no máximo o limite de linhas de dados da app (500 de origem): avisa em vez de mostrar contas cortadas
               '& If(Max(CountRows(colEstRes), CountRows(colEstPed), CountRows(colEstFic)) >= 500, " Atenção: com 500 ou mais registos as contas podem ficar incompletas (limite de linhas da app). Reduz o período.", "")')
     # Linhas dos botões: o segundo desce abaixo de 392 px e o terceiro, quando aparece, abaixo de 600. Cada linha são 52 px (40 do
