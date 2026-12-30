@@ -452,7 +452,6 @@ Screens:
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =16
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =32
                         PaddingLeft: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingRight: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingTop: =24
@@ -1117,6 +1116,15 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", "Mudar a palavra-passe")
+                        - conContaFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =8
+                              LayoutDirection: =LayoutDirection.Vertical
       - tmrContaSessao:
           Control: Timer@2.1.1
           Properties:

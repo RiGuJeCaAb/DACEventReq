@@ -452,7 +452,6 @@ Screens:
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =16
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =32
                         PaddingLeft: =Max(24, (Parent.Width - 1100) / 2)
                         PaddingRight: =Max(24, (Parent.Width - 1100) / 2)
                         PaddingTop: =24
@@ -1226,6 +1225,15 @@ Screens:
                                     Size: =evTamMeta
                                     Text: ="Só aparecem os recursos livres em todo o período. Ocupam o recurso as reservas Por validar, Confirmadas e Em uso. Para reservar, usa a área Reservas."
                                     VerticalAlign: =VerticalAlign.Top
+                        - conDispFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =8
+                              LayoutDirection: =LayoutDirection.Vertical
       - tmrDisponibilidadeSessao:
           Control: Timer@2.1.1
           Properties:

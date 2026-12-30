@@ -121,7 +121,6 @@ Screens:
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutJustifyContent: =LayoutJustifyContent.Start
                   LayoutOverflowY: =LayoutOverflow.Scroll
-                  PaddingBottom: =32
                   PaddingTop: =32
                 Children:
                   - conCriarContaCartao:
@@ -510,6 +509,15 @@ Screens:
                               TabIndex: =0
                               Text: |-
                                 ="Já tenho conta: entrar"
+                  - conCriarContaFim:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =32
+                        LayoutDirection: =LayoutDirection.Vertical
       - conCriarContaMensagem:
           Control: GroupContainer@1.5.0
           Variant: AutoLayout

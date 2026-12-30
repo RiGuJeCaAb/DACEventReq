@@ -453,7 +453,6 @@ Screens:
                         LayoutGap: =0
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =16
                         PaddingLeft: =16
                         PaddingRight: =16
                         PaddingTop: =16
@@ -465,7 +464,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 900, conRecursoConteudo.Height - 32 < 560, 900, conRecursoConteudo.Height - 32)
+                              Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, conRecursoLista.Height + 16 + conRecursoDetalhe.Height, conRecursoLista.Height) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
@@ -482,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
+                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, conRecursoConteudo.Height - 32 < 560, 916 - 2, conRecursoConteudo.Height - 34)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -781,15 +780,10 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height - 2)
+                                    Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, 38 + lblRecursoDetTitulo.Height + lblRecursoDetSub.Height + lblRecursoNota.Height + If(conRecursoCampoNome.Visible, 354 + conRecursoCampoCodigo.Height, 0) + If(conRecursoCampoCapacidade.Visible, 86, 0) + If(conRecursoCampoSerie.Visible, 86, 0) + If(conRecursoCampoStock.Visible, 172, 0) + If(conRecursoAcoes.Visible, 10 + conRecursoAcoes.Height, 0) + 16, conRecursoLista.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =10
-                                    LayoutJustifyContent: =LayoutJustifyContent.Start
                                     LayoutMinWidth: =0
-                                    LayoutOverflowY: =LayoutOverflow.Scroll
                                     PaddingBottom: =16
-                                    PaddingLeft: =20
-                                    PaddingRight: =20
                                     PaddingTop: =16
                                     RadiusBottomLeft: =26
                                     RadiusBottomRight: =26
@@ -797,524 +791,550 @@ Screens:
                                     RadiusTopRight: =26
                                     Width: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
-                                    - lblRecursoDetTitulo:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Bold
-                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
-                                          Size: =evTamSeccao
-                                          Text: =If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - lblRecursoDetSub:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTextoSuave
-                                          FocusedBorderThickness: =2
-                                          Height: =24
-                                          Size: =evTamMeta
-                                          Text: =If(gblSessao.perfil = "Gestor", If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - conRecursoCampoNome:
+                                    - conRecursoDetalheCorpo:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
+                                          FillPortions: =1
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec))
+                                          LayoutGap: =10
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
+                                          LayoutMinHeight: =0
+                                          LayoutMinWidth: =0
+                                          LayoutOverflowY: =LayoutOverflow.Scroll
+                                          PaddingLeft: =20
+                                          PaddingRight: =20
                                         Children:
-                                          - lblRecursoNomeRot:
+                                          - lblRecursoDetTitulo:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
                                                 FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Nome"
-                                          - txtRecursoNome:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Nome do recurso"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =locRec.Nome
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: |-
-                                                  ="Ex.: Sala Atlântico"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                MaxLength: =160
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoCodigo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + Max(48, lblRecursoCodigo.Height)
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec))
-                                        Children:
-                                          - lblRecursoCodigoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Código da etiqueta"
-                                          - lblRecursoCodigo:
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                                                Size: =evTamSeccao
+                                                Text: =If(locNovo, "Novo recurso", IsBlank(locRec), "Escolhe um recurso na lista", locRec.Nome)
+                                                VerticalAlign: =VerticalAlign.Top
+                                          - lblRecursoDetSub:
                                               Control: Label@2.5.1
                                               Properties:
                                                 AlignInContainer: =AlignInContainer.Stretch
                                                 AutoHeight: =true
-                                                Color: =If(locNovo, evTextoSuave, evTexto)
+                                                Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
-                                                Height: =48
-                                                Size: =evTamCorpo
-                                                Text: |-
-                                                  =If(locNovo, "Atribuído ao criar: SL-, EQ- ou CN- e o número seguinte", locRec.'Código')
-                                                VerticalAlign: =VerticalAlign.Middle
-                                    - conRecursoCampoTipo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec))
-                                        Children:
-                                          - lblRecursoTipoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
                                                 Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Tipo"
-                                          - drpRecursoTipo:
-                                              Control: Classic/DropDown@2.3.1
+                                                Size: =evTamMeta
+                                                Text: =If(gblSessao.perfil = "Gestor", If(IsBlank(locRec) && !locNovo, "Escolhe um recurso na lista para ver os dados, ou carrega em Novo recurso.", "Preenche os campos e grava. O tipo escolhe-se só ao criar e o código é automático."), If(IsBlank(locRec), "Escolhe um recurso na lista para ver os dados.", "Só o Gestor cria e altera recursos. Aqui consultas os dados."))
+                                                VerticalAlign: =VerticalAlign.Top
+                                          - conRecursoCampoNome:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
                                               Properties:
-                                                AccessibleLabel: ="Tipo de recurso"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                ChevronBackground: =evVerde
-                                                ChevronFill: =Color.White
-                                                Color: =evTexto
-                                                Default: =If(IsBlank(locRec), "Sala", Text(locRec.Tipo))
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && locNovo && !locAOcupado, DisplayMode.Edit, DisplayMode.View)
-                                                Height: =48
-                                                HoverFill: =evVerdeFundo
-                                                Items: =["Sala", "Equipamento", "Consumível"]
-                                                LayoutMinWidth: =0
-                                                PressedColor: =Color.White
-                                                PressedFill: =evVerde
-                                                SelectionColor: =Color.White
-                                                SelectionFill: =evVerde
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoCapacidade:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Sala")
-                                        Children:
-                                          - lblRecursoCapacidadeRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Capacidade (lugares)"
-                                          - txtRecursoCapacidade:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Capacidade em lugares"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =Text(locRec.Capacidade)
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: |-
-                                                  ="Ex.: 40"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoSerie:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Equipamento")
-                                        Children:
-                                          - lblRecursoSerieRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="N.º de série"
-                                          - txtRecursoSerie:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Número de série"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =locRec.'N.º de série'
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: ="Opcional"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                MaxLength: =60
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoPreco:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec))
-                                        Children:
-                                          - lblRecursoPrecoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: =If(drpRecursoTipo.Selected.Value = "Consumível", "Preço por unidade (€)", "Preço por hora (€)")
-                                          - txtRecursoPreco:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Preço em euros"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =Text(If(drpRecursoTipo.Selected.Value = "Consumível", locRec.'Preço por unidade (€)', locRec.'Preço por hora (€)'))
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: |-
-                                                  ="Ex.: 25,50"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoStock:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
-                                        Children:
-                                          - lblRecursoStockRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Stock (unidades)"
-                                          - txtRecursoStock:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Stock em unidades"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =Text(locRec.Stock)
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: |-
-                                                  ="Ex.: 200"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoStockMin:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
-                                        Children:
-                                          - lblRecursoStockMinRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Stock mínimo"
-                                          - txtRecursoStockMin:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Stock mínimo em unidades"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =Text(locRec.'Stock mínimo')
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Height: =48
-                                                HintText: ="Avisa abaixo disto"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoCampoEstado:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =24 + 4 + 48
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =3
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          Visible: =(locNovo || !IsBlank(locRec))
-                                        Children:
-                                          - lblRecursoEstadoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =24
-                                                Size: =evTamCorpo
-                                                Text: ="Estado"
-                                          - drpRecursoEstado:
-                                              Control: Classic/DropDown@2.3.1
-                                              Properties:
-                                                AccessibleLabel: ="Estado do recurso"
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                BorderColor: =evBorda
-                                                ChevronBackground: =evVerde
-                                                ChevronFill: =Color.White
-                                                Color: =evTexto
-                                                Default: =If(IsBlank(locRec), "Disponível", Text(locRec.'Estado do recurso'))
-                                                DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
-                                                Height: =48
-                                                HoverFill: =evVerdeFundo
-                                                Items: =["Disponível", "Em manutenção", "Inativo"]
-                                                LayoutMinWidth: =0
-                                                PressedColor: =Color.White
-                                                PressedFill: =evVerde
-                                                SelectionColor: =Color.White
-                                                SelectionFill: =evVerde
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                    - conRecursoAcoes:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =If(Self.Width < 190 + 8 + 120 + 2, 2 * 44 + 8, 44) + 4
-                                          LayoutAlignItems: =LayoutAlignItems.Start
-                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
-                                          LayoutGap: =8
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          PaddingTop: =2
-                                          Visible: =gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec))
-                                        Children:
-                                          - btnRecursoGuardar:
-                                              Control: Classic/Button@2.2.0
-                                              Properties:
-                                                BorderColor: =evVerde
-                                                BorderThickness: =1
-                                                Color: =Color.White
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =evVerde
+                                                DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =Color.White
-                                                HoverFill: =evVerdeEscuro
-                                                LayoutMinWidth: =0
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                      Len(Trim(txtRecursoNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do recurso (pelo menos 2 carateres)."}),
-                                                      drpRecursoTipo.Selected.Value = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a capacidade da sala em lugares (número inteiro)."}),
-                                                      !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço é um número com até duas casas decimais (ex.: 25,50)."}),
-                                                      drpRecursoTipo.Selected.Value = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\d{1,6}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\d{1,6}")), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica o stock e o stock mínimo em unidades (números inteiros)."}),
-                                                      UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Recurso_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locRec.Recurso)), Trim(txtRecursoNome.Text), "", Switch(drpRecursoTipo.Selected.Value, "Sala", "sala", "Equipamento", "equipamento", "consumivel"), Trim(txtRecursoCapacidade.Text), Trim(txtRecursoSerie.Text), Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo"), Substitute(Trim(txtRecursoPreco.Text), ",", "."), Trim(txtRecursoStock.Text), Trim(txtRecursoStockMin.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              IfError(Refresh(Recursos), false);
-                                                              UpdateContext({locNovo: false, locRec: With({g: GUID(r.id)}, LookUp(Recursos, Recurso = g))});
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =Color.White
-                                                PressedFill: =evVerdeEscuro
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))
-                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 190)
-                                          - btnRecursoCancelar:
-                                              Control: Classic/Button@2.2.0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - lblRecursoNomeRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Nome"
+                                                - txtRecursoNome:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Nome do recurso"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =locRec.Nome
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: |-
+                                                        ="Ex.: Sala Atlântico"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      MaxLength: =160
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoCodigo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
                                               Properties:
-                                                BorderColor: =evBorda
-                                                BorderThickness: =1
-                                                Color: =evTexto
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =Color.White
+                                                DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =evTexto
-                                                HoverFill: =evSuperficie
-                                                LayoutMinWidth: =0
-                                                OnSelect: |-
-                                                  =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
-                                                PressedColor: =evTexto
-                                                PressedFill: =evSuperficie
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: ="Cancelar"
-                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 120)
-                                    - lblRecursoNota:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTextoSuave
-                                          FocusedBorderThickness: =2
-                                          Height: =40
-                                          Size: =evTamMeta
-                                          Text: ="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."
-                                          VerticalAlign: =VerticalAlign.Top
+                                                Height: =24 + 4 + Max(48, lblRecursoCodigo.Height)
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - lblRecursoCodigoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Código da etiqueta"
+                                                - lblRecursoCodigo:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      AutoHeight: =true
+                                                      Color: =If(locNovo, evTextoSuave, evTexto)
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      Size: =evTamCorpo
+                                                      Text: |-
+                                                        =If(locNovo, "Atribuído ao criar: SL-, EQ- ou CN- e o número seguinte", locRec.'Código')
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                          - conRecursoCampoTipo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - lblRecursoTipoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Tipo"
+                                                - drpRecursoTipo:
+                                                    Control: Classic/DropDown@2.3.1
+                                                    Properties:
+                                                      AccessibleLabel: ="Tipo de recurso"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      ChevronBackground: =evVerde
+                                                      ChevronFill: =Color.White
+                                                      Color: =evTexto
+                                                      Default: =If(IsBlank(locRec), "Sala", Text(locRec.Tipo))
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && locNovo && !locAOcupado, DisplayMode.Edit, DisplayMode.View)
+                                                      Height: =48
+                                                      HoverFill: =evVerdeFundo
+                                                      Items: =["Sala", "Equipamento", "Consumível"]
+                                                      LayoutMinWidth: =0
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerde
+                                                      SelectionColor: =Color.White
+                                                      SelectionFill: =evVerde
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoCapacidade:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Sala")
+                                              Children:
+                                                - lblRecursoCapacidadeRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Capacidade (lugares)"
+                                                - txtRecursoCapacidade:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Capacidade em lugares"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =Text(locRec.Capacidade)
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: |-
+                                                        ="Ex.: 40"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoSerie:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Equipamento")
+                                              Children:
+                                                - lblRecursoSerieRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="N.º de série"
+                                                - txtRecursoSerie:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Número de série"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =locRec.'N.º de série'
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: ="Opcional"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      MaxLength: =60
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoPreco:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - lblRecursoPrecoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: =If(drpRecursoTipo.Selected.Value = "Consumível", "Preço por unidade (€)", "Preço por hora (€)")
+                                                - txtRecursoPreco:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Preço em euros"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =Text(If(drpRecursoTipo.Selected.Value = "Consumível", locRec.'Preço por unidade (€)', locRec.'Preço por hora (€)'))
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: |-
+                                                        ="Ex.: 25,50"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoStock:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
+                                              Children:
+                                                - lblRecursoStockRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Stock (unidades)"
+                                                - txtRecursoStock:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Stock em unidades"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =Text(locRec.Stock)
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: |-
+                                                        ="Ex.: 200"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoStockMin:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec)) && (drpRecursoTipo.Selected.Value = "Consumível")
+                                              Children:
+                                                - lblRecursoStockMinRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Stock mínimo"
+                                                - txtRecursoStockMin:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Stock mínimo em unidades"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =Text(locRec.'Stock mínimo')
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Height: =48
+                                                      HintText: ="Avisa abaixo disto"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoCampoEstado:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =24 + 4 + 48
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =3
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                Visible: =(locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - lblRecursoEstadoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =24
+                                                      Size: =evTamCorpo
+                                                      Text: ="Estado"
+                                                - drpRecursoEstado:
+                                                    Control: Classic/DropDown@2.3.1
+                                                    Properties:
+                                                      AccessibleLabel: ="Estado do recurso"
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      BorderColor: =evBorda
+                                                      ChevronBackground: =evVerde
+                                                      ChevronFill: =Color.White
+                                                      Color: =evTexto
+                                                      Default: =If(IsBlank(locRec), "Disponível", Text(locRec.'Estado do recurso'))
+                                                      DisplayMode: =If(gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec)), If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit), DisplayMode.View)
+                                                      Height: =48
+                                                      HoverFill: =evVerdeFundo
+                                                      Items: =["Disponível", "Em manutenção", "Inativo"]
+                                                      LayoutMinWidth: =0
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerde
+                                                      SelectionColor: =Color.White
+                                                      SelectionFill: =evVerde
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                          - conRecursoAcoes:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 190 + 8 + 120 + 2, 2 * 44 + 8, 44) + 4
+                                                LayoutAlignItems: =LayoutAlignItems.Start
+                                                LayoutDirection: =If(Self.Width < 190 + 8 + 120 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                                LayoutGap: =8
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                PaddingTop: =2
+                                                Visible: =gblSessao.perfil = "Gestor" && (locNovo || !IsBlank(locRec))
+                                              Children:
+                                                - btnRecursoGuardar:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evVerde
+                                                      BorderThickness: =1
+                                                      Color: =Color.White
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =evVerde
+                                                      FillPortions: =0
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =Color.White
+                                                      HoverFill: =evVerdeEscuro
+                                                      LayoutMinWidth: =0
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                            Len(Trim(txtRecursoNome.Text)) < 2, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o nome do recurso (pelo menos 2 carateres)."}),
+                                                            drpRecursoTipo.Selected.Value = "Sala" && !IsMatch(Trim(txtRecursoCapacidade.Text), "\d{1,5}"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica a capacidade da sala em lugares (número inteiro)."}),
+                                                            !IsBlank(Trim(txtRecursoPreco.Text)) && !IsMatch(Trim(txtRecursoPreco.Text), "\d{1,7}([.,]\d{1,2})?"), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "O preço é um número com até duas casas decimais (ex.: 25,50)."}),
+                                                            drpRecursoTipo.Selected.Value = "Consumível" && (!IsMatch(Trim(txtRecursoStock.Text), "\d{1,6}") || !IsMatch(Trim(txtRecursoStockMin.Text), "\d{1,6}")), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Indica o stock e o stock mínimo em unidades (números inteiros)."}),
+                                                            UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Recurso_Guardar.Run(gblSessao.token, If(locNovo, "", Text(locRec.Recurso)), Trim(txtRecursoNome.Text), "", Switch(drpRecursoTipo.Selected.Value, "Sala", "sala", "Equipamento", "equipamento", "consumivel"), Trim(txtRecursoCapacidade.Text), Trim(txtRecursoSerie.Text), Switch(drpRecursoEstado.Selected.Value, "Disponível", "disponivel", "Em manutenção", "manutencao", "inativo"), Substitute(Trim(txtRecursoPreco.Text), ",", "."), Trim(txtRecursoStock.Text), Trim(txtRecursoStockMin.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    IfError(Refresh(Recursos), false);
+                                                                    UpdateContext({locNovo: false, locRec: With({g: GUID(r.id)}, LookUp(Recursos, Recurso = g))});
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerdeEscuro
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar recurso", "Guardar alterações"))
+                                                      Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 190)
+                                                - btnRecursoCancelar:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evBorda
+                                                      BorderThickness: =1
+                                                      Color: =evTexto
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =Color.White
+                                                      FillPortions: =0
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =evTexto
+                                                      HoverFill: =evSuperficie
+                                                      LayoutMinWidth: =0
+                                                      OnSelect: |-
+                                                        =UpdateContext({locNovo: false, locMsg: ""}); Reset(txtRecursoNome); Reset(drpRecursoTipo); Reset(txtRecursoCapacidade); Reset(txtRecursoSerie); Reset(txtRecursoPreco); Reset(txtRecursoStock); Reset(txtRecursoStockMin); Reset(drpRecursoEstado)
+                                                      PressedColor: =evTexto
+                                                      PressedFill: =evSuperficie
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Cancelar"
+                                                      Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 120)
+                                          - lblRecursoNota:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AutoHeight: =true
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                Height: =40
+                                                Size: =evTamMeta
+                                                Text: ="Inativo tira o recurso da disponibilidade e das reservas novas, sem apagar o histórico."
+                                                VerticalAlign: =VerticalAlign.Top
+                        - conRecursoFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =If(conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16, Max(16, conRecursoConteudo.Height - 14 - conRecursoPaineis.Height), 16)
+                              LayoutDirection: =LayoutDirection.Vertical
+                              Visible: =conRecursoConteudo.Width - 32 - 2 < 2 * 320 + 16 || conRecursoConteudo.Height - 32 < 560
       - tmrRecursosSessao:
           Control: Timer@2.1.1
           Properties:

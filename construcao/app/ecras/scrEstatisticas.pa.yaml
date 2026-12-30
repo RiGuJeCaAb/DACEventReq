@@ -452,7 +452,6 @@ Screens:
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =16
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =32
                         PaddingLeft: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingRight: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingTop: =24
@@ -1725,6 +1724,15 @@ Screens:
                                           ImagePosition: =ImagePosition.Fit
                                           LayoutMinWidth: =0
                                           Visible: =CountRows(Filter(colEstGrupos, dimensao = "Tipo de ficheiro")) > 0
+                        - conEstFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =8
+                              LayoutDirection: =LayoutDirection.Vertical
       - tmrEstatisticasSessao:
           Control: Timer@2.1.1
           Properties:

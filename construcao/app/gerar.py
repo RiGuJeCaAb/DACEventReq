@@ -161,8 +161,14 @@ def caixa(nome, props, filhos, direcao='Vertical'):
     return ctl(nome, 'GroupContainer@1.5.0', dict(sorted(p.items())), filhos, 'AutoLayout')
 
 
-def linha_sep(nome):
-    return caixa(nome, {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evLinha', 'FillPortions': '=0', 'Height': '=1'}, None)
+def linha_sep(nome, **o):
+    return caixa(nome, {'AlignInContainer': '=AlignInContainer.Stretch', 'Fill': '=evLinha', 'FillPortions': '=0', 'Height': '=1', **o}, None)
+
+
+def espaco_fim(nome, altura, **o):
+    """Espaço no fim de um contentor que desliza. A margem de baixo dele (PaddingBottom) não se desenha, e o último cartão encostava
+    ao fundo da janela (visto na app publicada a 30/12). Com o intervalo entre filhos (LayoutGap) dá a mesma margem que há em cima."""
+    return caixa(nome, {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'={altura}', **o}, None)
 
 
 def etiqueta(nome, texto, **o):
@@ -352,8 +358,8 @@ def ecra_publico(nome, cartao_filhos, altura_cartao, ao_abrir=AO_ABRIR_PUBLICO):
     principal = caixa(f'con{s}Principal', {
         # Cartão encostado ao topo: com Center e scroll, o Studio corta o topo do cartão quando ele não cabe no ecrã
         'FillPortions': '=1', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutJustifyContent': '=LayoutJustifyContent.Start',
-        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=32', 'PaddingTop': '=32',
-    }, [cartao])
+        'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingTop': '=32',
+    }, [cartao, espaco_fim(f'con{s}Fim', 32)])
     raiz = caixa(f'con{s}Ecra', {'Fill': '=evFundo', 'Height': '=Parent.Height', 'Width': '=Parent.Width'}, [marca, principal], 'Horizontal')
     return {'Screens': {nome: {'Properties': {'Fill': '=evFundo', 'OnVisible': '=' + ao_abrir}, 'Children': [raiz] + mensagens(s, 24)}}}
 
@@ -776,7 +782,7 @@ def cartao(nome, props, filhos, direcao='Vertical'):
 
 def margens_conteudo(maximo=1200):
     lado = f'=Max(24, (Parent.Width - {maximo}) / 2)'
-    return {'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingBottom': '=32', 'PaddingLeft': lado, 'PaddingRight': lado, 'PaddingTop': '=24'}
+    return {'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': lado, 'PaddingRight': lado, 'PaddingTop': '=24'}
 
 
 # scrPainel: saudação, números do dia e as áreas do perfil
@@ -851,7 +857,8 @@ def ecra_painel():
                  Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top', Width='=Parent.TemplateWidth - 56', X='=20', Y='=106'),
     ], 'Vertical')
     saudacao = 'If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value'
-    conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo()}, [
+    # PaddingBottom não se desenha num contentor que desliza. Aqui a margem do fim é a da galeria (8) mais a do mosaico (16)
+    conteudo = caixa('conPainelConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', 'PaddingBottom': '=32', **margens_conteudo()}, [
         caixa('conPainelOla', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({ola_e.replace("conPainelOla.", "Self.")}, {ola_altura} + 12 + 48, Max({ola_altura}, 48))',
                                # sem margem à direita: os filhos somam menos 2 px do que a largura, e essa folga é que segura a fila (ver FOLGA)
                                'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=12', 'LayoutWrap': '=true'}, [
@@ -1080,6 +1087,7 @@ def ecra_conta():
         ]),
         caixa('conContaCartoes', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=If({pequeno.replace("conContaCartoes.", "Self.")}, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height)) + 2',
                                   'LayoutGap': '=16', 'LayoutWrap': '=true', **FOLGA}, [dados, senha], 'Horizontal'),
+        espaco_fim('conContaFim', 8),
     ])
     # locEu só se lê depois de a guarda confirmar a sessão
     return ecra_sessao('scrConta', 'A minha conta', conteudo, 'locEu: Blank(), locSugestao: "", locVerContaAtual: false, locVerContaNova: false, locVerContaConfirmar: false',
@@ -1124,15 +1132,46 @@ def grelha_separadores(nome, seps, minimo, props=None):
 
 
 def painel_branco(nome, props, filhos):
+    """Cartão branco dos ecrãs com lista e detalhe. Quando o conteúdo pode não caber (LayoutOverflowY), quem desliza é um contentor por
+    dentro do cartão (…Corpo): se fosse o próprio cartão, a margem de baixo não se desenhava e o último botão encostava à borda (visto
+    na app publicada a 30/12). Assim as margens de cima e de baixo ficam sempre à vista, e a barra não passa pelos cantos redondos.
+    altura: a do cartão numa janela baixa, com a página a deslizar. None quando também aí tem a altura do que leva dentro."""
     p = {'BorderColor': '=evLinha', 'BorderThickness': '=1', 'Fill': '=Color.White', 'LayoutGap': '=10', 'LayoutMinWidth': '=If(Parent.Width < 2 * 320 + 16 + 32, 0, 320)',
          'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
          'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26'}
     p.update(props)
-    altura = p.pop('altura', 560)
+    empilhado = baixo = p.pop('altura', 560)
     p.pop('LayoutMinWidth')
+    if 'LayoutOverflowY' in p:
+        # empilhado (telemóvel), o cartão tem a altura do que leva dentro. A margem de baixo, que agora conta, são mais 16
+        empilhado = f"{altura_do_conteudo(filhos, int(p['LayoutGap'][1:]), 16)} + 16"
+        baixo = baixo and baixo + 16
+        dentro = {k: p.pop(k) for k in ('LayoutGap', 'LayoutJustifyContent', 'LayoutOverflowY', 'PaddingLeft', 'PaddingRight') if k in p}
+        filhos = [caixa(f'{nome}Corpo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'LayoutMinHeight': '=0', 'LayoutMinWidth': '=0', **dentro}, filhos)]
     painel = caixa(nome, p, filhos)
-    painel[nome]['_altura'] = altura  # lida (e tirada) por lista_detalhe
+    painel[nome]['_altura'] = (empilhado, baixo)  # lida (e tirada) por conteudo_lista_detalhe
     return painel
+
+
+def altura_do_conteudo(filhos, intervalo, margem):
+    """Altura que os controlos de uma coluna ocupam, com a margem de cima e os intervalos: o que se vê sempre, mais o que depende de
+    cada condição (lida no primeiro controlo que a tem). Um texto que quebra (AutoHeight) entra com a altura que tiver nessa largura,
+    mais 1 px: a altura que se lê é arredondada, e um píxel a menos fazia aparecer a barra de deslocamento, que estreita os textos e
+    muda outra vez a altura. Serve para um cartão ter o tamanho do que leva dentro, em vez de um número escolhido à mão, que deixa de
+    chegar quando se junta um campo e deixa um vazio quando há poucos dados."""
+    grupos = {}
+    for filho in filhos:
+        ((nome, corpo),) = filho.items()
+        grupos.setdefault(corpo['Properties'].get('Visible'), []).append((nome, corpo['Properties']))
+    def soma(grupo, mais=0):
+        numeros, lidas = mais, []
+        for nome, q in grupo:
+            texto, fixa = q.get('AutoHeight') == '=true', re.fullmatch(r'=\d+( \+ \d+)*', q['Height'])
+            numeros += intervalo + (1 if texto else sum(int(n) for n in re.findall(r'\d+', q['Height'])) if fixa else 0)
+            lidas += [f'{nome}.Height'] if texto or not fixa else []
+        return ' + '.join([str(numeros), *lidas])
+    sempre = soma(grupos.pop(None), margem - intervalo)
+    return ' + '.join([sempre] + [f'If({grupo[0][0]}.Visible, {soma(grupo)}, 0)' for grupo in grupos.values()])
 
 
 def linha_galeria(p, titulo, info, chip_texto, chip_fundo, chip_cor, selecionado, menu=None):
@@ -1207,33 +1246,36 @@ def conteudo_lista_detalhe(p, nome_ecra, lista_painel, detalhe):
     """Lista e detalhe numa fila que quebra, com larguras e alturas calculadas e sem FillPortions.
     Antes o contentor trocava de direção pela largura (lado a lado ou empilhados) e os painéis repartiam o espaço por proporções:
     ao rodar o telemóvel ou ao colar, o Studio deixava alturas antigas e os painéis ficavam cortados em baixo (visto no iPhone a 15/12).
-    Lado a lado ocupam a altura do ecrã. Empilhados (ecrã estreito) ou num ecrã baixo (telemóvel deitado) têm altura própria e o
-    contentor de fora faz scroll."""
+    Lado a lado ocupam a altura do ecrã. Num ecrã baixo (telemóvel deitado, portátil pequeno) têm uma altura fixa, e empilhados (ecrã
+    estreito) têm a altura do que levam dentro: nos dois casos é a página que desliza."""
     nome = f'con{p}Conteudo'
     empilha = f'{nome}.Width - 32 - 2 < 2 * 320 + 16'
     baixo = f'{nome}.Height - 32 < 560'
-    alturas = []
-    for painel in (lista_painel, detalhe):
-        (corpo,) = painel.values()
-        a = corpo.pop('_altura')
-        alturas.append(a)
+    (nome_a, a), (nome_b, b) = [c for painel in (lista_painel, detalhe) for c in painel.items()]
+    (empilhado_a, baixo_a), (empilhado_b, baixo_b) = a.pop('_altura'), b.pop('_altura')
+    # Lado a lado os dois têm a mesma altura, e só o primeiro a calcula. As alturas vêm do contentor de fora e a da fila vem delas:
+    # se um cartão lesse a altura da fila (Parent.Height), uma dependia da outra e o Studio dava erro de referência circular.
+    if baixo_a:
+        altura_a = f'If({empilha}, {empilhado_a}, {baixo}, {max(baixo_a, baixo_b)} - 2, {nome}.Height - 34)'
+    else:  # o formulário do Novo pedido: também numa janela baixa tem de caber todo
+        altura_a = f'If({empilha} || {baixo}, Max({empilhado_a}, If({empilha}, 0, {baixo_b} - 2)), {nome}.Height - 34)'
+    for corpo, altura in ((a, altura_a), (b, f'If({empilha}, {empilhado_b}, {nome_a}.Height)')):
         props = {k: v for k, v in corpo['Properties'].items() if k not in ('FillPortions', 'Height', 'LayoutMinWidth')}
-        props.update({'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'LayoutMinWidth': '=0',
-                      # lado a lado, os dois ficam com a altura da fila (com o telemóvel deitado a lista ficava a meia altura)
-                      'Height': f'=If({empilha}, {a}, Parent.Height - 2)',
+        props.update({'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': f'={altura}', 'LayoutMinWidth': '=0',
                       'Width': f'=If({empilha}, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))'})
         corpo['Properties'] = dict(sorted(props.items()))
-    a_l, a_d = alturas
     paineis = caixa(f'con{p}Paineis', {
         'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=16', 'LayoutWrap': '=true', **FOLGA,
-        # a altura de um painel pode ser uma fórmula (o formulário do Novo pedido muda de altura com o modo). Empilhados: 16 de
-        # intervalo e 2 para os contornos
-        'Height': f'=If({empilha}, {a_l} + 18 + {a_d}, {baixo}, {max(a_l, a_d) if isinstance(a_l, int) and isinstance(a_d, int) else f"Max({a_l}, {a_d})"}, {nome}.Height - 32)',
+        # 2 para os contornos. Empilhados, mais os 16 de intervalo
+        'Height': f'=If({empilha}, {nome_a}.Height + 16 + {nome_b}.Height, {nome_a}.Height) + 2',
     }, [lista_painel, detalhe], 'Horizontal')
+    # Empilhados, a página desliza sempre, nem que sejam 2 px. A barra de deslocamento tira 15 px à largura, os textos ocupam mais linhas
+    # e os cartões crescem: se ela aparecesse e desaparecesse conforme essa altura, o desenho podia não assentar (simulação de 30/12).
+    fim = f'If({empilha}, Max(16, {nome}.Height - 14 - con{p}Paineis.Height), 16)'
     return caixa(nome, {
         'FillPortions': '=1', 'LayoutGap': '=0', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll',
-        'PaddingBottom': '=16', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
-    }, [paineis])
+        'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=16',
+    }, [paineis, espaco_fim(f'con{p}Fim', fim, Visible=f'={empilha} || {baixo}')])
 
 
 # scrRecursos: catálogo de salas, equipamentos e consumíveis. O Funcionário consulta, só o Gestor cria e altera.
@@ -1596,7 +1638,7 @@ def ecra_disponibilidade():
             etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
             etiqueta('lblDispSub', '="Salas e equipamentos livres num dia, entre duas horas."', auto=True, cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
         ]),
-        filtros, resultados,
+        filtros, resultados, espaco_fim('conDispFim', 8),
     ])
     # A primeira consulta corre logo a seguir à guarda (hoje, das 09:00 às 18:00), depois de reler as tabelas: outra conta pode ter reservado
     reler = "UpdateContext({locAOcupado: true}); IfError(Refresh(Reservas), false); IfError(Refresh('Linhas de reserva'), false); IfError(Refresh(Recursos), false); UpdateContext({locAOcupado: false}); "
@@ -2276,7 +2318,7 @@ def ecra_novo_pedido():
         '    )\n'
     )
     enviar_tudo = enviar.replace(f'    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n', f'    {na_app},\n    If(\n' + '\n'.join('    ' + l if l else l for l in preencher.split('\n')) + f'    ),\n    IsEmpty(anxNovFicha.Attachments), {m_ficha},\n')
-    formulario = painel_branco('conNovEnviar', {'altura': 'If(locModo = "app", 1280, 940)', 'LayoutGap': '=12', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
+    formulario = [
         etiqueta('lblNovTitulo', '="Enviar um pedido"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
         caixa('conNovModos', {'FillPortions': '=0', 'Height': '=44', 'LayoutGap': '=8', 'PaddingLeft': '=2', 'PaddingTop': '=2'}, [
             # metade da fila, no máximo 150: com 150 e 140 fixos, «Preencher aqui» saía pela direita num telemóvel de 360 ou 375 px
@@ -2323,7 +2365,10 @@ def ecra_novo_pedido():
               DisplayMode='=If(locAOcupado || anxNovFicha.IsUploading || anxNovAnexos.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0'),
         etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece em Pedidos enviados como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
-    ])
+    ]
+    # sem altura fixa: também numa janela baixa o botão que envia ficava escondido no fim de uma segunda barra de deslocamento (30/12)
+    formulario = painel_branco('conNovEnviar', {'altura': None, 'LayoutGap': '=10', 'LayoutJustifyContent': '=LayoutJustifyContent.Start',
+                                                'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, formulario)
     cores_fundo, cores_texto = cores_estado_pedido("ThisItem.'Estado do pedido'")
     escolhido = "!IsBlank(locEnv) && ThisItem.'Pedido do cliente' = locEnv.'Pedido do cliente'"
     # curto em vez de cortado (pedido de 18/12): na lista estreita «Preenchido na app · Reserva de sala» não cabia
@@ -2358,8 +2403,11 @@ def ecra_novo_pedido():
         ficheiros,
         rotulo('lblNovJuntarRot', 'Juntar anexos a este pedido', Visible='=' + pode_juntar),
         anexos('anxNovJuntar', 'Anexos a juntar ao pedido escolhido', 'Max(1, 5 - galNovFicheiros.AllItemsCount)', 200, Visible='=' + pode_juntar),
-        botao('btnNovJuntar', '=If(locAOcupado, "A enviar…", "Juntar anexos")', juntar, 'secundario', AlignInContainer='=AlignInContainer.Stretch',
-              DisplayMode='=If(locAOcupado || anxNovJuntar.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0', Visible='=' + pode_juntar),
+        # folga para o contorno: é o último do cartão, e no fim do que desliza não há margem (ver painel_branco)
+        caixa('conNovJuntar', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + 4', 'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingRight': '=1',
+                               'PaddingTop': '=2', 'Visible': '=' + pode_juntar}, [
+            botao('btnNovJuntar', '=If(locAOcupado, "A enviar…", "Juntar anexos")', juntar, 'secundario', FillPortions='=1', LayoutMinWidth='=0',
+                  DisplayMode='=If(locAOcupado || anxNovJuntar.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)')], 'Horizontal'),
     ])
     conteudo = conteudo_lista_detalhe(p, 'scrNovoPedido', formulario, lista_painel)
     # O endereço da ficha em branco vem do fluxo (variável de ambiente do site), depois de a guarda confirmar a sessão
@@ -3114,7 +3162,7 @@ def ecra_estatisticas():
         ]),
         periodo,
         kpis,
-    ] + pares)
+    ] + pares + [espaco_fim('conEstFim', 8)])
     return ecra_sessao('scrEstatisticas', 'Estatísticas', conteudo, 'locEstFicheiro: "", locEstPeriodo: "", locEstPasso: "dia"', voltar='scrPainel',
                        guarda_extra='gblSessao.perfil <> "Gestor", Navigate(scrPainel, ScreenTransition.None)', ativo='estatisticas', depois=EST_CALCULAR)
 

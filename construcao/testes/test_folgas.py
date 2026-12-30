@@ -8,6 +8,7 @@ import functools
 import itertools
 import math
 import os
+import random
 import re
 import subprocess
 import sys
@@ -337,6 +338,90 @@ def test_o_menu_lateral_cabe_em_janelas_baixas():
         alturas = [num(q, 'Height') if q.get('FillPortions', '=0') == '=0' else num(q, 'LayoutMinHeight') if 'LayoutMinHeight' in q else 287 for _, _, q in filhos]
         precisa = margem(p, 'Top') + sum(alturas) + num(p, 'LayoutGap') * (len(filhos) - 1) + margem(p, 'Bottom')
         assert precisa <= 340, (nome, precisa)
+
+
+def test_o_fim_do_que_desliza_nao_encosta_a_borda():
+    """Visto a 30/12 na app publicada: num contentor que desliza, o Power Apps não desenha a margem de baixo (PaddingBottom). O último
+    botão encostava à borda do cartão, e o último cartão ao fundo da janela. A margem tem de vir de outro sítio: do cartão que fica à
+    volta de quem desliza, de um espaço no fim da página (con…Fim) ou da própria galeria, no caso do Painel."""
+    vistas, encostados = 0, []
+    for nome, p, filhos, fora in contentores():
+        if p.get('LayoutOverflowY') != '=LayoutOverflow.Scroll':
+            continue
+        vistas += 1
+        (n, tipo, q), (_, pai) = filhos[-1], fora[-1]
+        if nome == 'conPainelConteudo':  # 8 de margem da galeria e 16 dentro do mosaico (24 medidos na app)
+            assert n == 'galPainelMosaicos' and num(q, 'TemplatePadding') == 8, n
+        elif nome.endswith('Corpo'):  # o cartão branco à volta, que não desliza
+            if 'LayoutOverflowY' in pai or margem(pai, 'Bottom') < 16 or margem(pai, 'Top') < 16:
+                encostados.append(nome)
+        elif not n.endswith('Fim'):
+            encostados.append(nome)
+        elif 'Visible' not in q:
+            if num(q, 'Height') + num(p, 'LayoutGap') != margem(p, 'Top'):  # a mesma margem em baixo e em cima
+                encostados.append(nome)
+        else:  # nos ecrãs de dois painéis só há espaço no fim quando os cartões vão até ao fundo ou passam dele
+            (n_p, _, paineis), cartoes = filhos[0], next(f for n2, _, f, _ in contentores() if n2 == filhos[0][0])
+            v = {**{f'{n2}.Visible': True for _, _, f, _ in contentores() for n2, _, _ in f}, **{x: 41 for _, _, c in cartoes for x in re.findall(r'\w+\.Height', c['Height'])}}
+            for altura in range(300, 1400, 10):
+                for w in range(330, 1600, 5):
+                    v.update({f'{nome}.Width': w, f'{nome}.Height': altura})
+                    for n2, _, c in cartoes:
+                        v[f'{n2}.Height'] = conta(c['Height'], v)
+                    v[f'{n_p}.Height'] = conta(paineis['Height'], v)
+                    antes, onde = margem(p, 'Top') + v[f'{n_p}.Height'], (nome, w, altura)
+                    if not conta(q['Visible'], v):
+                        assert antes <= altura - 16, onde
+                        continue
+                    assert conta(q['Height'], v) >= 16, onde
+                    # Com a barra de deslocamento à vista há menos 15 px, os textos ocupam mais linhas e os cartões crescem. Se a barra
+                    # aparecesse e desaparecesse conforme essa altura, o desenho podia não assentar (visto na simulação a 30/12, em
+                    # janelas de 390 a 600 px com nada escolhido). Por isso, com espaço no fim, a página desliza sempre
+                    assert antes + conta(q['Height'], v) >= altura + 1, onde
+    assert vistas >= 25, vistas
+    assert not encostados, encostados
+
+
+def test_os_cartoes_empilhados_tem_a_altura_do_que_levam():
+    """Visto a 30/12 na app publicada, no telemóvel: os cartões de detalhe tinham uma altura fixa. Com mais dados do que isso, o fim
+    deles (o botão que envia, as observações de um pedido) ficava numa segunda barra de deslocamento, dentro da página que já desliza,
+    e parecia cortado. Com menos, sobravam centenas de píxeis em branco. A altura tem de ser a soma do que está à vista, com os textos
+    nas linhas que ocuparem e 1 px por texto, para o arredondamento da altura não fazer aparecer a barra. Lado a lado não muda nada:
+    os dois cartões têm a mesma altura."""
+    vistos, sorte = [], random.Random(30)
+    corpos = {nome: (p, filhos) for nome, p, filhos, _ in contentores() if nome.endswith('Corpo')}
+    for nome, p, cartoes, fora in contentores():
+        if not nome.endswith('Paineis'):
+            continue
+        conteudo, (lista, detalhe) = fora[-1][0], cartoes
+        for _ in range(60):
+            v, precisa = {}, {}
+            for n, _, c in cartoes:
+                corpo, filhos = corpos.get(f'{n}Corpo', (None, []))
+                mostra = {cond: sorte.random() < 0.5 for cond in {q['Visible'] for _, _, q in filhos if 'Visible' in q}}
+                visiveis = [f for f in filhos if 'Visible' not in f[2] or mostra[f[2]['Visible']]]
+                for x, _, q in filhos:
+                    v[f'{x}.Visible'] = 'Visible' not in q or mostra[q['Visible']]
+                    try:
+                        v[f'{x}.Height'] = num(q, 'Height') if 'AutoHeight' not in q else sorte.randint(20, 120)
+                    except SemConta:  # a altura depende da largura, dos dados ou do texto: qualquer uma
+                        v[f'{x}.Height'] = sorte.randint(20, 400)
+                if corpo:
+                    vistos.append(n)
+                    textos = len([1 for _, _, q in visiveis if q.get('AutoHeight') == '=true'])
+                    precisa[n] = 16 + sum(v[f'{x}.Height'] for x, _, _ in visiveis) + num(corpo, 'LayoutGap') * (len(visiveis) - 1) + 16 + textos
+            for largura_c, altura_c in ((390, 700), (1200, 480), (1200, 900)):  # telemóvel, janela baixa e janela alta
+                v.update({f'{conteudo}.Width': largura_c, f'{conteudo}.Height': altura_c})
+                a, b = (v.setdefault(f'{n}.Height', None) or v.update({f'{n}.Height': conta(c['Height'], v)}) or v[f'{n}.Height'] for n, _, c in cartoes)
+                if largura_c == 390:
+                    assert {n: v[f'{n}.Height'] for n in precisa} == precisa, nome
+                    assert conta(p['Height'], v) == a + 16 + b + 2, nome
+                else:
+                    assert a == b == conta(p['Height'], v) - 2, (nome, altura_c, a, b)
+                    assert altura_c == 480 or a == 900 - 34, (nome, a)
+                for n, _, _ in cartoes:
+                    v[f'{n}.Height'] = None
+    assert len(set(vistos)) == 10, sorted(set(vistos))
 
 
 def so_texto(tipo, q):
