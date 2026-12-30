@@ -708,6 +708,36 @@ def test_contornos_com_espaco_para_a_metade_de_fora():
     assert not encostados, f'{len(encostados)}: ' + ', '.join(f'{n} em {c} ({"/".join(x)})' for n, (c, x) in encostados.items())
 
 
+def test_o_contorno_da_direita_cabe_em_todas_as_larguras():
+    """Numa fila, o último de cada linha pode encostar à direita, e o contentor tapa-lhe a metade de fora do contorno. Visto a 30/12 em
+    Utilizadores, com o iPhone deitado (710 px): os dois botões enchiam a fila ao píxel, e o da direita ficava com o contorno a meio."""
+    vistas, cortadas = 0, {}
+    for nome, p, filhos, fora in contentores():
+        if p.get('LayoutDirection') == '=LayoutDirection.Vertical' or p.get('LayoutDirection') is None or not any(contorno(t, q) for _, t, q in filhos):
+            continue
+        vistas += 1
+        quebra, intervalo = p.get('LayoutWrap') == '=true', num(p, 'LayoutGap')
+        muda = re.fullmatch(r'=If\((.+), LayoutDirection\.Vertical, LayoutDirection\.Horizontal\)', p['LayoutDirection'])
+        for v in medidas_a_volta(nome, p, filhos, fora):
+            if muda and conta(muda.group(1), v) or not any(a_vista([(nome, '', p)], v)):
+                continue
+            util = v['Self.Width'] - margens(p)
+            for visiveis, estado in a_vista(filhos, v):
+                if nome == 'conUtilAcoes' and len(visiveis) > 2:
+                    continue  # uma conta tem um só estado, e cada estado mostra no máximo dois botões
+                v2 = {**v, **estado}
+                enche = any(q.get('FillPortions', '=0') != '=0' for _, _, q in visiveis)
+                larguras = [0 if q.get('FillPortions', '=0') != '=0' else largura(q, v2) for _, _, q in visiveis]
+                i = 0
+                for quantos, usado in linhas(larguras, util, intervalo) if quebra else [(len(visiveis), util if enche else sum(larguras) + intervalo * (len(larguras) - 1))]:
+                    i += quantos
+                    _, tipo, q = visiveis[i - 1]
+                    if util - usado + margem(p, 'Right') < contorno(tipo, q) / 2:
+                        cortadas.setdefault((nome, visiveis[i - 1][0]), set()).add(v['App.Width'])
+    assert vistas >= 40, vistas
+    assert not cortadas, {n: f'{len(x)} ecrãs, de {min(x)} a {max(x)}' for n, x in cortadas.items()}
+
+
 def test_pilulas_mostram_o_contorno():
     """Em DisplayMode.View o Power Apps não desenha o contorno do botão: as pílulas e os cartões da Disponibilidade nunca o
     mostraram (visto a 29/12, e nas capturas de 28/12). Em Disabled desenha, com a DisabledBorderColor, e continua sem clique nem

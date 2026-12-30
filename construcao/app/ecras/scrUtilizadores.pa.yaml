@@ -1130,7 +1130,8 @@ Screens:
                                                 LayoutDirection: =LayoutDirection.Horizontal
                                                 LayoutGap: =8
                                                 LayoutWrap: =true
-                                                PaddingLeft: =2
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
                                                 PaddingTop: =2
                                               Children:
                                                 - btnUtilAprovar:

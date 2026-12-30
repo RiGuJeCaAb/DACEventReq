@@ -1014,7 +1014,8 @@ def ecra_utilizadores():
               **{'Items.Value': '=gev_nome', 'AllowEmptySelection': '=true', 'Visible': '=drpUtilPerfil.Selected.Value = "Cliente"', 'DisplayMode': f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'}),
         rotulo('lblUtilMotivoRot', 'Motivo (obrigatório para recusar ou bloquear)', auto=True),
         entrada('txtUtilMotivo', 'Motivo da decisão', 'Explica a decisão em poucas palavras', Mode='=TextMode.MultiLine', Height='=72', DisplayMode=f'=If({sel} && !({proprio}), DisplayMode.Edit, DisplayMode.Disabled)'),
-        caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true', 'PaddingLeft': '=2', 'PaddingTop': '=2'}, [
+        # 1 px de cada lado e não 2 à esquerda: com o iPhone deitado, dois botões de 140 enchem os 290 px e o da direita perdia o contorno
+        caixa('conUtilAcoes', {'FillPortions': '=0', 'Height': '=100', 'LayoutGap': '=8', 'LayoutWrap': '=true', 'PaddingLeft': '=1', 'PaddingRight': '=1', 'PaddingTop': '=2'}, [
             botao('btnUtilAprovar', '="Aprovar"', decidir('aprovar', perfil_sel, cliente_sel), DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
             botao('btnUtilRecusar', '="Recusar"', decidir('recusar', motivo_obrigatorio=True), 'perigo', DisplayMode=ocupado, Visible=f'={pendente} && !({proprio})', Width='=140'),
             botao('btnUtilPerfil', '="Mudar perfil"', decidir('perfil', perfil_sel, cliente_sel), 'secundario', DisplayMode=ocupado, Visible=f'={ativa} && !({proprio})', Width='=140'),
