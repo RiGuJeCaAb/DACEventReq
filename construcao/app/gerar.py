@@ -1670,14 +1670,27 @@ def periodo_reserva(r, ano=True):
 
 
 def par_reserva(p, n, rot, valor, visivel):
-    """Rótulo à esquerda (140 px) e valor à direita. Os dois quebram linha e a altura vai pelas linhas de cada um: com 120 px e 28
-    de altura, «Tipo de pedido» e «Motivo da rejeição» ficavam cortados a meio (visto a 16/12). rot: texto, ou fórmula com «=»."""
-    return caixa(f'con{p}Det{n}', {'FillPortions': '=0', 'Height': f'=Max(lbl{p}Det{n}Rot.Height, lbl{p}Det{n}.Height)', 'LayoutGap': '=12', 'PaddingRight': '=2',
-                                   'Visible': '=' + visivel}, [
-        etiqueta(f'lbl{p}Det{n}Rot', rot if rot.startswith('=') else f'="{rot}"', esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold',
-                 Height=f'=Max(28, {ALTURA_LINHAS})', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Top', Width='=140'),
-        etiqueta(f'lbl{p}Det{n}', valor, esticar=False, FillPortions='=1', Height=f'=Max(28, {ALTURA_PARAGRAFOS if n in COM_PARAGRAFOS else ALTURA_LINHAS})', LayoutMinWidth='=0', VerticalAlign='=VerticalAlign.Top'),
-    ], 'Horizontal')
+    """Um dado de uma ficha, com o nome e o valor. Numa coluna larga ficam lado a lado, com 150 a 197 px para o nome (com 140 fixos,
+    «Sala ou equipamento» partia-se com espaço livre ao lado). Numa estreita o nome fica por cima e o valor tem a largura toda, para um
+    e-mail caber inteiro num telemóvel (visto na app publicada a 30/12). O limite são 420 px, a partir dos quais um e-mail de 30 letras
+    cabe ao lado do nome. Numa janela de 1280 sobram 439 ou 447. rot: texto, ou fórmula com «=».
+    É um contentor de posição livre (ManualLayout), porque um automático que troca de direção deixava alturas antigas (visto a 15/12).
+    A largura é a do cartão menos as margens, e não a que sobra ao lado da barra de deslocamento, que cabe na margem direita. Se os textos
+    mudassem de linhas quando a barra aparece, a altura também mudava, e o desenho podia não assentar (simulação de 30/12).
+    A altura de cada texto é a que ele ocupa (AutoHeight). A fórmula em Height é a estimativa pelas letras, para o caso de ainda não
+    ter sido medido."""
+    nome, r, v, estreito = f'con{p}Det{n}', f'lbl{p}Det{n}Rot', f'lbl{p}Det{n}', 'Parent.Width < 420'
+    cartao = {'Nov': 'conNovLista', 'PedP': 'conPedDetalhe'}.get(p, f'con{p}Detalhe')
+    return ctl(nome, 'GroupContainer@1.5.0', {
+        'AlignInContainer': '=AlignInContainer.Start', 'DropShadow': '=DropShadow.None', 'FillPortions': '=0',
+        'Height': f'=If(Self.Width < 420, {r}.Height + {v}.Height, Max({r}.Height, {v}.Height))', 'Visible': '=' + visivel, 'Width': f'={cartao}.Width - 40',
+    }, [
+        etiqueta(r, rot if rot.startswith('=') else f'="{rot}"', auto=True, esticar=False, cor='=evTextoSuave', FontWeight='=FontWeight.Semibold',
+                 Height=f'=If({estreito}, 27, Max(28, {ALTURA_LINHAS}))', PaddingBottom='=0', PaddingRight='=0', Size='=evTamMeta',
+                 Width=f'=If({estreito}, Parent.Width, Max(150, Min(197, Parent.Width - 270)))', X='=0', Y='=0'),
+        etiqueta(v, valor, auto=True, esticar=False, Height=f'=Max(28, {ALTURA_PARAGRAFOS if n in COM_PARAGRAFOS else ALTURA_LINHAS})', PaddingRight='=0',
+                 Width=f'=If({estreito}, Parent.Width, Parent.Width - {r}.Width)', X=f'=If({estreito}, 0, {r}.Width)', Y=f'=If({estreito}, {r}.Height, 0)'),
+    ], 'ManualLayout')
 
 
 def detalhe_reserva(p, var, ver, equipa):

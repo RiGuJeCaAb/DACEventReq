@@ -895,137 +895,165 @@ Screens:
                                                 VerticalAlign: =VerticalAlign.Top
                                           - conSaiDetCliente:
                                               Control: GroupContainer@1.5.0
-                                              Variant: AutoLayout
+                                              Variant: ManualLayout
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Start
                                                 DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                Height: =Max(lblSaiDetClienteRot.Height, lblSaiDetCliente.Height)
-                                                LayoutDirection: =LayoutDirection.Horizontal
-                                                LayoutGap: =12
-                                                PaddingRight: =2
+                                                Height: =If(Self.Width < 420, lblSaiDetClienteRot.Height + lblSaiDetCliente.Height, Max(lblSaiDetClienteRot.Height, lblSaiDetCliente.Height))
                                                 Visible: =!IsBlank(locSai)
+                                                Width: =conSaiDetalhe.Width - 40
                                               Children:
                                                 - lblSaiDetClienteRot:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Semibold
-                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
                                                       Size: =evTamMeta
                                                       Text: ="Cliente"
                                                       VerticalAlign: =VerticalAlign.Top
-                                                      Width: =140
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
                                                 - lblSaiDetCliente:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTexto
-                                                      FillPortions: =1
                                                       FocusedBorderThickness: =2
                                                       Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                      LayoutMinWidth: =0
+                                                      PaddingRight: =0
                                                       Text: =locSai.Cliente.Nome
                                                       VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblSaiDetClienteRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblSaiDetClienteRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblSaiDetClienteRot.Height, 0)
                                           - conSaiDetPeriodo:
                                               Control: GroupContainer@1.5.0
-                                              Variant: AutoLayout
+                                              Variant: ManualLayout
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Start
                                                 DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                Height: =Max(lblSaiDetPeriodoRot.Height, lblSaiDetPeriodo.Height)
-                                                LayoutDirection: =LayoutDirection.Horizontal
-                                                LayoutGap: =12
-                                                PaddingRight: =2
+                                                Height: =If(Self.Width < 420, lblSaiDetPeriodoRot.Height + lblSaiDetPeriodo.Height, Max(lblSaiDetPeriodoRot.Height, lblSaiDetPeriodo.Height))
                                                 Visible: =!IsBlank(locSai)
+                                                Width: =conSaiDetalhe.Width - 40
                                               Children:
                                                 - lblSaiDetPeriodoRot:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Semibold
-                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
                                                       Size: =evTamMeta
                                                       Text: ="Período"
                                                       VerticalAlign: =VerticalAlign.Top
-                                                      Width: =140
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
                                                 - lblSaiDetPeriodo:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTexto
-                                                      FillPortions: =1
                                                       FocusedBorderThickness: =2
                                                       Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                      LayoutMinWidth: =0
+                                                      PaddingRight: =0
                                                       Text: =Text(locSai.'Início', "dd/mm/yyyy hh:mm") & " – " & If(Text(locSai.'Início', "yyyymmdd") = Text(locSai.Fim, "yyyymmdd"), Text(locSai.Fim, "hh:mm"), Text(locSai.Fim, "dd/mm/yyyy hh:mm"))
                                                       VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblSaiDetPeriodoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblSaiDetPeriodoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblSaiDetPeriodoRot.Height, 0)
                                           - conSaiDetEstado:
                                               Control: GroupContainer@1.5.0
-                                              Variant: AutoLayout
+                                              Variant: ManualLayout
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Start
                                                 DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                Height: =Max(lblSaiDetEstadoRot.Height, lblSaiDetEstado.Height)
-                                                LayoutDirection: =LayoutDirection.Horizontal
-                                                LayoutGap: =12
-                                                PaddingRight: =2
+                                                Height: =If(Self.Width < 420, lblSaiDetEstadoRot.Height + lblSaiDetEstado.Height, Max(lblSaiDetEstadoRot.Height, lblSaiDetEstado.Height))
                                                 Visible: =!IsBlank(locSai)
+                                                Width: =conSaiDetalhe.Width - 40
                                               Children:
                                                 - lblSaiDetEstadoRot:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Semibold
-                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
                                                       Size: =evTamMeta
                                                       Text: ="Estado"
                                                       VerticalAlign: =VerticalAlign.Top
-                                                      Width: =140
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
                                                 - lblSaiDetEstado:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTexto
-                                                      FillPortions: =1
                                                       FocusedBorderThickness: =2
                                                       Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                      LayoutMinWidth: =0
+                                                      PaddingRight: =0
                                                       Text: |-
                                                         =Text(locSai.'Estado da reserva') & If(locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && locSai.Fim < Now(), " (atrasada: o fim já passou)", "")
                                                       VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblSaiDetEstadoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblSaiDetEstadoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblSaiDetEstadoRot.Height, 0)
                                           - conSaiDetObs:
                                               Control: GroupContainer@1.5.0
-                                              Variant: AutoLayout
+                                              Variant: ManualLayout
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Start
                                                 DropShadow: =DropShadow.None
                                                 FillPortions: =0
-                                                Height: =Max(lblSaiDetObsRot.Height, lblSaiDetObs.Height)
-                                                LayoutDirection: =LayoutDirection.Horizontal
-                                                LayoutGap: =12
-                                                PaddingRight: =2
+                                                Height: =If(Self.Width < 420, lblSaiDetObsRot.Height + lblSaiDetObs.Height, Max(lblSaiDetObsRot.Height, lblSaiDetObs.Height))
                                                 Visible: =!IsBlank(locSai) && !IsBlank(locSai.'Observações')
+                                                Width: =conSaiDetalhe.Width - 40
                                               Children:
                                                 - lblSaiDetObsRot:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTextoSuave
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Semibold
-                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
                                                       Size: =evTamMeta
                                                       Text: ="Observações"
                                                       VerticalAlign: =VerticalAlign.Top
-                                                      Width: =140
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
                                                 - lblSaiDetObs:
                                                     Control: Label@2.5.1
                                                     Properties:
+                                                      AutoHeight: =true
                                                       Color: =evTexto
-                                                      FillPortions: =1
                                                       FocusedBorderThickness: =2
                                                       Height: =Max(28, 10 + 22 * Sum(Split(Self.Text, Char(10)), RoundUp(Max(1, Len(Value)) * 10 / Max(1, Self.Width - 10), 0)))
-                                                      LayoutMinWidth: =0
+                                                      PaddingRight: =0
                                                       Text: =locSai.'Observações'
                                                       VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblSaiDetObsRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblSaiDetObsRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblSaiDetObsRot.Height, 0)
                                           - lblSaiLinhasTitulo:
                                               Control: Label@2.5.1
                                               Properties:

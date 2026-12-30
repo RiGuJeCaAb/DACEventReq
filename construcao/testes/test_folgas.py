@@ -21,6 +21,13 @@ TELEMOVEL, COMPUTADOR = 360, 1900  # larguras de ecrã, do telemóvel mais estre
 CAMPOS = ('Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Classic/ComboBox')
 # A largura mínima que o Studio dá a um controlo que não a diz (lida no .msapp exportado a 28/12)
 MINIMO = {'Gallery': 320, 'GroupContainer': 250, 'Classic/Button': 160, 'Label': 150, 'Classic/Icon': 64}
+# Largura das letras na Open Sans Semibold, em milésimos do tamanho. É a mais larga das duas letras que a app mostra (Mac, iPad e
+# iPhone): no Windows, a Segoe UI ocupa cerca de 5 % menos.
+OPEN_SANS = {**dict.fromkeys('0123456789', 572), **dict(zip('abcdefghijklmnopqrstuvxzíABCEFIPRST ()ãçõóDMOVL', (
+    580, 623, 497, 623, 576, 362, 554, 635, 279, 279, 573, 279, 954, 635, 610, 623, 623, 432, 487, 396, 635, 534, 551, 479, 279,
+    661, 659, 634, 558, 533, 305, 615, 639, 550, 565, 260, 317, 317, 580, 497, 610, 610, 733, 921, 787, 623, 543)))}
+# Um e-mail de 30 letras, medido no Chrome: na Open Sans a 13 pt (a letra do telemóvel) e na Segoe UI a 14 pt (a do Windows)
+EMAIL = {'telemóvel': 257.2, 'computador': 264.2}
 # O que muda com quem entra ou com a escolha feita: as contas fazem-se com todas as combinações
 ESCOLHAS = {'gblSessao.perfil': ('Gestor', 'Funcionário'), 'locTipo': ('Salas', 'Equipamentos'), 'locModo': ('app', 'ficha'), 'drpResRecurso.Selected.Tipo': ('Consumível', 'Sala')}
 FIXOS = {'ScreenSize.Small': 1, 'ScreenSize.Medium': 2, 'ScreenSize.Large': 3, 'ScreenSize.ExtraLarge': 4, "'Tipo (Recursos)'.'Consumível'": 'Consumível'}
@@ -144,15 +151,17 @@ def test_a_conta_das_formulas_esta_certa():
 # ---------------------------------------------------------------- os contentores e a largura de cada um
 
 @functools.lru_cache(None)
-def contentores():
-    """Cada contentor com o nome, as propriedades, os filhos [(nome, tipo, propriedades)] e os contentores de fora."""
+def contentores(variante='AutoLayout'):
+    """Cada contentor com o nome, as propriedades, os filhos [(nome, tipo, propriedades)] e os contentores de fora. Os de esquema
+    automático põem os filhos em fila ou em coluna. Os de posição livre (ManualLayout) põem-nos por X e Y: são os pares nome e valor."""
     def anda(no, fora):
         for item in no or []:
             (nome, c), = item.items()
             if not c['Control'].startswith('GroupContainer'):
                 continue  # o modelo de uma galeria põe os controlos por X e Y, não por filas
             filhos = [(n, d['Control'], d.get('Properties', {})) for f in c.get('Children', []) for n, d in f.items()]
-            yield nome, c['Properties'], filhos, fora
+            if c['Variant'] == variante:
+                yield nome, c['Properties'], filhos, fora
             yield from anda(c.get('Children'), fora + ((nome, c['Properties']),))
     todos = []
     for f in sorted(os.listdir(ECRAS)):
@@ -302,7 +311,7 @@ def test_filas_que_nao_quebram_cabem_na_largura():
                 sai = sum(minimos) + num(p, 'LayoutGap') * (len(minimos) - 1) + margens(p) - v['Self.Width']
                 if sai > 0:
                     cortadas.setdefault(nome, {})[int(v['Self.Width'])] = sai
-    assert vistas >= 150, vistas
+    assert vistas >= 110, vistas
     assert not cortadas, {n: f'{len(x)} larguras, de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
 
 
@@ -422,6 +431,49 @@ def test_os_cartoes_empilhados_tem_a_altura_do_que_levam():
                 for n, _, _ in cartoes:
                     v[f'{n}.Height'] = None
     assert len(set(vistos)) == 10, sorted(set(vistos))
+
+
+def test_cada_dado_com_o_nome_e_o_valor_inteiros():
+    """Visto a 30/12 na app publicada. No telemóvel, o nome do dado levava 140 dos 286 px da coluna e um e-mail partia-se a meio, porque
+    não cabia no que sobrava. No computador era o nome que se partia («Sala ou equipamento»), com centenas de píxeis livres ao lado.
+    Numa coluna estreita o nome fica por cima e o valor tem a largura toda. Numa coluna larga ficam lado a lado, e a disposição não
+    muda de um registo para outro só porque apareceu uma barra de deslocamento."""
+    vistos, formas = 0, {}
+    for nome, p, filhos, fora in contentores('ManualLayout'):
+        vistos += 1
+        # A largura vem do cartão, e não de quem desliza dentro dele. A barra de deslocamento tira 15 px a quem desliza: se a quebra dos
+        # textos mudasse com ela, a altura também mudava, e o desenho podia não assentar (simulação de 30/12). A barra cabe na margem direita
+        (cartao, _), (_, corpo) = fora[-2:]
+        assert corpo['LayoutOverflowY'] == '=LayoutOverflow.Scroll' and margem(corpo, 'Right') >= 17, nome
+        assert p['AlignInContainer'] == '=AlignInContainer.Start' and p['Width'] == f'={cartao}.Width - {margens(corpo)}', nome
+        (r, _, q), (x, _, s) = filhos
+        curto = lambda d: {k: str(f).replace(f'{r}.', 'nome.').replace(f'{x}.', 'valor.') for k, f in d.items() if k in ('Height', 'Width', 'X', 'Y', 'PaddingLeft', 'PaddingRight')}
+        nomes = max((sum(OPEN_SANS[c] for c in t) / 1000 * 4 / 3 for t in re.findall('"([^"]+)"', q['Text'])))
+        chave = (fora[-1][0], *(tuple(curto(d).items()) for d in (p, q, s)))  # os pares do mesmo cartão são todos iguais: basta o nome mais comprido
+        if chave not in formas or formas[chave][0] < nomes:
+            formas[chave] = nomes, (nome, p, filhos, fora), [curto(d) for d in (p, q, s)]
+    assert vistos >= 70 and len(formas) >= 7, (vistos, len(formas))
+    for letras, (nome, p, filhos, fora), (dp, dq, ds) in formas.values():
+        lados = [sum(conta(d.get(f'Padding{lado}', '=5'), {}) for lado in ('Left', 'Right')) for d in (dq, ds)]
+        for v in medidas_a_volta(nome, p, filhos, fora):
+            w, telemovel, onde = v['Self.Width'], v['App.Width'] <= 600, (nome, v['App.Width'], v['Self.Width'])
+            v['nome.Width'] = largura_n = conta(dq['Width'], v)
+            for v['nome.Height'], v['valor.Height'] in ((28, 28), (22, 71), (50, 28)):
+                x, y, largura_v = conta(ds['X'], v), conta(ds['Y'], v), conta(ds['Width'], v)
+                assert largura_n <= w and x + largura_v <= w, onde
+                if y:  # o nome por cima: nenhum tapa o outro, e o valor tem a largura toda
+                    assert y >= v['nome.Height'] and x == 0 and largura_v == w and conta(dp['Height'], v) == y + v['valor.Height'], onde
+                else:
+                    assert x >= largura_n and conta(dp['Height'], v) == max(v['nome.Height'], v['valor.Height']), onde
+            if telemovel or not y:
+                assert largura_v >= EMAIL['telemóvel' if telemovel else 'computador'] + lados[1], onde
+            if 439 <= w <= 447 and not telemovel:  # o que sobra numa janela de 1280 px, com e sem a barra de deslocamento da página
+                assert not y, onde
+            if y or w >= 470:
+                assert largura_n >= letras * (11 if telemovel else 12) + lados[0], onde  # evTamMeta
+
+
+SO_NUMEROS = r'lblEst\w+N|lblSaiLSobraRot'  # contas curtas, feitas para caber: «12 · 34%» e «de 120 sobraram»
 
 
 def so_texto(tipo, q):
