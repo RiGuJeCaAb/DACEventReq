@@ -19,7 +19,7 @@ ECRAS = os.path.join(RAIZ, 'app', 'ecras')
 TELEMOVEL, COMPUTADOR = 360, 1900  # larguras de ecrã, do telemóvel mais estreito que se considera a um computador largo
 CAMPOS = ('Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Classic/ComboBox')
 # O que muda com quem entra ou com a escolha feita: as contas fazem-se com todas as combinações
-ESCOLHAS = {'gblSessao.perfil': ('Gestor', 'Funcionário'), 'locTipo': ('Salas', 'Equipamentos'), 'drpResRecurso.Selected.Tipo': ('Consumível', 'Sala')}
+ESCOLHAS = {'gblSessao.perfil': ('Gestor', 'Funcionário'), 'locTipo': ('Salas', 'Equipamentos'), 'locModo': ('app', 'ficha'), 'drpResRecurso.Selected.Tipo': ('Consumível', 'Sala')}
 FIXOS = {'ScreenSize.Small': 1, 'ScreenSize.Medium': 2, 'ScreenSize.Large': 3, 'ScreenSize.ExtraLarge': 4, "'Tipo (Recursos)'.'Consumível'": 'Consumível'}
 
 
@@ -264,7 +264,8 @@ def test_filas_que_quebram_cabem_na_altura_em_todas_as_larguras():
                     for quantos, _ in apertada:
                         precisa, i = precisa + max(alturas[i:i + quantos]), i + quantos
                     corta = precisa > altura
-                except SemConta:  # alturas pelas linhas dos textos: basta que a fração não mude as quebras
+                except SemConta as e:  # altura que vem dos dados ou das linhas de um texto: basta que a fração não mude as quebras
+                    assert not re.search(r"'(loc|gbl|drp)", str(e)), f'{nome}: falta {e} nas ESCOLHAS, e a altura ficava por ver'
                     corta = [n for n, _ in apertada] != [n for n, _ in linhas(larguras, util, intervalo)] or max(x for _, x in apertada) > util - 0.5
                 if corta:
                     cortadas.setdefault(nome, set()).add(int(v['Self.Width']))
