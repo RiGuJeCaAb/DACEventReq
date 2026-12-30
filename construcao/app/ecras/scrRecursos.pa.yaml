@@ -159,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -553,7 +553,7 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (120 + 8), 0))), 0) * 48 - 4
+                                          Height: =RoundUp(4 / Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (122 + 8), 0))), 0) * 48 - 4
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           LayoutWrap: =true
@@ -582,7 +582,7 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Todos"
                                                 Width: |-
-                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepSalas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -605,7 +605,7 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Salas"
                                                 Width: |-
-                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepEquip:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -628,7 +628,7 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Equipamentos"
                                                 Width: |-
-                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                           - btnRecursoSepConsum:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -651,7 +651,7 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Consumíveis"
                                                 Width: |-
-                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
+                                                  =With({c: RoundUp(4 / RoundUp(4 / Max(1, Min(4, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 4, Min(180, w), w)))
                                     - txtRecursoPesquisa:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:
@@ -760,7 +760,7 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: =If((ThisItem.Tipo = 'Tipo (Recursos)'.'Consumível' && ThisItem.Stock < ThisItem.'Stock mínimo'), "Stock baixo", Parent.TemplateWidth < 520 && ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Manutenção", Text(ThisItem.'Estado do recurso'))
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
                                                 X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recRecursoGLinha:

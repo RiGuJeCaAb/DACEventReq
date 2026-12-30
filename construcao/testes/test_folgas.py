@@ -336,6 +336,25 @@ def test_o_que_estica_numa_coluna_cabe_na_largura():
     assert not cortadas, {n: f'ecrãs de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
 
 
+def test_separadores_com_o_texto_numa_linha():
+    """Visto a 30/12 na app publicada, a 125 % e com 1024 px de largura: «Confirmadas» partia-se em duas linhas num botão de 100 px,
+    com 93 de texto. Com 103 já cabia, por isso o botão tem de ter mais 10 px do que o texto."""
+    vistas, partidos = 0, {}
+    for nome, p, filhos, fora in contentores():
+        if not nome.endswith('Separadores'):
+            continue
+        vistas += 1
+        textos = {n: re.match('="([^"]*)"', q['Text']).group(1) + ('99)' if '&' in q['Text'] else '') for n, _, q in filhos}
+        medidos = {n: sum(OPEN_SANS[c] for c in x) / 1000 * 4 / 3 for n, x in textos.items()}  # px por cada ponto da letra
+        for v in medidas_a_volta(nome, p, filhos, fora):
+            for n, _, q in filhos:
+                falta = medidos[n] * (11 if v['App.Width'] <= 600 else 12) + 10 - conta(q['Width'], v)  # evTamMeta
+                if falta > 0:
+                    partidos.setdefault(textos[n], {})[v['App.Width']] = falta
+    assert vistas == 9, vistas
+    assert not partidos, {n: f'{len(x)} ecrãs, de {min(x)} a {max(x)}, até {max(x.values()):.1f} px' for n, x in partidos.items()}
+
+
 def test_o_menu_lateral_cabe_em_janelas_baixas():
     """O menu tem alturas fixas e uma galeria que enche o que sobra. Sem altura mínima escrita, ela fica com os 287 px que o Studio
     dá (lido no .msapp de 28/12): o menu precisa de 538, e numa janela mais baixa (um portátil Full HD com o Windows a 150 %) o botão

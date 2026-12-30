@@ -159,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -1323,7 +1323,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, 37 + conNovListaTopo.Height + lblNovDetTitulo.Height + If(lblNovVazio.Visible, 11 + lblNovVazio.Height, 0) + If(galNovEnv.Visible, 10 + galNovEnv.Height, 0) + If(lblNovDetSub.Visible, 83 + lblNovDetSub.Height + conNovDetEstado.Height + conNovDetLeitura.Height + galNovFicheiros.Height, 0) + If(conNovDetTipo.Visible, 10 + conNovDetTipo.Height, 0) + If(conNovDetRecurso.Visible, 10 + conNovDetRecurso.Height, 0) + If(conNovDetDia.Visible, 10 + conNovDetDia.Height, 0) + If(conNovDetPessoas.Visible, 10 + conNovDetPessoas.Height, 0) + If(conNovDetEquip.Visible, 10 + conNovDetEquip.Height, 0) + If(conNovDetObs.Visible, 10 + conNovDetObs.Height, 0) + If(conNovDetContacto.Visible, 10 + conNovDetContacto.Height, 0) + If(conNovDetFalta.Visible, 10 + conNovDetFalta.Height, 0) + If(conNovDetAvisos.Visible, 10 + conNovDetAvisos.Height, 0) + If(conNovDetMotivo.Visible, 10 + conNovDetMotivo.Height, 0) + If(lblNovJuntarRot.Visible, 302, 0) + 16, conNovEnviar.Height)
+                                    Height: =If(conNovConteudo.Width - 32 - 2 < 2 * 320 + 16, 26 + conNovListaTopo.Height + lblNovDetTitulo.Height + If(lblNovVazio.Visible, 22 + lblNovVazio.Height, 0) + If(galNovEnv.Visible, 10 + galNovEnv.Height, 0) + If(lblNovDetSub.Visible, 83 + lblNovDetSub.Height + conNovDetEstado.Height + conNovDetLeitura.Height + galNovFicheiros.Height, 0) + If(conNovDetTipo.Visible, 10 + conNovDetTipo.Height, 0) + If(conNovDetRecurso.Visible, 10 + conNovDetRecurso.Height, 0) + If(conNovDetDia.Visible, 10 + conNovDetDia.Height, 0) + If(conNovDetPessoas.Visible, 10 + conNovDetPessoas.Height, 0) + If(conNovDetEquip.Visible, 10 + conNovDetEquip.Height, 0) + If(conNovDetObs.Visible, 10 + conNovDetObs.Height, 0) + If(conNovDetContacto.Visible, 10 + conNovDetContacto.Height, 0) + If(conNovDetFalta.Visible, 10 + conNovDetFalta.Height, 0) + If(conNovDetAvisos.Visible, 10 + conNovDetAvisos.Height, 0) + If(conNovDetMotivo.Visible, 10 + conNovDetMotivo.Height, 0) + If(lblNovJuntarRot.Visible, 302, 0) + 16, conNovEnviar.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutMinWidth: =0
                                     PaddingBottom: =16
@@ -1484,7 +1484,7 @@ Screens:
                                                       RadiusTopRight: =10
                                                       Size: =evTamMeta
                                                       Text: =Text(ThisItem.'Estado do pedido')
-                                                      Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                                      Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
                                                       X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                       Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                                 - recNovGLinha:
@@ -1506,6 +1506,7 @@ Screens:
                                                 FillPortions: =0
                                                 Height: =1
                                                 LayoutDirection: =LayoutDirection.Vertical
+                                                Visible: =IsEmpty(galNovEnv.AllItems)
                                           - lblNovDetTitulo:
                                               Control: Label@2.5.1
                                               Properties:

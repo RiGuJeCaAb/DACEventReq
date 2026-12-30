@@ -605,7 +605,9 @@ KPI_ALTURA = 130
 FOLGA = {'PaddingLeft': '=1', 'PaddingTop': '=1'}
 # No telemóvel a letra das pílulas desce para 11, mas 7 px por carácter partiam «Em manutenção» em duas linhas no iPhone
 # (visto a 15/12 às 15:00): 9 px por carácter em todos os tamanhos e menos margem no telemóvel, para «Externo» não ficar largo.
-PILULA = '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)'
+# Num texto comprido as letras estreitas fazem média, e «Convertido em reserva» ficava com mais margem do que as outras (visto a
+# 30/12): a partir de 14 carateres conta 7,5 px por cada um a mais.
+PILULA = '=Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)'
 NOME_CURTO = 'With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))'
 # Títulos dos painéis de detalhe (evTamSeccao em negrito): quebram linha e a altura vai pelas linhas (11 px por letra, 26 por linha)
 TITULO_LINHAS = '=Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))'
@@ -704,6 +706,8 @@ def navegacao(s, nome_ecra, ativo):
     # baixa, o botão Sair sai pelo fundo.
     # 256 de largura, 42 à esquerda e PaddingRight 0: «Pedidos dos clientes» a negrito cabe numa linha também com a Open Sans, a letra
     # que a app mostra num Mac ou num iPad (183 px, contra 174 com a Segoe UI do Windows). Com 248 e 44 quebrava lá para uma segunda.
+    # Com a barra de deslocamento à vista há menos 15 px, e a letra desce 1 ponto: com 14 o nome da área aberta partia-se em duas
+    # linhas, cortadas em cima e em baixo (30/12).
     areas = {p: 1 + sum(p in m[3].split(',') for m in MOSAICOS) for p in ('Gestor', 'Funcionário', 'Cliente')}
     linha = f'Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", {areas["Gestor"]}, "Funcionário", {areas["Funcionário"]}, {areas["Cliente"]}), 0)))'
     sim = f'ThisItem.id = "{ativo}"'
@@ -717,7 +721,7 @@ def navegacao(s, nome_ecra, ativo):
             'DisplayMode': '=If(ThisItem.pronto, DisplayMode.Edit, DisplayMode.Disabled)', 'Fill': f'=If({sim}, evFundo, Color.Transparent)',
             'FontWeight': f'=If({sim}, FontWeight.Semibold, FontWeight.Normal)', 'Height': '=Parent.TemplateHeight - 4', 'HoverColor': f'=If({sim}, evVerdeEscuro, Color.White)',
             'HoverFill': f'=If({sim}, evFundo, evVerdeHover)', 'OnSelect': '=Select(Parent)', 'PaddingLeft': '=42', 'PaddingRight': '=0', 'PressedColor': '=Color.White', 'PressedFill': '=evVerde',
-            'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10', 'Size': '=evTamCorpo', 'TabIndex': '=0',
+            'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10', 'Size': '=If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)', 'TabIndex': '=0',
             'Text': '=ThisItem.titulo', 'Width': '=Parent.TemplateWidth', 'X': '=0', 'Y': '=2'}),
         ctl(f'icoNav{s}Item', 'Classic/Icon@2.5.0', {'Color': cor, 'Height': '=20', 'Icon': '=ThisItem.icone', 'Width': '=20', 'X': '=14', 'Y': '=Parent.TemplateHeight / 2 - 10'}),
         etiqueta(f'lblNav{s}Breve', '="em breve"', esticar=False, cor='=evNavSuave', Align='=Align.Right', FocusedBorderThickness='=0', Height='=42',
@@ -1122,7 +1126,8 @@ def grelha_separadores(nome, seps, minimo, props=None):
     """Separadores (pílulas de filtro) todos com a mesma largura, numa grelha que quebra pela largura do contentor.
     Com larguras próprias por texto, no iPhone ficavam pílulas de tamanhos diferentes e uma sozinha na segunda fila (visto a 22/12
     em Saídas e devoluções). As filas equilibram-se: 4 pílulas que não cabem numa fila ficam 2 + 2 e não 3 + 1.
-    minimo: largura mínima que o texto mais comprido precisa (8 px por letra mais 24 de margem). No máximo 180 px cada."""
+    minimo: a largura do texto mais comprido na Open Sans, a letra mais larga das que a app mostra, mais 10 px. Um botão mais
+    estreito parte o texto em duas linhas (visto a 30/12: «Confirmadas» não coube em 100 px e coube em 103). No máximo 180 px cada."""
     n = len(seps)
     def filas(w):
         maximo = f'Max(1, Min({n}, RoundDown(({w} - 2 + 8) / ({minimo} + 8), 0)))'
@@ -1322,7 +1327,7 @@ def ecra_recursos():
             etiqueta('lblRecursoTitulo', '="Recursos"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnRecursoNovo', '="Novo recurso"', f'=UpdateContext({{locRec: Blank(), locNovo: true, locMsg: ""}}); {limpar}', Visible='=' + gestor, Width='=150'),
         ], 'Horizontal'),
-        grelha_separadores('conRecursoSeparadores', seps, 120),
+        grelha_separadores('conRecursoSeparadores', seps, 122),
         entrada('txtRecursoPesquisa', 'Pesquisar pelo início do nome ou do código', 'Pesquisar nome ou código', DelayOutput='=true'),
         etiqueta('lblRecursoVazio', '="Não há recursos neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galRecursoLista.AllItems)'),
         galeria,
@@ -1592,7 +1597,7 @@ def ecra_disponibilidade():
     filtros = cartao('conDispFiltros', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'LayoutGap': '=12',
                                         'Height': f'=36 + 44 + 12 + If({estreito.replace("conDispFiltros.", "Self.")}, lblDispAjuda.Height + 12 + {empilhados}, 28 + 12 + 48) + 4'}, [
         grelha_separadores('conDispSeparadores', [
-            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 120,
+            separador('btnDispSepSalas', 'Salas', 'locTipo', 'Salas', 120, sim=sem_equip), separador('btnDispSepEquip', 'Equipamentos', 'locTipo', 'Equipamentos', 140)], 122,
             {'AlignInContainer': '=AlignInContainer.Stretch', 'LayoutAlignItems': '=LayoutAlignItems.Center'}),
         rotulos, ajuda, campos,
     ])
@@ -1805,7 +1810,7 @@ def ecra_reservas():
             etiqueta('lblResTitulo', '="Reservas"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
             botao('btnResNova', '="Nova reserva"', f'=UpdateContext({{locRes: Blank(), locNovo: true, locConfirmar: "", locMsg: ""}}); {limpar_form}', Width='=150'),
         ], 'Horizontal'),
-        grelha_separadores('conResSeparadores', seps, 96),
+        grelha_separadores('conResSeparadores', seps, 'If(App.Width <= 600, 101, 109)'),
         entrada('txtResPesquisa', 'Pesquisar pelo início do número', 'Pesquisar número (R-0001)', DelayOutput='=true'),
         etiqueta('lblResVazio', '="Não há reservas neste separador."', cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galResLista.AllItems)'),
         galeria,
@@ -2110,8 +2115,9 @@ def ecra_pedidos():
         # fila que quebra: no telemóvel o título fica em cima e os dois botões por baixo (com os três numa linha o título cortava)
         caixa('conPedListaTopo', {'FillPortions': '=0', 'Height': f'=If({topo_estreito}, 32 + 8 + 48, 48)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'LayoutWrap': '=true',
                                   'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            etiqueta('lblPedTitulo', '="Os meus pedidos"', esticar=False, AlignInContainer='=AlignInContainer.Start', FillPortions='=0', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao',
-                     Width=f'=If({topo_estreito}, Parent.Width - 4, Parent.Width - 4 - 110 - 150 - 2 * 8)'),
+            etiqueta('lblPedTitulo', '="Os meus pedidos"', esticar=False, AlignInContainer='=AlignInContainer.Start', FillPortions='=0', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Size='=evTamSeccao',
+                     # ao lado dos botões tem a altura deles, senão o título ficava 6 px acima do meio (visto a 30/12)
+                     Height=f'=If({topo_estreito}, 32, 44)', VerticalAlign='=VerticalAlign.Middle', Width=f'=If({topo_estreito}, Parent.Width - 4, Parent.Width - 4 - 110 - 150 - 2 * 8)'),
             botao('btnPedAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locPedP: With({{g: locPedP.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g)), "
                   "locPed: With({g: locPed.Reserva}, LookUp(Reservas, Reserva = g))})", 'secundario', Width='=110'),
             botao('btnPedNovo', '="Enviar pedido"', '=Navigate(scrNovoPedido, ScreenTransition.None)', Width='=150'),
@@ -2414,7 +2420,8 @@ def ecra_novo_pedido():
         etiqueta('lblNovVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Ainda não enviaste pedidos pela app.")',
                  auto=True, cor='=evTextoSuave', Height='=32', Visible='=IsEmpty(galNovEnv.AllItems)'),
         galeria,
-        linha_sep('conNovSepDet'),
+        # cada linha da lista já acaba com a sua: com pedidos, eram duas linhas quase coladas (visto a 30/12)
+        linha_sep('conNovSepDet', Visible='=IsEmpty(galNovEnv.AllItems)'),
         etiqueta('lblNovDetTitulo', "=If(IsBlank(locEnv), \"Escolhe um pedido para ver o que a GesEventos leu da ficha\", \"Pedido \" & locEnv.'Número')", FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top'),
         etiqueta('lblNovDetSub', "=If(IsBlank(locEnv), \"\", \"Por ler: a leitura demora uns segundos (carrega em Atualizar). Incompleta: falta algum campo na ficha. Sem leitura: a equipa abre o ficheiro. Preenchido na app: escreveste os dados aqui.\")",
                  auto=True, cor='=evTextoSuave', Height='=24', Size='=evTamMeta', Visible='=' + ver),

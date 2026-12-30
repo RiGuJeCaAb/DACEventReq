@@ -466,7 +466,7 @@ def test_pilulas_das_listas_tem_largura_pelo_texto():
     # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
     for nome, c in todos():
         if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado':  # a dos cartões da Disponibilidade sai quando é estreito
-            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)', nome
+            assert c['Properties']['Width'] == '=Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)', nome
             assert 'Self.Width' in c['Properties']['X'], nome
             # numa lista estreita a pílula desce para a linha do detalhe e o nome fica com a largura toda
             assert 'Parent.TemplateWidth < 520' in c['Properties']['Y'], nome
@@ -1189,6 +1189,10 @@ def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
         assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
         # «Pedidos dos clientes» a negrito numa linha: 183 px com a Open Sans, a letra da app num Mac ou num iPad (30/12)
         assert item['PaddingRight'] == '=0' and 256 - 2 * 14 - int(item['PaddingLeft'][1:]) >= 183 and p[f'conNav{s}']['Width'] == '=256', s
+        # Com a barra de deslocamento à vista (linhas no mínimo de 34) sobram menos 15 px. A letra desce 1 ponto: com 14 o nome da área
+        # aberta partia-se em duas linhas, cortadas em cima e em baixo, numa janela com pouca altura (30/12)
+        assert item['Size'] == '=If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)', s
+        assert 256 - 2 * 14 - 15 - int(item['PaddingLeft'][1:]) >= 183 * 13 / 14, s
 
 
 def test_graficos_das_estatisticas_cabem_no_telemovel():

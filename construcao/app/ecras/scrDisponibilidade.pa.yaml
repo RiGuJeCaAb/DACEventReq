@@ -159,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -516,7 +516,7 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =RoundUp(2 / Max(1, Min(2, RoundDown((Self.Width - 2 + 8) / (120 + 8), 0))), 0) * 48 - 4
+                                    Height: =RoundUp(2 / Max(1, Min(2, RoundDown((Self.Width - 2 + 8) / (122 + 8), 0))), 0) * 48 - 4
                                     LayoutAlignItems: =LayoutAlignItems.Center
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
@@ -546,7 +546,7 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Salas"
                                           Width: |-
-                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
+                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
                                     - btnDispSepEquip:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -569,7 +569,7 @@ Screens:
                                           TabIndex: =0
                                           Text: ="Equipamentos"
                                           Width: |-
-                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (120 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
+                                            =With({c: RoundUp(2 / RoundUp(2 / Max(1, Min(2, RoundDown((Parent.Width - 2 + 8) / (122 + 8), 0))), 0), 0)}, With({w: RoundDown((Parent.Width - 2 - (c - 1) * 8) / c, 0)}, If(c = 2, Min(180, w), w)))
                               - conDispRotulos:
                                   Control: GroupContainer@1.5.0
                                   Variant: AutoLayout
@@ -948,7 +948,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, (n - m - oc) & " livres", (n - m - oc) & " livres"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
+                                                Width: =Min(Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                                           - btnDispResumoOcupados:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -971,7 +971,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, oc & " ocup.", oc & " ocupados"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
+                                                Width: =Min(Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                                           - btnDispResumoManutencao:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -994,7 +994,7 @@ Screens:
                                                 Size: =evTamMeta
                                                 Text: |-
                                                   =With({n: CountRows(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin))), m: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção')), oc: CountRows(Filter(If(locTipo = "Equipamentos", Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Equipamento), Filter(colDispRecursos, Tipo = 'Tipo (Recursos)'.Sala, locCapMin = 0 || Capacidade >= locCapMin)) As r, !(r.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção'), !IsBlank(LookUp(colDispOcupacoes, recurso = r.Recurso))))}, If(!locVer, "—", conDispResCabeca.Width < 460, m & " manut.", m & " em manutenção"))
-                                                Width: =Min(Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
+                                                Width: =Min(Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32), RoundDown((Parent.Width - 2 - 2 * 8) / 3, 0))
                               - galDispLista:
                                   Control: Gallery@2.15.0
                                   Variant: Vertical
@@ -1121,7 +1121,7 @@ Screens:
                                           Text: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, "—", ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', "Em manutenção", IsBlank(o), "Livre", "Ocupado"))
                                           Visible: =Parent.TemplateWidth >= 460
-                                          Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                          Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
                                           X: =Parent.TemplateWidth - 8 - 16 - Self.Width
                                           Y: =24
                                     - recDispGLinha:
