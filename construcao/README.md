@@ -858,9 +858,15 @@ A versão nova está em `azure/servico-hash`, no [DAC2627](https://github.com/Ri
 ## R3. App no Studio
 
 Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, na segunda. Elimina e cola de
-novo um ecrã de cada vez, como nas outras partes, e publica uma só vez, no fim. Começa pelo `scrPainel` e vê a pré-visualização
-antes de colar os outros: os botões ficam ao lado da saudação e as pílulas mostram o contorno. O `scrSaidas` fica para o fim, por
-causa do leitor de QR.
+novo um ecrã de cada vez, como nas outras partes, e publica uma só vez, no fim. A ordem é esta: `scrEntrar`, `scrPainel`,
+`scrAlertas`, `scrClientes`, `scrConta`, `scrCriarConta`, `scrDisponibilidade`, `scrEstatisticas`, `scrNovoPedido`, `scrPedidos`,
+`scrPedidosClientes`, `scrRecuperar`, `scrRecursos`, `scrReservas`, `scrUtilizadores` e `scrSaidas`.
+
+O `scrEntrar` vai primeiro porque é ele que define a `gblSessao`, que o desenho dos outros lê. O `scrPedidosClientes` vai antes do
+`scrReservas` por causa da `gblDoPedido`, e o `scrSaidas` fica para o fim por causa do leitor de QR. Depois dos dois primeiros, abre
+a pré-visualização e confirma o desenho antes de colar os outros: os botões ficam ao lado da saudação, os campos têm as quatro
+linhas do contorno e as pílulas mostram o delas. Enquanto um ecrã está eliminado, os menus dos outros dão erro. Desaparece quando o
+novo entra com o mesmo nome. Se entrar com `_1` no fim, o antigo ainda lá estava: elimina os dois e cola outra vez.
 
 | Ecrã | Controlo e propriedade | O que passa a fazer |
 |---|---|---|
