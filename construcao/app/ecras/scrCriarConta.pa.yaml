@@ -134,7 +134,7 @@ Screens:
                         DropShadow: =DropShadow.None
                         Fill: =Color.White
                         FillPortions: =0
-                        Height: =924 + If(lblCriarContaSub.Visible, lblCriarContaSub.Height - 44, 0) + If(lblCriarPerfilAjuda.Visible, lblCriarPerfilAjuda.Height - 40, 0) + If(lblCriarContador.Visible, lblCriarContador.Height - 40, 0)
+                        Height: =928 + If(lblCriarContaSub.Visible, lblCriarContaSub.Height - 44, 0) + If(lblCriarPerfilAjuda.Visible, lblCriarPerfilAjuda.Height - 40, 0) + If(lblCriarContador.Visible, lblCriarContador.Height - 40, 0)
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
                         PaddingBottom: =32
@@ -182,7 +182,7 @@ Screens:
                             Control: Classic/TextInput@2.3.2
                             Properties:
                               AccessibleLabel: ="Nome"
-                              AlignInContainer: =AlignInContainer.Stretch
+                              AlignInContainer: =AlignInContainer.Center
                               BorderColor: =evBorda
                               Color: =evTexto
                               Default: =""
@@ -198,6 +198,7 @@ Screens:
                               RadiusTopRight: =10
                               Size: =evTamCorpo
                               TabIndex: =0
+                              Width: =Parent.Width - 64 - 2
                         - lblCriarEmailRot:
                             Control: Label@2.5.1
                             Properties:
@@ -212,7 +213,7 @@ Screens:
                             Control: Classic/TextInput@2.3.2
                             Properties:
                               AccessibleLabel: ="E-mail"
-                              AlignInContainer: =AlignInContainer.Stretch
+                              AlignInContainer: =AlignInContainer.Center
                               BorderColor: =evBorda
                               Color: =evTexto
                               Default: =""
@@ -228,6 +229,7 @@ Screens:
                               RadiusTopRight: =10
                               Size: =evTamCorpo
                               TabIndex: =0
+                              Width: =Parent.Width - 64 - 2
                         - lblCriarPerfilRot:
                             Control: Label@2.5.1
                             Properties:
@@ -242,7 +244,7 @@ Screens:
                             Control: Classic/DropDown@2.3.1
                             Properties:
                               AccessibleLabel: ="Perfil pedido"
-                              AlignInContainer: =AlignInContainer.Stretch
+                              AlignInContainer: =AlignInContainer.Center
                               BorderColor: =evBorda
                               ChevronBackground: =evVerde
                               ChevronFill: =Color.White
@@ -258,6 +260,7 @@ Screens:
                               SelectionFill: =evVerde
                               Size: =evTamCorpo
                               TabIndex: =0
+                              Width: =Parent.Width - 64 - 2
                         - lblCriarPerfilAjuda:
                             Control: Label@2.5.1
                             Properties:
@@ -287,10 +290,13 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =48
+                              Height: =50
                               LayoutAlignItems: =LayoutAlignItems.Center
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =4
+                              PaddingBottom: =1
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - txtCriarPassword:
                                   Control: Classic/TextInput@2.3.2
@@ -386,10 +392,13 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =48
+                              Height: =50
                               LayoutAlignItems: =LayoutAlignItems.Center
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =4
+                              PaddingBottom: =1
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - txtCriarConfirmar:
                                   Control: Classic/TextInput@2.3.2

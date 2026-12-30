@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrUtilizadores.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavUtilizadoresMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "utilizadores", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "utilizadores", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblUtilizadoresCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Utilizadores"
                               Wrap: =false
                         - btnUtilizadoresSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600 + 16 + 980, conUtilConteudo.Height - 32 < 560, 980, conUtilConteudo.Height - 32)
+                              Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600 + 18 + 980, conUtilConteudo.Height - 32 < 560, 980, conUtilConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conUtilLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600, Parent.Height)
+                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -726,7 +728,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto), 0.6)
                                                 DisabledColor: =Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraTexto, 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoTexto, evMetalTexto)
                                                 DisabledFill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, Color.White, Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraFundo, 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoFundo, evSuperficie))
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locUtil) && ThisItem.Utilizador = locUtil.Utilizador, Color.White, Switch(ThisItem.'Estado da conta', 'Estado da conta (Utilizadores)'.Pendente, evTerraFundo, 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, 'Estado da conta (Utilizadores)'.Bloqueada, evFogoFundo, evSuperficie))
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -759,7 +761,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 980, Parent.Height)
+                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 980, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutMinWidth: =0

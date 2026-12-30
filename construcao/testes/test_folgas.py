@@ -1,0 +1,361 @@
+"""Folgas do desenho: filas de controlos, contornos e pílulas. Uso: python3 -m pytest -q construcao/testes/test_folgas.py
+
+Visto a 29/12 na app publicada, com o Windows a 125 %: os botões do Painel cortados, os campos sem uma das linhas do contorno
+e as pílulas sem contorno nenhum. As capturas a 1366, 900 e 430 não o mostravam, porque a 100 % todas as larguras são inteiras.
+Aqui as larguras saem das próprias fórmulas, píxel a píxel, do telemóvel ao computador, sem abrir o Studio.
+"""
+import functools
+import itertools
+import math
+import os
+import re
+import subprocess
+import sys
+
+import yaml
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ECRAS = os.path.join(RAIZ, 'app', 'ecras')
+TELEMOVEL, COMPUTADOR = 360, 1900  # larguras de ecrã, do telemóvel mais estreito que se considera a um computador largo
+CAMPOS = ('Classic/TextInput', 'Classic/DropDown', 'Classic/DatePicker', 'Classic/ComboBox')
+# O que muda com quem entra ou com a escolha feita: as contas fazem-se com todas as combinações
+ESCOLHAS = {'gblSessao.perfil': ('Gestor', 'Funcionário'), 'locTipo': ('Salas', 'Equipamentos'), 'drpResRecurso.Selected.Tipo': ('Consumível', 'Sala')}
+FIXOS = {'ScreenSize.Small': 1, 'ScreenSize.Medium': 2, 'ScreenSize.Large': 3, 'ScreenSize.ExtraLarge': 4, "'Tipo (Recursos)'.'Consumível'": 'Consumível'}
+
+
+def setup_module():
+    subprocess.run([sys.executable, os.path.join(RAIZ, 'app', 'gerar.py')], check=True, capture_output=True)
+
+
+# ---------------------------------------------------------------- Power Fx para Python, só o que as larguras e as alturas usam
+
+class SemConta(Exception):
+    """A fórmula depende de dados (coleções, alturas de textos) e não se calcula aqui."""
+
+
+SIMBOLO = re.compile(r'''\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<txt>"(?:[^"]|"")*")|(?P<nome>(?:\w+|'[^']+')(?:\.(?:\w+|'[^']+'))*)|(?P<op><=|>=|<>|&&|\|\||[-+*/=<>!(),{}:]))''')
+OPERADORES = [{'||': 'or'}, {'&&': 'and'}, {'=': '==', '<>': '!=', '<': '<', '>': '>', '<=': '<=', '>=': '>='}, {'+': '+', '-': '-'}, {'*': '*', '/': '/'}]
+FUNCOES = {'Max': max, 'Min': min, 'Len': len, 'RoundUp': lambda x, casas: math.ceil(x - 1e-9), 'RoundDown': lambda x, casas: math.floor(x + 1e-9)}
+
+
+class Tradutor:
+    def __init__(self, formula):
+        self.simbolos, self.locais, i = [], [], 0
+        while i < len(formula.rstrip()):
+            m = SIMBOLO.match(formula, i)
+            if not m:
+                raise SemConta(formula[i:i + 20])
+            self.simbolos.append((m.lastgroup, m.group(m.lastgroup)))
+            i = m.end()
+        self.simbolos.append(('fim', None))
+        self.python = self.binario()
+        assert self.simbolos[0][0] == 'fim', formula
+
+    def tira(self, esperado=None):
+        tipo, x = self.simbolos.pop(0)
+        assert esperado is None or x == esperado, (x, esperado)
+        return tipo, x
+
+    def binario(self, nivel=0):
+        if nivel == len(OPERADORES):
+            return self.unario()
+        esquerda = self.binario(nivel + 1)
+        while self.simbolos[0][0] == 'op' and self.simbolos[0][1] in OPERADORES[nivel]:
+            esquerda = f'({esquerda} {OPERADORES[nivel][self.tira()[1]]} {self.binario(nivel + 1)})'
+        return esquerda
+
+    def unario(self):
+        tipo, x = self.tira()
+        if tipo == 'num':
+            return x
+        if tipo == 'txt':
+            return repr(x[1:-1].replace('""', '"'))
+        if x == '(':
+            dentro = self.binario()
+            self.tira(')')
+            return f'({dentro})'
+        if x in ('-', '!'):
+            return f'({"-" if x == "-" else "not "}{self.unario()})'
+        if tipo != 'nome':
+            raise SemConta(x)
+        if self.simbolos[0][1] == '(':
+            return self.funcao(x)
+        return x.capitalize() if x in ('true', 'false') else x if x in self.locais else f'v[{re.sub(r"^scr.+[.]Size$", "ecra.Size", x)!r}]'
+
+    def funcao(self, nome):
+        self.tira('(')
+        if nome == 'With':
+            self.tira('{')
+            nomes, valores = [], []
+            while not nomes or self.tira()[1] == ',':
+                nomes.append(self.tira()[1])
+                self.tira(':')
+                valores.append(self.binario())
+            self.tira(',')
+            self.locais += nomes
+            corpo = self.binario()
+            self.tira(')')
+            self.locais = self.locais[:-len(nomes)]
+            return f'(lambda {", ".join(nomes)}: {corpo})({", ".join(valores)})'
+        args = [self.binario()]
+        while self.tira()[1] == ',':
+            args.append(self.binario())
+        if nome == 'If':
+            fim = args.pop() if len(args) % 2 else 'None'
+            for condicao, valor in reversed(list(zip(args[::2], args[1::2]))):
+                fim = f'({valor} if {condicao} else {fim})'
+            return fim
+        if nome not in FUNCOES:
+            raise SemConta(nome)
+        return f'{nome}({", ".join(args)})'
+
+
+@functools.lru_cache(None)
+def traduz(formula):
+    try:
+        return eval(f'lambda v: {Tradutor(formula).python}', dict(FUNCOES))
+    except SemConta as e:
+        return e
+
+
+def conta(formula, v):
+    """Valor de uma fórmula de largura ou de altura, com o que ela lê em v (por exemplo, 'Parent.Width')."""
+    f = traduz(formula.lstrip('='))
+    if isinstance(f, SemConta):
+        raise f
+    try:
+        return f(v)
+    except KeyError as e:
+        raise SemConta(e) from None
+
+
+def test_a_conta_das_formulas_esta_certa():
+    # O tradutor também se prova: se contasse mal, os testes a seguir não valiam nada
+    assert [conta('=If(Self.Width < 340, 1, Self.Width < 700, 2, 4)', {'Self.Width': w}) for w in (339, 340, 700)] == [1, 2, 4]
+    assert conta('=With({c: RoundUp(7 / 2, 0), d: 4}, c * 48 - d)', {}) == 188
+    assert conta('=Max(1, Min(4, RoundDown((Self.Width - 2 + 8) / (136 + 8), 0)))', {'Self.Width': 569}) == 3
+    assert conta('=2 + 3 * 4 - 10 / 5 - 1', {}) == 11 and conta('=If(!false && 1 <> 2 || false, "a", "b")', {}) == 'a'
+    assert conta('=Len("dez letras") * 9', {}) == 90 and conta('=scrEntrar.Size >= ScreenSize.Large', {**FIXOS, 'ecra.Size': 3}) is True
+
+
+# ---------------------------------------------------------------- os contentores e a largura de cada um
+
+@functools.lru_cache(None)
+def contentores():
+    """Cada contentor com o nome, as propriedades, os filhos [(nome, tipo, propriedades)] e os contentores de fora."""
+    def anda(no, fora):
+        for item in no or []:
+            (nome, c), = item.items()
+            if not c['Control'].startswith('GroupContainer'):
+                continue  # o modelo de uma galeria põe os controlos por X e Y, não por filas
+            filhos = [(n, d['Control'], d.get('Properties', {})) for f in c.get('Children', []) for n, d in f.items()]
+            yield nome, c['Properties'], filhos, fora
+            yield from anda(c.get('Children'), fora + ((nome, c['Properties']),))
+    todos = []
+    for f in sorted(os.listdir(ECRAS)):
+        if f.startswith('scr') and f.endswith('.pa.yaml'):
+            for ecra in yaml.safe_load(open(os.path.join(ECRAS, f), encoding='utf-8'))['Screens'].values():
+                todos += anda(ecra.get('Children'), ())
+    return todos
+
+
+def num(p, chave):
+    return conta(p.get(chave, '=0'), {})
+
+
+def margem(p, lado, w=0):
+    return conta(p.get(f'Padding{lado}', '=0'), {'Parent.Width': w})
+
+
+def margens(p, w=0):
+    """O que a largura de um contentor perde para dentro. O contorno não conta (medido na captura de «A minha conta»)."""
+    return margem(p, 'Left', w) + margem(p, 'Right', w)
+
+
+def escolhas(propriedades):
+    texto = ' '.join(str(q.get(k, '')) for q in propriedades for k in ('Width', 'Height', 'Visible', 'LayoutDirection'))
+    todas = {**{n: x for n, x in ESCOLHAS.items() if n in texto}, **{n: (480, 900) for n in re.findall(r'con\w+Conteudo\.Height', texto)}}
+    return [dict(zip(todas, x)) for x in itertools.product(*todas.values())]
+
+
+def medidas_a_volta(nome, p, filhos, fora, ate=COMPUTADOR):
+    """O que as fórmulas de uma fila podem ler, uma vez por cada largura possível. Parte-se da fila que quebra mais próxima por
+    fora (ou da própria, se não houver), com todas as larguras inteiras do telemóvel ao computador. Daí para fora somam-se as
+    margens, daí para dentro cada contentor tem a largura que a fórmula dele der."""
+    cadeia = fora + ((nome, p),)
+    base = max((i for i, (_, q) in enumerate(fora) if q.get('LayoutWrap') == '=true'), default=len(fora))
+    menor = TELEMOVEL
+    for _, q in cadeia[:base]:
+        menor -= margens(q, menor)
+    para_fora = [(n, margens(q)) for n, q in itertools.takewhile(lambda x: not re.search('[A-Z]', str(x[1].get('PaddingLeft', ''))), reversed(cadeia[:base]))]
+    para_dentro = [(n, None if 'Width' not in q or q.get('AlignInContainer') == '=AlignInContainer.Stretch' else q['Width'], margens(pai))
+                   for (n, q), (_, pai) in zip(cadeia[base + 1:], cadeia[base:])]
+    for escolha in escolhas([q for _, q in cadeia] + [q for _, _, q in filhos]):
+        for w in range(int(menor), ate):
+            ecra = w + TELEMOVEL - menor
+            v = {**FIXOS, **escolha, 'App.Width': ecra, 'ecra.Size': 1 + (ecra > 600) + (ecra > 900) + (ecra > 1200), f'{cadeia[base][0]}.Width': w}
+            x = w
+            for n, m in para_fora:
+                v[f'{n}.Width'] = x = x + m
+            for n, formula, m in para_dentro:
+                v['Parent.Width'] = w
+                v[f'{n}.Width'] = w = w - m if formula is None else conta(formula, v)
+            v['Parent.Width'] = v['Self.Width'] = w
+            yield v
+
+
+def a_vista(filhos, v):
+    """Combinações do que pode estar à vista ao mesmo tempo: o que depende dos dados conta com e sem."""
+    talvez, fixo = [], {}
+    for n, _, p in filhos:
+        try:
+            fixo[n] = 'Visible' not in p or conta(p['Visible'], v)
+        except SemConta:
+            talvez.append(n)
+    for sim in itertools.product((True, False), repeat=len(talvez)):
+        estado = {**fixo, **dict(zip(talvez, sim))}
+        visiveis = [f for f in filhos if estado[f[0]]]
+        if visiveis:
+            yield visiveis, {f'{n}.Visible': x for n, x in estado.items()}
+
+
+def largura(p, v):
+    """Largura de um controlo. As pílulas medem-se pelo texto: o que está escrito, ou o estado mais comprido que os dados têm."""
+    fixo = re.fullmatch(r'="([^"]*)"', str(p.get('Text', '')))
+    return conta(p['Width'], {**v, 'Self.Text': fixo.group(1) if fixo else 'Em manutenção'})
+
+
+def linhas(larguras, util, intervalo):
+    """Quantos controlos ficam em cada linha e quanto ocupam, pela regra do navegador: o que não cabe passa para baixo."""
+    feitas = []
+    for x in larguras:
+        if feitas and feitas[-1][1] + intervalo + x <= util:
+            feitas[-1] = (feitas[-1][0] + 1, feitas[-1][1] + intervalo + x)
+        else:
+            feitas.append((1, x))
+    return feitas
+
+
+# ---------------------------------------------------------------- os testes
+
+def test_filas_que_quebram_cabem_na_altura_em_todas_as_larguras():
+    """O Power Apps arredonda a largura que dá às fórmulas (1184,8 lê-se 1185). Se os filhos somarem a largura toda, falta uma
+    fração de píxel, o último passa para a linha de baixo e a altura, calculada para uma linha, corta-o. Um píxel de folga chega."""
+    vistas, cortadas = 0, {}
+    for nome, p, filhos, fora in contentores():
+        if p.get('LayoutWrap') != '=true':
+            continue
+        vistas += 1
+        intervalo = num(p, 'LayoutGap')
+        # em baixo, a margem ou a metade de fora do contorno, a que for maior
+        em_pe = margem(p, 'Top') + max([margem(p, 'Bottom')] + [contorno(t, q) / 2 for _, t, q in filhos])
+        for v in medidas_a_volta(nome, p, filhos, fora):
+            util = v['Self.Width'] - margens(p)
+            for visiveis, estado in a_vista(filhos, v):
+                if nome == 'conUtilAcoes' and len(visiveis) > 2:
+                    continue  # uma conta tem um só estado, e cada estado mostra no máximo dois botões
+                v2 = {**v, **estado}
+                larguras = [largura(q, v2) for _, _, q in visiveis]
+                apertada = linhas(larguras, util - 0.5, intervalo)  # o que o arredondamento pode esconder
+                try:
+                    v2['Parent.Height'] = altura = conta(p['Height'], v2)
+                    alturas = [conta(q['Height'], {**v2, 'Self.Width': x}) for (_, _, q), x in zip(visiveis, larguras)]
+                    precisa, i = em_pe + intervalo * (len(apertada) - 1), 0
+                    for quantos, _ in apertada:
+                        precisa, i = precisa + max(alturas[i:i + quantos]), i + quantos
+                    corta = precisa > altura
+                except SemConta:  # alturas pelas linhas dos textos: basta que a fração não mude as quebras
+                    corta = [n for n, _ in apertada] != [n for n, _ in linhas(larguras, util, intervalo)] or max(x for _, x in apertada) > util - 0.5
+                if corta:
+                    cortadas.setdefault(nome, set()).add(int(v['Self.Width']))
+    assert vistas >= 30, vistas
+    assert not cortadas, {n: f'{len(x)} larguras, de {min(x)} a {max(x)}' for n, x in cortadas.items()}
+
+
+def test_filas_que_nao_quebram_cabem_na_largura():
+    """O que não cabe numa fila sem quebra sai pela direita e fica cortado. De cada filho conta-se a largura, ou o mínimo quando
+    ele estica. Inclui as filas que passam a coluna abaixo de uma largura: no limite, os dois botões têm de caber lado a lado."""
+    vistas, cortadas = 0, {}
+    for nome, p, filhos, fora in contentores():
+        if p.get('LayoutWrap') == '=true' or not filhos or p.get('LayoutDirection') == '=LayoutDirection.Vertical':
+            continue
+        vistas += 1
+        muda = re.fullmatch(r'=If\((.+), LayoutDirection\.Vertical, LayoutDirection\.Horizontal\)', p['LayoutDirection'])
+        assert muda or p['LayoutDirection'] == '=LayoutDirection.Horizontal', (nome, p['LayoutDirection'])
+        for v in medidas_a_volta(nome, p, filhos, fora, ate=1000):  # daí para cima só sobra espaço
+            if muda and conta(muda.group(1), v) or not any(a_vista([(nome, '', p)], v)):
+                continue
+            for visiveis, estado in a_vista(filhos, v):
+                v2 = {**v, **estado}
+                minimos = [num(q, 'LayoutMinWidth') if q.get('FillPortions', '=0') != '=0' else largura(q, v2) for _, _, q in visiveis]
+                sai = sum(minimos) + num(p, 'LayoutGap') * (len(minimos) - 1) + margens(p) - v['Self.Width']
+                if sai > 0:
+                    cortadas.setdefault(nome, {})[int(v['Self.Width'])] = sai
+    assert vistas >= 150, vistas
+    assert not cortadas, {n: f'{len(x)} larguras, de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
+
+
+def contorno(tipo, p):
+    """Espessura do contorno que se desenha. Os campos têm 2 por omissão. Em DisplayMode.View o botão não o desenha."""
+    if p.get('BorderColor') in ('=Color.Transparent', '=RGBA(0, 0, 0, 0)') or p.get('DisplayMode') == '=DisplayMode.View':
+        return 0
+    return num(p, 'BorderThickness') if 'BorderThickness' in p else 2 if tipo.startswith(CAMPOS) else 0
+
+
+def test_contornos_com_espaco_para_a_metade_de_fora():
+    """O Power Apps desenha o contorno centrado na aresta: metade fica fora da caixa do controlo, e o contentor corta o que passa
+    dele. Um campo encostado ao contentor ficava sem uma das linhas (visto a 29/12 nos campos de palavra-passe). Vê-se cada lado
+    em que o controlo encosta, e em baixo o que sobra quando a altura do contentor é um número."""
+    encostados = {}
+    for nome, p, filhos, _ in contentores():
+        coluna, quebra = p.get('LayoutDirection') == '=LayoutDirection.Vertical', p.get('LayoutWrap') == '=true'
+        ao_centro = 'Center' in p.get('LayoutJustifyContent', '')
+        for i, (n, tipo, q) in enumerate(filhos):
+            metade = contorno(tipo, q) / 2
+            if not metade:
+                continue
+            alinha = q.get('AlignInContainer', '=AlignInContainer.Stretch' if tipo.startswith('GroupContainer') else '=AlignInContainer.Start').split('.')[-1]
+            encosta = {'Top', 'Left'} if quebra else set()  # qualquer um pode começar uma linha
+            if alinha == 'Stretch':
+                encosta |= {'Left', 'Right'} if coluna else {'Top', 'Bottom'}
+            elif coluna and alinha == 'Start':
+                encosta.add('Left')
+            if not ao_centro and all('Visible' in f[2] for f in filhos[:i]):
+                encosta.add('Top' if coluna else 'Left')  # é o primeiro, ou pode ficar em primeiro
+            lados = {x for x in encosta if margem(p, x) < metade}
+            try:
+                altura = num(p, 'Height')
+                usado = sum(num(f[2], 'Height') for f in filhos) + num(p, 'LayoutGap') * (len(filhos) - 1) if coluna else num(q, 'Height')
+                if altura and alinha != 'Stretch' * (not coluna) and (i == len(filhos) - 1 or not coluna) and altura - margem(p, 'Top') - usado < metade:
+                    lados.add('Bottom')
+            except SemConta:
+                pass
+            if lados:
+                encostados[n] = (nome, sorted(lados))
+    assert not encostados, f'{len(encostados)}: ' + ', '.join(f'{n} em {c} ({"/".join(x)})' for n, (c, x) in encostados.items())
+
+
+def test_pilulas_mostram_o_contorno():
+    """Em DisplayMode.View o Power Apps não desenha o contorno do botão: as pílulas e os cartões da Disponibilidade nunca o
+    mostraram (visto a 29/12, e nas capturas de 28/12). Em Disabled desenha, com a DisabledBorderColor, e continua sem clique nem
+    paragem no teclado. As cores de Disabled têm de ser as normais, senão a pílula ficava desmaiada."""
+    vistas = 0
+    for nome, tipo, p in ((n, t, q) for f in sorted(os.listdir(ECRAS)) if f.startswith('scr') for n, t, q in todos_os_controlos(f)):
+        if not tipo.startswith('Classic/Button') or num(p, 'BorderThickness') == 0:
+            continue
+        assert p.get('DisplayMode') != '=DisplayMode.View', nome
+        if p.get('DisplayMode') == '=DisplayMode.Disabled':
+            vistas += 1
+            for cor in ('Color', 'Fill', 'BorderColor'):
+                assert p.get(f'Disabled{cor}') == p.get(cor), (nome, cor)
+    assert vistas >= 40, vistas
+
+
+def todos_os_controlos(ficheiro):
+    def anda(no):
+        for item in no or []:
+            (nome, c), = item.items()
+            yield nome, c['Control'], c.get('Properties', {})
+            yield from anda(c.get('Children'))
+    for ecra in yaml.safe_load(open(os.path.join(ECRAS, ficheiro), encoding='utf-8'))['Screens'].values():
+        yield from anda(ecra.get('Children'))

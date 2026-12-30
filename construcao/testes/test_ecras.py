@@ -252,7 +252,7 @@ def test_propriedades_da_galeria_nao_lidas_de_fora():
 
 def test_sem_tabulacao_negativa():
     """O Verificador marca «Tabulação em falta» em qualquer controlo com TabIndex negativo (aconteceu em btnPainelMosIcone).
-    Um botão só decorativo fica em DisplayMode.View, sem TabIndex."""
+    Um botão só decorativo fica em DisplayMode.View ou, se tiver contorno, em DisplayMode.Disabled, sem TabIndex."""
     erros = [nome for nome, corpo in todos() if corpo and re.match(r'^=\s*-', str(corpo.get('Properties', {}).get('TabIndex', '')))]
     assert not erros, erros
 
@@ -260,6 +260,22 @@ def test_sem_tabulacao_negativa():
 def _acoes(fluxo):
     d = json.load(open(os.path.join(SAIDA_FLUXOS, fluxo + '.json'), encoding='utf-8'))
     return d['properties']['definition']['actions']['Tentar']['actions']
+
+
+def _todas_as_acoes(fluxo):
+    """As ações de um fluxo pelo nome, também as que estão dentro de condições, âmbitos e casos."""
+    saida = {}
+
+    def entrar(no):
+        for nome, a in (no.get('actions') or {}).items():
+            saida[nome] = a
+            entrar(a)
+        for ramo in [no.get('else'), no.get('default'), *(no.get('cases') or {}).values()]:
+            if ramo:
+                entrar(ramo)
+
+    entrar(json.load(open(os.path.join(SAIDA_FLUXOS, fluxo + '.json'), encoding='utf-8'))['properties']['definition'])
+    return saida
 
 
 def test_decidir_recusa_conta_que_mudou():
@@ -1025,12 +1041,15 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
 
 def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     """D1 (RF12): o ecrã das saídas só abre à equipa, chama o EvReq_Saida_Registar nas duas ações e procura pelo número ou
-    pelo código. O leitor de QR não vem no YAML (o Ricardo insere-o à mão): o ecrã só lê locCodigo, que o OnScan grava."""
+    pelo código. O leitor de QR vem no YAML igual ao da exportação, para o ecrã se poder colar inteiro: o OnScan grava locCodigo."""
     t = _ecra('scrSaidas')
     assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
-    assert 'Barcode' not in t and 'Default: =locCodigo' in t
+    assert 'Default: =locCodigo' in t
+    leitor, exportado = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))['bcrSaiLer']
+                         for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
+    assert leitor == exportado
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
@@ -1141,7 +1160,7 @@ def test_saidas_no_telemovel_sem_textos_cortados():
     assert t['conSaiProcura']['Properties']['LayoutWrap'] == '=true'
     assert t['txtSaiCodigo']['Properties']['FillPortions'] == '=0'
     assert 'Parent.Width - 4' in t['txtSaiCodigo']['Properties']['Width']
-    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'
+    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8 + 2, Parent.Width - 42, 2 * 150 + 8)'
 
 
 def test_dados_de_teste_13_correm_a_seco():
@@ -1162,7 +1181,8 @@ def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
         assert gal['TemplateSize'].startswith('=Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3)'), s
         assert gal['ShowScrollbar'] == '=Self.TemplateHeight <= 34', s
         assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
-        assert item['PaddingRight'] == '=0' and p[f'conNav{s}']['Width'] == '=248', s  # «Pedidos dos clientes» a negrito numa linha
+        # «Pedidos dos clientes» a negrito numa linha: 183 px com a Open Sans, a letra da app num Mac ou num iPad (30/12)
+        assert item['PaddingRight'] == '=0' and 256 - 2 * 14 - int(item['PaddingLeft'][1:]) >= 183 and p[f'conNav{s}']['Width'] == '=256', s
 
 
 def test_graficos_das_estatisticas_cabem_no_telemovel():
@@ -1244,3 +1264,62 @@ def test_cartao_de_entrada_estreito_e_ao_centro():
     # O título mais comprido não pode ficar cortado: letra mais pequena e altura que acompanha o texto
     assert t['lblRecuperarTitulo']['Properties'].get('AutoHeight') == '=true'
     assert 'lblRecuperarTitulo.Height' in t['conRecuperarCartao']['Properties']['Height']
+
+
+def test_os_emails_vao_para_o_endereco_da_conta_e_sem_html_de_quem_escreveu():
+    """O Dataverse não distingue acentos ao comparar textos: «joão@» encontra a conta «joao@». O código de recuperação e o aviso
+    ao dono seguem por isso para o endereço gravado na conta, e nunca para o que foi escrito na app. O nome, o e-mail e o motivo
+    que alguém escreveu entram nos e-mails sem marcas de HTML."""
+    gravado = "@{first(outputs('Procurar')?['body/value'])?['gev_email']}"
+    for fluxo, acao in (('EvReq_Recuperar_Pedir', 'Enviar_codigo'), ('EvReq_Conta_Criar', 'Avisar_dono')):
+        a = _todas_as_acoes(fluxo)
+        assert a[acao]['inputs']['parameters']['emailMessage/To'] == gravado, fluxo
+        assert 'gev_email' in a['Procurar']['inputs']['parameters']['$select'].split(','), fluxo
+    corpo = _todas_as_acoes('EvReq_Conta_Criar')['Avisar_gestores']['inputs']['parameters']['emailMessage/Body']
+    assert corpo.count("'&lt;'") == 2, 'o nome e o e-mail escritos por quem pediu'
+    assert "'&lt;'" in _todas_as_acoes('EvReq_Conta_Decidir')['Email_recusar']['inputs']['parameters']['emailMessage/Body']
+
+
+def test_o_codigo_errado_responde_como_uma_conta_que_nao_existe():
+    """Na recuperação, o código errado de uma conta que existe e um e-mail sem conta recebem a mesma resposta."""
+    respostas = {n: a['inputs']['body']['mensagem'] for n, a in _todas_as_acoes('EvReq_Recuperar_Definir').items() if a['type'] == 'Response'}
+    codigo = {n: m for n, m in respostas.items() if 'ódigo' in m}
+    assert 'Responder_codigo_errado' in codigo and len(codigo) >= 2 and len(set(codigo.values())) == 1, codigo
+
+
+def test_nada_escrito_numa_conta_fica_para_a_seguinte():
+    """No mesmo separador pode entrar outra pessoa: as palavras-passe, o formulário por enviar e o pedido a meio não passam."""
+    abrir = lambda nome: _ecra(nome).split('OnVisible:')[1].split('Children:')[0]
+    conta = abrir('scrConta')
+    for campo in ('txtContaAtual', 'txtContaNova', 'txtContaConfirmar'):
+        assert f'Reset({campo})' in conta, campo
+    novo = abrir('scrNovoPedido')
+    assert 'If(locQuem <> gblSessao.utilizadorid,' in novo
+    for campo in ('anxNovFicha', 'anxNovAnexos', 'anxNovJuntar', 'txtNovObs', 'txtNovContacto', 'txtNovEquip', 'txtNovPessoas'):
+        assert f'Reset({campo})' in novo, campo
+    entrar = abrir('scrEntrar')
+    for v in ('gblDoPedido', 'gblAbrirReserva', 'gblAbrirRecurso'):
+        assert f'Set({v}, Blank())' in entrar, v
+    # uma palavra-passe errada noutra conta não herda o relógio da conta que ficou bloqueada
+    assert re.search(r'UpdateContext\(\{locFalhas: n, locFalhasEmail: [^}]*, locBloqAte: Blank\(\)\}\)', _ecra('scrEntrar'))
+
+
+def test_as_listas_releem_se_ao_abrir_o_ecra():
+    """Uma app de tela só volta a pedir os dados com Refresh. Quem abre os pedidos ou a Disponibilidade vê o que outra conta gravou."""
+    esperado = {'scrPedidosClientes': ["'Pedidos do cliente'", "'Ficheiros dos pedidos'"], 'scrPedidos': ["'Pedidos do cliente'", "'Ficheiros dos pedidos'", 'Reservas'],
+                'scrDisponibilidade': ['Reservas', "'Linhas de reserva'", 'Recursos']}
+    for nome, tabelas in esperado.items():
+        guarda = _ecra(nome).split(f"tmr{nome.replace('scr', '')}Guarda:")[1].split('Start: =locGuarda')[0]
+        for tab in tabelas:
+            assert guarda.index('gblSessao.token') < guarda.index(f'Refresh({tab})'), (nome, tab, 'só se relê depois de a guarda confirmar a sessão')
+    # a pesquisa limpa-se antes de reler, para não apagar o que a pessoa escreveu entretanto
+    guarda = _ecra('scrPedidosClientes').split('tmrPedidosClientesGuarda:')[1]
+    assert guarda.index('Reset(txtPclPesquisa)') < guarda.index("Refresh('Pedidos do cliente')")
+    # o botão «Ver disponibilidade» fica desligado enquanto as tabelas se releem, e volta a ligar-se antes da consulta
+    guarda = _ecra('scrDisponibilidade').split('tmrDisponibilidadeGuarda:')[1]
+    assert guarda.index('locAOcupado: true') < guarda.index('Refresh(Reservas)') < guarda.index('locAOcupado: false') < guarda.index('ClearCollect(')
+
+
+def test_o_formulario_do_cliente_nao_oferece_consumiveis():
+    t = _ecra('scrNovoPedido')
+    assert "Tipo <> 'Tipo (Recursos)'.'Consumível'" in t

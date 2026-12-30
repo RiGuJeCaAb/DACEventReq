@@ -7,8 +7,8 @@ Precisa da Power Platform CLI (pac) no PATH, ou do caminho dela na variável de 
 1. Desempacota o .zip com `pac solution unpack` numa pasta temporária.
 2. Tira o valor atual e o valor predefinido de todas as variáveis de ambiente.
 3. Troca o endereço do Dataverse (dentro do .msapp) e o do App Service (no conector) por endereços fictícios.
-4. Procura no resultado, também dentro do .msapp, cada valor retirado e padrões de dados do ambiente. Se encontrar
-   algum, para sem tocar em src/. Nunca escreve no ecrã os valores que encontra.
+4. Procura no resultado, também dentro do .msapp, cada valor retirado, variáveis que ainda tenham um valor e padrões de
+   dados do ambiente. Se encontrar algum, para sem tocar em src/. Nunca escreve no ecrã os valores que encontra.
 5. Volta a empacotar com `pac solution pack`, para confirmar que a solução continua completa.
 6. Só então substitui src/solution (a solução) e src/app (os ecrãs em YAML, só para ler).
 """
@@ -111,6 +111,10 @@ def procurar(pasta, retirados):
         achados += [f'{nome}: valor retirado que ainda lá está' for v in retirados if v.lower() in texto.lower()]
         if not nome.endswith(('.msapp', '.Png', '_BackgroundImageUri')):
             achados += [f'{nome}: {tipo}' for tipo, padrao in PROIBIDOS.items() if re.search(padrao, texto, re.I)]
+        # Das variáveis só fica a definição, sem valores. Se o formato da exportação mudar, para em vez de os deixar passar
+        definicao = nome.startswith('environmentvariabledefinitions/')
+        if 'environmentvariablevalue' in texto.lower() or definicao and 'defaultvalue' in texto.lower():
+            achados.append(f'{nome}: variável de ambiente que ainda tem um valor')
     return achados
 
 

@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrPedidosClientes.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavPedidosClientesMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "pedidoscli", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "pedidoscli", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblPedidosClientesCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Pedidos dos clientes"
                               Wrap: =false
                         - btnPedidosClientesSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 1100, conPclConteudo.Height - 32 < 560, 1100, conPclConteudo.Height - 32)
+                              Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 1100, conPclConteudo.Height - 32 < 560, 1100, conPclConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conPclLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -742,7 +744,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(Switch(ThisItem.'Estado do pedido', 'Estado do pedido (Pedidos do cliente)'.Recebido, evTerraTexto, 'Estado do pedido (Pedidos do cliente)'.'Em análise', evAgua, 'Estado do pedido (Pedidos do cliente)'.'Convertido em reserva', evVerdeEscuro, 'Estado do pedido (Pedidos do cliente)'.Recusado, evFogoTexto, evMetalTexto), 0.6)
                                                 DisabledColor: =Switch(ThisItem.'Estado do pedido', 'Estado do pedido (Pedidos do cliente)'.Recebido, evTerraTexto, 'Estado do pedido (Pedidos do cliente)'.'Em análise', evAgua, 'Estado do pedido (Pedidos do cliente)'.'Convertido em reserva', evVerdeEscuro, 'Estado do pedido (Pedidos do cliente)'.Recusado, evFogoTexto, evMetalTexto)
                                                 DisabledFill: =If(!IsBlank(locPcl) && ThisItem.'Pedido do cliente' = locPcl.'Pedido do cliente', Color.White, Switch(ThisItem.'Estado do pedido', 'Estado do pedido (Pedidos do cliente)'.Recebido, evTerraFundo, 'Estado do pedido (Pedidos do cliente)'.'Em análise', evAguaFundo, 'Estado do pedido (Pedidos do cliente)'.'Convertido em reserva', evVerdeFundo, 'Estado do pedido (Pedidos do cliente)'.Recusado, evFogoFundo, evSuperficie))
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locPcl) && ThisItem.'Pedido do cliente' = locPcl.'Pedido do cliente', Color.White, Switch(ThisItem.'Estado do pedido', 'Estado do pedido (Pedidos do cliente)'.Recebido, evTerraFundo, 'Estado do pedido (Pedidos do cliente)'.'Em análise', evAguaFundo, 'Estado do pedido (Pedidos do cliente)'.'Convertido em reserva', evVerdeFundo, 'Estado do pedido (Pedidos do cliente)'.Recusado, evFogoFundo, evSuperficie))
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -775,7 +777,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 1100, Parent.Height)
+                                    Height: =If(conPclConteudo.Width - 32 - 2 < 2 * 320 + 16, 1100, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -1417,8 +1419,8 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 2 * 180 + 8 + 2, 2 * 44 + 8, 44) + 4
-                                          LayoutDirection: =If(Self.Width < 2 * 180 + 8 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                          Height: =If(Self.Width < 2 * 180 + 8 + 4, 2 * 44 + 8, 44) + 4
+                                          LayoutDirection: =If(Self.Width < 2 * 180 + 8 + 4, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
                                           PaddingBottom: =2
                                           PaddingLeft: =2
@@ -1458,7 +1460,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Criar reserva"
-                                                Width: =If(Parent.Width < 2 * 180 + 8 + 2, Parent.Width - 4, 180)
+                                                Width: =If(Parent.Width < 2 * 180 + 8 + 4, Parent.Width - 4, 180)
                                           - btnPclTratar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -1503,7 +1505,7 @@ Screens:
                                                 TabIndex: =0
                                                 Text: =If(locAOcupado, "A gravar…", "Começar a tratar")
                                                 Visible: =locPcl.'Estado do pedido' = 'Estado do pedido (Pedidos do cliente)'.Recebido
-                                                Width: =If(Parent.Width < 2 * 180 + 8 + 2, Parent.Width - 4, 180)
+                                                Width: =If(Parent.Width < 2 * 180 + 8 + 4, Parent.Width - 4, 180)
                                     - lblPclMotivoRot:
                                         Control: Label@2.5.1
                                         Properties:
@@ -1511,7 +1513,7 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamCorpo
                                           Text: ="Motivo da recusa (obrigatório para recusar)"
                                           VerticalAlign: =VerticalAlign.Top
@@ -1610,7 +1612,7 @@ Screens:
           Properties:
             Duration: =1
             OnTimerEnd: |-
-              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")})))
+              =UpdateContext({locGuarda: false}); If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None), !(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel, ScreenTransition.None), Reset(txtPclPesquisa); IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); With({m: IfError(EvReq_Pedido_Modelos.Run(gblSessao.token), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, UpdateContext({locModelos: If(m.resultado = "ok", m.id, "")})))
             Start: =locGuarda
             Visible: =false
       - conPedidosClientesMensagem:

@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrEstatisticas.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavEstatisticasMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "estatisticas", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "estatisticas", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblEstatisticasCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Estatísticas"
                               Wrap: =false
                         - btnEstatisticasSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -495,7 +496,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =Color.White
                               FillPortions: =0
-                              Height: =36 + 76 + 12 + If(conEstBotoes.Width < 150 + 12 + 230 + 12 + 200 + 4, 2 * 44 + 8, 44) + 4 + 12 + lblEstResumo.Height
+                              Height: =36 + conEstDatas.Height + 12 + conEstBotoes.Height + 12 + lblEstResumo.Height
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =12
                               PaddingBottom: =18
@@ -514,21 +515,25 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =76
+                                    Height: =If(Self.Width < 2 * 140 + 12 + 2, 2 * 76 + 12, 76)
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =12
-                                    PaddingRight: =2
+                                    LayoutWrap: =true
                                   Children:
                                     - conEstDe:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Start
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
-                                          LayoutMinWidth: =140
+                                          LayoutGap: =3
+                                          LayoutMinWidth: =0
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          Width: =If(Parent.Width < 2 * 140 + 12 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 12) / 2, 0))
                                         Children:
                                           - lblEstDeRot:
                                               Control: Label@2.5.1
@@ -560,12 +565,16 @@ Screens:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
+                                          AlignInContainer: =AlignInContainer.Start
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =1
+                                          FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
-                                          LayoutMinWidth: =140
+                                          LayoutGap: =3
+                                          LayoutMinWidth: =0
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
+                                          Width: =If(Parent.Width < 2 * 140 + 12 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 12) / 2, 0))
                                         Children:
                                           - lblEstAteRot:
                                               Control: Label@2.5.1
@@ -600,11 +609,12 @@ Screens:
                                     AlignInContainer: =AlignInContainer.Stretch
                                     DropShadow: =DropShadow.None
                                     FillPortions: =0
-                                    Height: =If(Self.Width < 150 + 12 + 230 + 12 + 200 + 4, 2 * 44 + 8, 44) + 4
+                                    Height: =(1 + If(Self.Width < 150 + 8 + 240 + 4, 1, 0) + If(btnEstAbrir.Visible && Self.Width < 150 + 8 + 240 + 8 + 200 + 4, 1, 0)) * 52 - 4
                                     LayoutDirection: =LayoutDirection.Horizontal
                                     LayoutGap: =8
                                     LayoutWrap: =true
                                     PaddingBottom: =2
+                                    PaddingLeft: =1
                                     PaddingRight: =2
                                     PaddingTop: =2
                                   Children:
@@ -704,7 +714,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: ="Exportar para Excel (CSV)"
-                                          Width: =230
+                                          Width: =240
                                     - btnEstAbrir:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -750,10 +760,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width >= 4 * 200 + 3 * 12 + 2, 130, 2 * 130 + 12)
+                              Height: =If(Self.Width >= 4 * 200 + 3 * 12 + 2, 130, 2 * 130 + 12) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
                               LayoutWrap: =true
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conEstKpiReservas:
                                   Control: GroupContainer@1.5.0
@@ -1005,7 +1017,7 @@ Screens:
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Bold
                                     Height: =32
-                                    Size: =evTamSeccao
+                                    Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                     Text: ="Reservas por " & locEstPasso & " de início"
                               - lblEstTempoVazio:
                                   Control: Label@2.5.1
@@ -1045,10 +1057,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)) + 16 + (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44)))
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))), (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Tipo de pedido"))) * 44)) + 16 + (38 + 32 + 8 + If(If(conEstPar1.Width >= 720, (conEstPar1.Width - 18) / 2, conEstPar1.Width - 2) - 38 >= 420, Max(170, CountRows(Filter(colEstGrupos, dimensao = "Origem")) * 44), 170 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Origem"))) * 44))) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conEstTipo:
                                   Control: GroupContainer@1.5.0
@@ -1082,7 +1096,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Reservas por tipo de pedido"
                                     - lblEstTipoVazio:
                                         Control: Label@2.5.1
@@ -1211,7 +1225,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Reservas por origem"
                                     - lblEstOrigemVazio:
                                         Control: Label@2.5.1
@@ -1315,10 +1329,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)) + 16 + (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46)))
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))), (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Estado da reserva")) * 46)) + 16 + (38 + 32 + 8 + Max(28, CountRows(Filter(colEstGrupos, dimensao = "Cliente")) * 46))) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conEstEstado:
                                   Control: GroupContainer@1.5.0
@@ -1352,7 +1368,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Reservas por estado"
                                     - lblEstEstadoVazio:
                                         Control: Label@2.5.1
@@ -1450,7 +1466,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Reservas por cliente (top 10)"
                                     - lblEstClienteVazio:
                                         Control: Label@2.5.1
@@ -1523,10 +1539,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44), (38 + 32 + 8 + 184)), (38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44) + 16 + (38 + 32 + 8 + 184))
+                              Height: =If(Self.Width >= 720, Max((38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44), (38 + 32 + 8 + 184)), (38 + 32 + 8 + 28 + 8 + Max(1, CountRows(Filter(colEstGrupos, dimensao = "Estado do pedido"))) * 44) + 16 + (38 + 32 + 8 + 184)) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conEstPedidos:
                                   Control: GroupContainer@1.5.0
@@ -1560,7 +1578,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Pedidos por estado"
                                     - lblEstPedidosVazio:
                                         Control: Label@2.5.1
@@ -1673,7 +1691,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
                                           Height: =32
-                                          Size: =evTamSeccao
+                                          Size: =If(App.Width < 390, evTamCorpo, evTamSeccao)
                                           Text: ="Ficheiros por tipo"
                                     - lblEstFicheirosVazio:
                                         Control: Label@2.5.1

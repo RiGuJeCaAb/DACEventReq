@@ -4,10 +4,12 @@ Uso: python3 -m pytest -q construcao/testes/test_contraste.py
      python3 construcao/testes/test_contraste.py      mostra a tabela dos pares, do mais baixo para o mais alto
 
 Para cada controlo lê a cor do texto e a do que está por trás (o próprio controlo, o contentor, a linha da galeria ou o ecrã),
-nos estados normal, com o rato por cima e carregado. Quando as duas cores dependem da mesma condição, só contam as combinações
-que podem acontecer: um filtro escolhido tem texto branco sobre verde, nunca branco sobre branco. As áreas da app estão todas
-prontas, por isso as cores do «em breve» não aparecem (o teste confirma que nenhuma ficou por acabar).
-Fica de fora o que a app não pinta: o texto de ajuda dos campos, a caixa de anexos e o botão «Ler QR» são do Power Apps.
+nos estados normal, com o rato por cima e carregado. Contam também as setas das listas, os ícones dos calendários e o texto
+desenhado nos gráficos. Quando as duas cores dependem da mesma condição, só contam as combinações que podem acontecer: um
+filtro escolhido tem texto branco sobre verde, nunca branco sobre branco. As áreas da app estão todas prontas, por isso as
+cores do «em breve» não aparecem (o teste confirma que nenhuma ficou por acabar).
+Fica de fora o que a app não pinta: o texto de ajuda dos campos, a caixa de anexos e o botão «Ler QR» são do Power Apps, tal
+como as cores que uma propriedade ausente recebe por omissão.
 Também ficam de fora os botões desativados, que a WCAG 2.2 dispensa (critério 1.4.3).
 """
 import collections
@@ -19,6 +21,7 @@ import yaml
 
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'app')
 MINIMO = {'texto': 4.5, 'ícone': 3.0}
+BRANCO = [((), (255, 255, 255, 1.0), 'branco')]
 
 
 def cor(e):
@@ -78,17 +81,33 @@ def ramos(e, cond=()):
         out += ramos(pares[k + 1], cond + antes + aqui)
         antes += ((pares[k], False),) if m[1] == 'If' else ()
     if len(pares) % 2:
-        out += ramos(pares[-1], cond + (antes if m[1] == 'If' else ((a[0], 'outro'),)))
+        # O ramo final de um Switch vale para tudo menos as opções da sua lista, e cada Switch pode ter uma lista diferente
+        out += ramos(pares[-1], cond + (antes if m[1] == 'If' else ((a[0], frozenset(pares[:-1:2])),)))
     return out
 
 
 def juntas(c1, c2):
-    """As duas listas de condições podem ser verdade ao mesmo tempo? Devolve a junção, ou None."""
-    d = dict(c1)
-    for k, v in c2:
-        if d.setdefault(k, v) != v:
+    """As duas listas de condições podem ser verdade ao mesmo tempo? Devolve a junção, ou None.
+
+    Cada condição traz o seu valor ou, no ramo final de um Switch, um frozenset com as opções que ficam de fora."""
+    d = {}
+    for k, v in (*c1, *c2):
+        a = d.setdefault(k, v)
+        if isinstance(a, frozenset) and isinstance(v, frozenset):
+            d[k] = a | v
+        elif isinstance(a, frozenset) or isinstance(v, frozenset):
+            valor, fora = (v, a) if isinstance(a, frozenset) else (a, v)
+            if valor in fora:
+                return None
+            d[k] = valor
+        elif a != v:
             return None
     return tuple(sorted(d.items(), key=str))
+
+
+def sobre(cima, baixo):
+    """A cor que se vê com cima, e a sua transparência, pintada por cima de baixo, que é opaca."""
+    return tuple(cima[i] * cima[3] + baixo[i] * (1 - cima[3]) for i in range(3)) + (1.0,)
 
 
 def compor(fundo, fill):
@@ -100,9 +119,8 @@ def compor(fundo, fill):
         for c1, k1, n1 in fundo:
             j = juntas(c1, c2)
             if j is not None:
-                mistura = tuple(k2[i] * k2[3] + k1[i] * (1 - k2[3]) for i in range(3)) + (1.0,)
                 nome = n1 if k2[3] == 0 else n2 if k2[3] == 1 else f'{n2} sobre {n1}'
-                out[(j, nome)] = (j, mistura, nome)
+                out[(j, nome)] = (j, sobre(k2, k1), nome)
     return list(out.values())
 
 
@@ -114,16 +132,20 @@ def contraste(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
+def possiveis(texto, fundo):
+    """[(cor do texto, cor do fundo, contraste)] das combinações que podem acontecer. Um texto todo transparente não conta."""
+    return [(n1, n2, contraste(sobre(k1, k2), k2)) for c1, k1, n1 in ramos(str(texto)) for c2, k2, n2 in fundo
+            if k1[3] and juntas(c1, c2) is not None]
+
+
 def pares_dos_ecras():
     """{(tipo, estado, cor, fundo): (contraste, {ecrã.controlo})}"""
     pares = collections.defaultdict(lambda: [0, set()])
 
-    def junta(tipo, estado, onde, cor_texto, fundo):
-        for c1, k1, n1 in ramos(str(cor_texto)):
-            for c2, k2, n2 in fundo:
-                if k1[3] and juntas(c1, c2) is not None:
-                    pares[(tipo, estado, n1, n2)][0] = contraste(k1, k2)
-                    pares[(tipo, estado, n1, n2)][1].add(onde)
+    def junta(tipo, estado, onde, texto, fundo):
+        for n1, n2, valor in possiveis(texto, fundo):
+            pares[(tipo, estado, n1, n2)][0] = valor
+            pares[(tipo, estado, n1, n2)][1].add(onde)
 
     def andar(filhos, fundo, ecra, galeria):
         cartao, circulo = fundo, fundo
@@ -141,11 +163,19 @@ def pares_dos_ecras():
                 junta('texto', 'normal', onde, p['Color'], meu)
             elif tipo == 'Classic/Icon':
                 junta('ícone', 'normal', onde, p['Color'], compor(circulo, p.get('Fill')))
+                for estado in ('Hover', 'Pressed'):
+                    if f'{estado}Color' in p:  # sem um fundo próprio do estado, fica o do estado normal
+                        junta('ícone', estado, onde, p[f'{estado}Color'], compor(circulo, p.get(f'{estado}Fill', p.get('Fill'))))
+            elif tipo == 'Image':
+                for letra in str(p['Image']).split('<text')[1:]:  # os gráficos escrevem fora das barras e dos anéis, no cartão
+                    cor_da_letra = re.search(r"fill='(#\w{6})'", letra.split('</text>')[0])
+                    assert cor_da_letra, f'texto sem cor no gráfico {onde}'
+                    junta('texto', 'normal', onde, f'=ColorValue("{cor_da_letra[1]}")', meu)
             elif tipo == 'Classic/Button':
                 if str(p.get('Text')) != '=""':
                     junta('texto', 'normal', onde, p['Color'], meu)
                     for estado in ('Hover', 'Pressed'):
-                        if f'{estado}Color' in p and 'Self' not in str(p[f'{estado}Color']) + str(p[f'{estado}Fill']):
+                        if f'{estado}Color' in p:
                             junta('texto', estado, onde, p[f'{estado}Color'], compor(cartao, p[f'{estado}Fill']))
                 # Nas galerias, um botão do tamanho da linha é o cartão da linha, e um botão sem texto é o círculo do ícone
                 if galeria and 'Parent.TemplateWidth' in str(p.get('Width')) and 'Parent.TemplateHeight' in str(p.get('Height')):
@@ -157,6 +187,9 @@ def pares_dos_ecras():
                 if tipo == 'Classic/DropDown':
                     junta('texto', 'escolhida', onde, p['SelectionColor'], compor(cartao, p['SelectionFill']))
                     junta('texto', 'Pressed', onde, p['PressedColor'], compor(cartao, p['PressedFill']))
+                    junta('ícone', 'normal', onde, p['ChevronFill'], compor(cartao, p['ChevronBackground']))
+                elif tipo == 'Classic/DatePicker':
+                    junta('ícone', 'normal', onde, p['IconFill'], compor(cartao, p['IconBackground']))
 
     ecras = sorted(glob.glob(os.path.join(APP, 'scr*.pa.yaml')))
     assert len(ecras) == 16
@@ -164,7 +197,7 @@ def pares_dos_ecras():
         texto = open(f, encoding='utf-8').read()
         assert 'pronto: false' not in texto, f
         for ecra, corpo in yaml.safe_load(texto)['Screens'].items():
-            andar(corpo['Children'], compor([((), (255, 255, 255, 1.0), 'branco')], corpo['Properties']['Fill']), ecra, False)
+            andar(corpo['Children'], compor(BRANCO, corpo['Properties']['Fill']), ecra, False)
     return pares
 
 
@@ -174,9 +207,15 @@ def test_contraste_de_todos_os_textos_e_icones_dos_16_ecras():
 
 
 def test_so_contam_as_combinacoes_que_podem_acontecer():
-    escolhido, fundo = '=If(locFiltro = "Todas", Color.White, evTexto)', '=If(locFiltro = "Todas", evVerde, Color.White)'
-    possiveis = {(n1, n2) for c1, _, n1 in ramos(escolhido) for c2, _, n2 in compor([((), (255, 255, 255, 1.0), 'branco')], fundo) if juntas(c1, c2) is not None}
-    assert possiveis == {('branco', 'evVerde'), ('evTexto', 'branco')}
+    def pares(texto, fundo):
+        return {(t, f) for t, f, _ in possiveis(texto, compor(BRANCO, fundo))}
+    assert pares('=If(locFiltro = "Todas", Color.White, evTexto)', '=If(locFiltro = "Todas", evVerde, Color.White)') == {
+        ('branco', 'evVerde'), ('evTexto', 'branco')}
+    # Dois Switch com listas diferentes: com «Todas», o texto branco cai no ramo final do fundo, que também é branco
+    assert pares('=Switch(locFiltro, "Todas", Color.White, evTexto)', '=Switch(locFiltro, "Fora", evVerde, Color.White)') == {
+        ('branco', 'branco'), ('evTexto', 'evVerde'), ('evTexto', 'branco')}
+    # A transparência do texto conta: evLinha é quase preto a 13 %, e sobre branco mal se vê
+    assert [round(valor, 2) for _, _, valor in possiveis('=evLinha', BRANCO)] == [1.28]
 
 
 if __name__ == '__main__':

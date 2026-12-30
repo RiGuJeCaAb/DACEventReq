@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrAlertas.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavAlertasMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "alertas", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "alertas", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblAlertasCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Alertas"
                               Wrap: =false
                         - btnAlertasSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 900, conAleConteudo.Height - 32 < 560, 900, conAleConteudo.Height - 32)
+                              Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 900, conAleConteudo.Height - 32 < 560, 900, conAleConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conAleLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -716,7 +718,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evFogoTexto, 0.6)
                                                 DisabledColor: =evFogoTexto
                                                 DisabledFill: =If(!IsBlank(locAleRes) && locAleTipo = "atraso" && ThisItem.Reserva = locAleRes.Reserva, Color.White, evFogoFundo)
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locAleRes) && locAleTipo = "atraso" && ThisItem.Reserva = locAleRes.Reserva, Color.White, evFogoFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -794,7 +796,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evTerraTexto, 0.6)
                                                 DisabledColor: =evTerraTexto
                                                 DisabledFill: =If(!IsBlank(locAleRec) && locAleTipo = "stock" && ThisItem.Recurso = locAleRec.Recurso, Color.White, evTerraFundo)
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locAleRec) && locAleTipo = "stock" && ThisItem.Recurso = locAleRec.Recurso, Color.White, evTerraFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -872,7 +874,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evTerraTexto, 0.6)
                                                 DisabledColor: =evTerraTexto
                                                 DisabledFill: =If(!IsBlank(locAleRes) && locAleTipo = "validar" && ThisItem.Reserva = locAleRes.Reserva, Color.White, evTerraFundo)
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locAleRes) && locAleTipo = "validar" && ThisItem.Reserva = locAleRes.Reserva, Color.White, evTerraFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -950,7 +952,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evFogoTexto, 0.6)
                                                 DisabledColor: =evFogoTexto
                                                 DisabledFill: =If(!IsBlank(locAleRes) && locAleTipo = "conflito" && ThisItem.reservaid = locAleRes.Reserva && ThisItem.recursoid = locAleRec.Recurso, Color.White, evFogoFundo)
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locAleRes) && locAleTipo = "conflito" && ThisItem.reservaid = locAleRes.Reserva && ThisItem.recursoid = locAleRec.Recurso, Color.White, evFogoFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -983,7 +985,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height)
+                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -1275,7 +1277,8 @@ Screens:
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =8
                                           PaddingBottom: =2
-                                          PaddingRight: =2
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           PaddingTop: =2
                                           Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
                                         Children:
@@ -1303,7 +1306,7 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Width: =120
+                                                Width: =Min(120, Parent.Width - 160)
                                           - btnAleRepor:
                                               Control: Classic/Button@2.2.0
                                               Properties:
