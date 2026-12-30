@@ -299,11 +299,11 @@ def campo_senha(nome, rotulo_acessivel, dica, sugestao=False, **o):
     return caixa(f'con{nome[3:]}Campo', props, [campo, olho], 'Horizontal')
 
 
-# Sugestão de palavra-passe no formato xxxxx-xxxxx-xxxxx (17 carateres, acima do mínimo de 15): letras minúsculas e algarismos
-# sem os que se confundem (i, l, o, 0, 1). 31^15, cerca de 2^74 combinações. Rand() do Power Fx não é criptográfico: serve
-# de sugestão, a palavra-passe é sempre escolhida e confirmada pela pessoa. Fica só em memória, em locSugestao, e é limpa
-# antes de qualquer Reset dos campos e ao abrir o ecrã.
-SUGESTAO = ('With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, '
+# Sugestão de palavra-passe no formato xxxxx-xxxxx-xxxxx (17 carateres, acima do mínimo de 15): maiúsculas, minúsculas e
+# algarismos, sem os que se confundem (I, O, i, l, o, 0, 1). 55^15, cerca de 2^86 combinações. Rand() do Power Fx não é
+# criptográfico: serve de sugestão, a palavra-passe é sempre escolhida e confirmada pela pessoa. Fica só em memória, em
+# locSugestao, e é limpa antes de qualquer Reset dos campos e ao abrir o ecrã.
+SUGESTAO = ('With({a: "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"}, '
             'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-"))')
 LIMPAR_SUGESTAO = 'UpdateContext({locSugestao: ""})'
 

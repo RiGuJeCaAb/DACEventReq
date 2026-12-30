@@ -364,7 +364,7 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: |-
-                                =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerCriarPassword: true, locVerCriarConfirmar: true}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
+                                =UpdateContext({locSugestao: With({a: "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerCriarPassword: true, locVerCriarConfirmar: true}); Reset(txtCriarPassword); Reset(txtCriarConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
                               PaddingLeft: =5
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent

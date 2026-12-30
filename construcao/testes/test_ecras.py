@@ -820,9 +820,11 @@ def test_sugestao_de_palavra_passe_so_onde_se_escolhe():
         assert 'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")' in t, nome
         assert 'locSugestao: ""' in t, nome  # limpa antes dos Reset
     assert 'Sequence(3)' not in _ecra('scrEntrar')
-    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, sem carateres que se confundem
-    alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra('scrConta')).group(1)
-    assert not set('ilo01') & set(alfabeto) and len(set(alfabeto)) == len(alfabeto) >= 30
+    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, com maiúsculas, minúsculas e algarismos (pedido de
+    # 30/12) e sem carateres que se confundem. Cada um aparece uma vez na lista, para saírem todos com a mesma probabilidade
+    for nome in ['scrCriarConta', 'scrRecuperar', 'scrConta']:
+        alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra(nome)).group(1)
+        assert sorted(alfabeto) == sorted(set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') - set('IOilo01')), nome
 
 
 def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
