@@ -1041,12 +1041,15 @@ def test_reserva_do_pedido_confirma_que_ninguem_o_tratou():
 
 def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     """D1 (RF12): o ecrã das saídas só abre à equipa, chama o EvReq_Saida_Registar nas duas ações e procura pelo número ou
-    pelo código. O leitor de QR não vem no YAML (o Ricardo insere-o à mão): o ecrã só lê locCodigo, que o OnScan grava."""
+    pelo código. O leitor de QR vem no YAML igual ao da exportação, para o ecrã se poder colar inteiro: o OnScan grava locCodigo."""
     t = _ecra('scrSaidas')
     assert '!(gblSessao.perfil in ["Funcionário", "Gestor"]), Navigate(scrPainel' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
-    assert 'Barcode' not in t and 'Default: =locCodigo' in t
+    assert 'Default: =locCodigo' in t
+    leitor, exportado = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))['bcrSaiLer']
+                         for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
+    assert leitor == exportado
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t

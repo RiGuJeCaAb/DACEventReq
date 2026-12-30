@@ -2495,8 +2495,8 @@ def ecra_pedidos_clientes():
 
 # scrSaidas (Funcionário e Gestor, D1, RF12): saída e devolução dos recursos de uma reserva. Encontra-se a reserva pela lista
 # (Para sair, Fora, Concluídas) ou pelo número da reserva ou o código da etiqueta, escrito ou lido com o QR. O leitor de QR
-# (Barcode reader) não vem neste YAML: só lê na app móvel Power Apps e o Ricardo insere-o à mão (guia D1), com o OnScan a gravar
-# locCodigo e a carregar em Procurar. O EvReq_Saida_Registar grava as horas, o stock dos consumíveis e o estado da reserva.
+# (Barcode reader) só lê na app móvel Power Apps. O OnScan grava locCodigo e carrega em Procurar. Foi inserido à mão no Studio (guia
+# D1) e desde 30/12 vem neste YAML tal como saiu na exportação. O EvReq_Saida_Registar grava as horas, o stock dos consumíveis e o estado da reserva.
 SAI_FORA = "!IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em')"
 SAI_CONSUMIVEL = "ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível'"
 SAI_VOLTA = ['Bom', 'Com danos', 'Em falta', 'Ainda não volta']
@@ -2592,7 +2592,7 @@ def ecra_saidas():
         ], 'Horizontal'),
         # texto curto: «Número da reserva ou código da etiqueta» partia em duas linhas no iPhone e a segunda ficava cortada (22/12)
         rotulo('lblSaiCodigoRot', 'Reserva ou código da etiqueta', Height=f'=Max(24, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top'),
-        # O leitor de QR entra nesta fila, à direita do Procurar (guia D1). 2 px à volta para o contorno dos botões não cortar.
+        # O leitor de QR fica nesta fila, à direita do Procurar. 2 px à volta para o contorno dos botões não cortar.
         # Fila que quebra: num telemóvel o campo fica sozinho na primeira linha, com a largura toda, e o Procurar e o leitor (120 de
         # largura, guia D1) descem. Com FillPortions o campo ficava com 80 px entre os dois botões e a dica cortada (iPhone, 22/12).
         caixa('conSaiProcura', {'FillPortions': '=0', 'Height': f'=If(Self.Width < {SAI_PROCURA}, 48 + 8 + 44 + 4, 52)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8',
@@ -2600,6 +2600,10 @@ def ecra_saidas():
             entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', AlignInContainer='=AlignInContainer.Center', Default='=locCodigo', FillPortions='=0', MaxLength='=20',
                     Width=f'=If(Parent.Width < {SAI_PROCURA}, Parent.Width - 4, Parent.Width - 2 - 110 - 8 - 120 - 8 - 2)'),
             botao('btnSaiProcurar', '="Procurar"', procurar, 'secundario', Width='=110'),
+            # tal como o Studio o exporta (src/app/scrSaidas.pa.yaml), para o ecrã se poder colar inteiro sem perder o leitor
+            ctl('bcrSaiLer', 'BarcodeReader@1.0.25', {
+                'BarcodeType': '="QR code"', 'BorderFillColor': '=evVerde', 'BorderThickness': '=1', 'Height': '=44', 'LayoutMinHeight': '=16', 'LayoutMinWidth': '=16',
+                'OnScan': '=UpdateContext({locCodigo: First(Self.Barcodes).Value}); Reset(txtSaiCodigo); Select(btnSaiProcurar)', 'Text': '="Ler QR"', 'Width': '=120'}),
         ], 'Horizontal'),
         grelha_separadores('conSaiSeparadores', seps, 96),
         etiqueta('lblSaiVazio', '=Switch(locFiltro, "Para sair", "Não há reservas Confirmadas a começar nas próximas 24 horas.", "Fora", "Não há nada fora.", "Ainda não há reservas Concluídas.")',

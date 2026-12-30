@@ -563,8 +563,8 @@ reserva tem desde o 01, por isso não há colunas novas) e deixa uma linha no re
 O leitor de QR é o controlo **Leitor de código de barras** (Barcode reader) do Power Apps, que só lê na app móvel Power Apps
 (iOS, Android e Windows), não no navegador ([Microsoft Learn](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader),
 [limitações dos controlos](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations)). Por isso o campo
-aceita sempre o código escrito à mão. O controlo não vem no YAML colado e insere-se à mão no passo S2 (na app publicada é o
-`BarcodeReader@1.0.25`, como se vê em `src/app/scrSaidas.pa.yaml`).
+aceita sempre o código escrito à mão. O controlo foi inserido à mão no passo S2. Desde 30/12/2026 o YAML do ecrã já o traz, tal
+como o Studio o exportou (`BarcodeReader@1.0.25`, em `src/app/scrSaidas.pa.yaml`).
 
 Custos: nenhum. O fluxo usa só o conector Dataverse, como os outros.
 
@@ -578,8 +578,9 @@ tabelas nem colunas e o 02 não precisa de correr outra vez (a equipa já pode l
 1. **Power Automate › Adicionar fluxo**: `EvReq_Saida_Registar`.
 2. Cola o ecrã novo `scrSaidas`. Depois elimina `scrPainel` e cola a versão nova (o mosaico Saídas e devoluções passa a abrir).
    Os outros ecrãs com sessão só mudaram na barra lateral (o item Saídas e devoluções): cola-os quando quiseres.
-3. **Leitor de QR.** Na Vista de árvore, escolhe o contentor `conSaiProcura` (no `conSaiLista`). **Inserir › Multimédia ›
-   Leitor de código de barras**. Confirma que ficou dentro do `conSaiProcura`, à direita do Procurar, e muda:
+3. **Leitor de QR.** O `scrSaidas` já o traz. Se o Studio não o aceitar ao colar, insere-o à mão: na Vista de árvore, escolhe o
+   contentor `conSaiProcura` (no `conSaiLista`). **Inserir › Multimédia › Leitor de código de barras**. Confirma que ficou dentro
+   do `conSaiProcura`, à direita do Procurar, e muda:
    - nome: `bcrSaiLer`
    - **Text**: `"Ler QR"`
    - **Width**: `120` (o campo do código conta com 120) e **Height**: `44`
@@ -659,8 +660,8 @@ Corre o 10 na consola do endereço da organização, como os outros. Cria e liga
 
 1. **Power Automate › Adicionar fluxo**: `EvReq_Stock_Repor` (os outros dois não são chamados pela app).
 2. Cola o ecrã novo `scrAlertas`. Depois elimina e cola de novo `scrPainel` (o mosaico Alertas passa a abrir), `scrSaidas`,
-   `scrReservas` e `scrRecursos` (abrem a reserva ou o recurso escolhido nos Alertas). Se já tinhas inserido o leitor de QR no
-   `scrSaidas` (D1, passo S2), volta a inseri-lo depois de colar. Os outros ecrãs com sessão só mudaram na barra lateral.
+   `scrReservas` e `scrRecursos` (abrem a reserva ou o recurso escolhido nos Alertas). O `scrSaidas` traz o leitor de QR (D1,
+   passo S2). Os outros ecrãs com sessão só mudaram na barra lateral.
 3. Guardar, Verificador de aplicações e publicar.
 
 ## A3. Testes

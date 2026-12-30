@@ -644,6 +644,19 @@ Screens:
                                                 TabIndex: =0
                                                 Text: ="Procurar"
                                                 Width: =110
+                                          - bcrSaiLer:
+                                              Control: BarcodeReader@1.0.25
+                                              Properties:
+                                                BarcodeType: ="QR code"
+                                                BorderFillColor: =evVerde
+                                                BorderThickness: =1
+                                                Height: =44
+                                                LayoutMinHeight: =16
+                                                LayoutMinWidth: =16
+                                                OnScan: |-
+                                                  =UpdateContext({locCodigo: First(Self.Barcodes).Value}); Reset(txtSaiCodigo); Select(btnSaiProcurar)
+                                                Text: ="Ler QR"
+                                                Width: =120
                                     - conSaiSeparadores:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
