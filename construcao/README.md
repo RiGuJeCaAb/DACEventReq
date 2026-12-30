@@ -907,6 +907,7 @@ colar os outros.
 | No telemóvel, contactos e observações partidos em linhas curtas | O nome do campo ocupava 140 px ao lado do valor | Com menos de 420 px o nome fica por cima do valor. A partir daí ficam lado a lado, com 150 a 197 px para o nome |
 | Nomes com reticências nas listas, sem maneira de os ler | Só têm uma linha | O texto inteiro aparece ao passar o rato. Num telemóvel, onde não há rato, aparece na faixa das mensagens quando se toca nele, nas listas que não abrem um detalhe |
 | O contorno direito das listas cortado em telemóveis de 360 e 375 px, e o dos cartões da Disponibilidade até aos 390 | Uma galeria que estica, sem largura mínima escrita, não desce dos 320 px que o Studio lhe dá | `LayoutMinWidth = 0` em 23 galerias |
+| Em Utilizadores, com o telemóvel deitado, o botão da direita (Recusar ou Bloquear) só com metade do contorno | Os dois botões enchiam a fila ao píxel, e os 2 px de margem estavam todos do lado esquerdo | 1 px de cada lado |
 | Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, e a letra do menu com menos 1 ponto quando a barra de deslocamento aparece |
 | «Confirmadas» em duas linhas no separador | O mínimo de 96 px era curto para o texto | 101 ou 109 nas Reservas, 122 nos Recursos e na Disponibilidade |
 | Pormenores: margem a mais em «Convertido em reserva», duas linhas quase coladas no fim dos pedidos enviados, nomes de ficheiros encostados à linha de baixo, o título de Os meus pedidos acima do meio dos botões | Valores contados à letra ou fixos | Largura das pílulas compridas, linhas de 56 px, o traço só quando a lista está vazia e a altura do título |
@@ -926,7 +927,7 @@ Quem mexer nestas alturas tem de respeitar duas regras. A barra de deslocamento 
 cartões crescem. Por isso, empilhada, a página desliza sempre, nem que sejam 2 px, e a largura dos dados vem do cartão e não do
 contentor que desliza. Sem isso a barra podia aparecer e desaparecer sem parar em alguns tamanhos de janela.
 
-O `test_folgas.py` tem um teste para as seis primeiras linhas da tabela, para os separadores e para estas duas regras. Tem outro que faz,
+O `test_folgas.py` tem um teste para as sete primeiras linhas da tabela, para os separadores e para estas duas regras. Tem outro que faz,
 de 360 a 1900 px, a conta das linhas de cada texto sem altura automática, com os nomes e os e-mails dos dados de exemplo.
 
 ## R4. Testes
