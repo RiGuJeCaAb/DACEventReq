@@ -37,7 +37,7 @@ O Claude não entra com os teus perfis nem escreve palavras-passe, por isso tudo
 | `dataverse/02_funcoes_seguranca.js` | Funções DACEventReq Cliente, Funcionário e Gestor, a partir da matriz da secção 8 do plano, e DACEventReq Abrir app |
 | `dataverse/03_fluxos.js` | Referências de ligação, variável de ambiente e os sete fluxos da autenticação |
 | `app/ecras/` | `App.pt.txt` e os ecrãs em `.pa.yaml` (seis neste incremento), gerados por `app/gerar.py` |
-| `testes/` | Simulação da Web API (`simular.mjs`) e verificações dos ecrãs (`test_ecras.py`) |
+| `testes/` | Simulação da Web API (`simular.mjs`) e verificações: ecrãs (`test_ecras.py`), folgas do desenho em todas as larguras (`test_folgas.py`), contraste (`test_contraste.py`) e o guião que traz a app para `src/` (`test_trazer_app.py`) |
 
 ## O que ficou para as entregas seguintes
 
@@ -857,7 +857,10 @@ A versão nova está em `azure/servico-hash`, no [DAC2627](https://github.com/Ri
 
 ## R3. App no Studio
 
-Mudam nove propriedades. Elimina e cola de novo os seis ecrãs, como nas outras partes, ou troca só estas na barra de fórmulas:
+Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, na segunda. Elimina e cola de
+novo um ecrã de cada vez, como nas outras partes, e publica uma só vez, no fim. Começa pelo `scrPainel` e vê a pré-visualização
+antes de colar os outros: os botões ficam ao lado da saudação e as pílulas mostram o contorno. O `scrSaidas` fica para o fim, por
+causa do leitor de QR.
 
 | Ecrã | Controlo e propriedade | O que passa a fazer |
 |---|---|---|
@@ -871,7 +874,18 @@ Mudam nove propriedades. Elimina e cola de novo os seis ecrãs, como nas outras 
 | `scrPedidosClientes` | `tmrPedidosClientesGuarda.OnTimerEnd` | Lê os pedidos e os ficheiros de novo ao abrir |
 | `scrDisponibilidade` | `tmrDisponibilidadeGuarda.OnTimerEnd` | Lê as reservas e os recursos de novo antes de dizer o que está livre |
 
-Depois: Guardar, Verificador de aplicações e publicar.
+O desenho foi acertado depois de ver a app com o Windows a 125 % (29/12):
+
+| O que se via | Causa | O que muda |
+|---|---|---|
+| Botões do Painel cortados. Em janelas baixas, o detalhe desaparecia por baixo da lista | As larguras das filas que quebram somavam exatamente a do contentor. A 110, 125 ou 150 % falta uma fração de píxel, e o último elemento desce para uma linha sem altura | Cada fila tem pelo menos 1 px de folga |
+| Contornos cortados nos campos, nos botões e nos cartões | O contorno desenha-se metade fora da caixa, e o contentor corta essa metade | 1 px de margem onde há contornos encostados |
+| Pílulas e cartões da Disponibilidade sem contorno | O Power Apps não desenha o contorno de um botão em `DisplayMode.View` | Passam a `DisplayMode.Disabled`, com as mesmas cores |
+| Títulos cortados em telemóveis estreitos, e textos a quebrar num Mac ou num iPad | Lá a app mostra a Open Sans, mais larga do que a Segoe UI do Windows | Tamanho, largura ou altura de cada texto |
+
+O `test_folgas.py` confirma as três primeiras linhas em todas as larguras de 360 a 1900 px.
+
+Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ecrã a 125 ou 150 %, e não só a 100 %.
 
 ## R4. Testes
 
