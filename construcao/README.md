@@ -893,6 +893,21 @@ O `test_folgas.py` confirma as três primeiras linhas em todas as larguras de 36
 
 Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ecrã a 125 ou 150 %, e não só a 100 %.
 
+### Listas e menu em ecrãs pequenos (30/12)
+
+Quem colou os 16 ecrãs antes de 30/12 às 13:30 não precisa de os colar outra vez. São 36 valores que se escrevem no Studio, um em
+cada galeria: escolhe a galeria na vista de árvore, a propriedade à esquerda da barra de fórmulas, e escreve `0`.
+
+| O que se via | Causa | O que muda |
+|---|---|---|
+| O contorno direito das listas cortado em telemóveis de 360 e 375 px, e o dos cartões da Disponibilidade até aos 390 | Uma galeria que estica, sem largura mínima escrita, não desce dos 320 px que o Studio lhe dá | `LayoutMinWidth = 0` nas 23 galerias da lista em baixo |
+| Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, uma em cada ecrã com menu |
+
+As 23 são `galPainelMosaicos`, `galUtilLista`, `galDispLista`, `galRecursoLista`, `galCliLista`, `galPclLista`, `galPclFicheiros`,
+`galResLista`, `galResLinhas`, `galResNovas`, `galResMenu`, `galSaiLista`, `galSaiLinhas`, `galAleAtraso`, `galAleStock`,
+`galAleValidar`, `galAleConflitos`, `galPedPedidos`, `galPedLista`, `galPedPFicheiros`, `galPedLinhas`, `galNovEnv` e
+`galNovFicheiros`. O `test_folgas.py` tem um teste para cada linha da tabela.
+
 ## R4. Testes
 
 | Teste | Passos | Esperado |
