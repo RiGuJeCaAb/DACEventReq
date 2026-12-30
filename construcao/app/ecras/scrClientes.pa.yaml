@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrClientes.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavClientesMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "clientes", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "clientes", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblClientesCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Clientes"
                               Wrap: =false
                         - btnClientesSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 820, conCliConteudo.Height - 32 < 560, 820, conCliConteudo.Height - 32)
+                              Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 820, conCliConteudo.Height - 32 < 560, 820, conCliConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conCliLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -732,7 +734,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro), 0.6)
                                                 DisabledColor: =If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evMetalTexto, evVerdeEscuro)
                                                 DisabledFill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, Color.White, If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo))
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locCli) && ThisItem.Cliente = locCli.Cliente, Color.White, If(ThisItem.Tipo = 'Tipo (Clientes)'.Interno, evSuperficie, evVerdeFundo))
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -765,7 +767,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 820, Parent.Height)
+                                    Height: =If(conCliConteudo.Width - 32 - 2 < 2 * 320 + 16, 820, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -811,7 +813,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliNomeRot:
@@ -854,7 +858,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliNifRot:
@@ -898,7 +904,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliTipoRot:
@@ -940,7 +948,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliEmailRot:
@@ -983,7 +993,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliTelefoneRot:
@@ -1026,7 +1038,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 120
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo || !IsBlank(locCli))
                                         Children:
                                           - lblCliMoradaRot:
@@ -1069,9 +1083,9 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4
+                                          Height: =If(Self.Width < 190 + 8 + 120 + 2, 2 * 44 + 8, 44) + 4
                                           LayoutAlignItems: =LayoutAlignItems.Start
-                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
                                           PaddingLeft: =1
                                           PaddingRight: =1
@@ -1123,7 +1137,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: =If(locAOcupado, "A gravar…", If(locNovo, "Criar cliente", "Guardar alterações"))
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)
+                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 190)
                                           - btnCliCancelar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -1152,7 +1166,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Cancelar"
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)
+                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 120)
       - tmrClientesSessao:
           Control: Timer@2.1.1
           Properties:

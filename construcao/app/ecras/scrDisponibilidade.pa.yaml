@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrDisponibilidade.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavDisponibilidadeMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "disponibilidade", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "disponibilidade", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblDisponibilidadeCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Disponibilidade"
                               Wrap: =false
                         - btnDisponibilidadeSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -714,7 +715,7 @@ Screens:
                                             =UpdateContext({locVer: false})
                                           Size: =evTamCorpo
                                           TabIndex: =0
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 150 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 3), 150 + RoundDown(((Parent.Width - 3) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - drpDispInicio:
                                         Control: Classic/DropDown@2.3.1
                                         Properties:
@@ -738,7 +739,7 @@ Screens:
                                           SelectionFill: =evVerde
                                           Size: =evTamCorpo
                                           TabIndex: =0
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 96 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 3), 96 + RoundDown(((Parent.Width - 3) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - drpDispFim:
                                         Control: Classic/DropDown@2.3.1
                                         Properties:
@@ -762,7 +763,7 @@ Screens:
                                           SelectionFill: =evVerde
                                           Size: =evTamCorpo
                                           TabIndex: =0
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 96 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 3), 96 + RoundDown(((Parent.Width - 3) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - txtDispCapacidade:
                                         Control: Classic/TextInput@2.3.2
                                         Properties:
@@ -788,7 +789,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Visible: =locTipo <> "Equipamentos"
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 160 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 3), 160 + RoundDown(((Parent.Width - 3) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 2 / If(locTipo = "Equipamentos", 10, 12), 0))
                                     - btnDispVer:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -841,7 +842,7 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A consultar…", "Ver disponibilidade")
-                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 2), 180 + RoundDown(((Parent.Width - 2) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
+                                          Width: =If((scrDisponibilidade.Size = ScreenSize.Small || conDispFiltros.Width - 36 < If(locTipo = "Equipamentos", 150 + 96 + 96 + 180 + 3 * 12, 150 + 96 + 96 + 160 + 180 + 4 * 12)), (Parent.Width - 3), 180 + RoundDown(((Parent.Width - 3) - If(locTipo = "Equipamentos", 3, 4) * 12 - If(locTipo = "Equipamentos", 150 + 96 + 96 + 180, 150 + 96 + 96 + 160 + 180)) * 3 / If(locTipo = "Equipamentos", 10, 12), 0))
                         - conDispResultados:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -934,7 +935,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                                                 DisabledColor: =evVerdeEscuro
                                                 DisabledFill: =evVerdeFundo
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =evVerdeFundo
                                                 FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
@@ -957,7 +958,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evFogoTexto, 0.6)
                                                 DisabledColor: =evFogoTexto
                                                 DisabledFill: =evFogoFundo
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =evFogoFundo
                                                 FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
@@ -980,7 +981,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(evTerraTexto, 0.6)
                                                 DisabledColor: =evTerraTexto
                                                 DisabledFill: =evTerraFundo
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =evTerraFundo
                                                 FillPortions: =0
                                                 FontWeight: =FontWeight.Semibold
@@ -1020,7 +1021,7 @@ Screens:
                                           DisabledBorderColor: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evLinha, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerra, IsBlank(o), evLinha, evFogoBorda))
                                           DisabledFill: =Color.White
-                                          DisplayMode: =DisplayMode.View
+                                          DisplayMode: =DisplayMode.Disabled
                                           Fill: =Color.White
                                           Height: =Parent.TemplateHeight - 16
                                           RadiusBottomLeft: =28
@@ -1067,7 +1068,7 @@ Screens:
                                           FocusedBorderThickness: =0
                                           FontWeight: =FontWeight.Semibold
                                           Height: =26
-                                          Size: =evTamSeccao
+                                          Size: =If(Parent.TemplateWidth < 370, evTamCorpo, evTamSeccao)
                                           Text: =ThisItem.Nome
                                           Tooltip: =ThisItem.Nome
                                           Width: =Parent.TemplateWidth - 16 - 80 - If(Parent.TemplateWidth >= 460, btnDispGEstado.Width + 32, 16)
@@ -1100,7 +1101,7 @@ Screens:
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evMetalTexto, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraTexto, IsBlank(o), evVerdeEscuro, evFogoTexto))
                                           DisabledFill: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evSuperficie, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))
-                                          DisplayMode: =DisplayMode.View
+                                          DisplayMode: =DisplayMode.Disabled
                                           Fill: |-
                                             =With({o: LookUp(colDispOcupacoes, recurso = ThisItem.Recurso)}, If(!locVer, evSuperficie, ThisItem.'Estado do recurso' = 'Estado do recurso (Recursos)'.'Em manutenção', evTerraFundo, IsBlank(o), evVerdeFundo, evFogoFundo))
                                           FontWeight: =FontWeight.Semibold

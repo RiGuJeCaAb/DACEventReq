@@ -252,7 +252,7 @@ def test_propriedades_da_galeria_nao_lidas_de_fora():
 
 def test_sem_tabulacao_negativa():
     """O Verificador marca «Tabulação em falta» em qualquer controlo com TabIndex negativo (aconteceu em btnPainelMosIcone).
-    Um botão só decorativo fica em DisplayMode.View, sem TabIndex."""
+    Um botão só decorativo fica em DisplayMode.View ou, se tiver contorno, em DisplayMode.Disabled, sem TabIndex."""
     erros = [nome for nome, corpo in todos() if corpo and re.match(r'^=\s*-', str(corpo.get('Properties', {}).get('TabIndex', '')))]
     assert not erros, erros
 
@@ -1157,7 +1157,7 @@ def test_saidas_no_telemovel_sem_textos_cortados():
     assert t['conSaiProcura']['Properties']['LayoutWrap'] == '=true'
     assert t['txtSaiCodigo']['Properties']['FillPortions'] == '=0'
     assert 'Parent.Width - 4' in t['txtSaiCodigo']['Properties']['Width']
-    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)'
+    assert t['btnResCancelarReserva']['Properties']['Width'] == '=If(Parent.Width - 40 < 2 * 150 + 8 + 2, Parent.Width - 42, 2 * 150 + 8)'
 
 
 def test_dados_de_teste_13_correm_a_seco():
@@ -1178,7 +1178,8 @@ def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
         assert gal['TemplateSize'].startswith('=Max(34, Min(46, RoundDown(Self.Height / Switch(gblSessao.perfil, "Gestor", 11, "Funcionário", 8, 3)'), s
         assert gal['ShowScrollbar'] == '=Self.TemplateHeight <= 34', s
         assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
-        assert item['PaddingRight'] == '=0' and p[f'conNav{s}']['Width'] == '=248', s  # «Pedidos dos clientes» a negrito numa linha
+        # «Pedidos dos clientes» a negrito numa linha: 183 px com a Open Sans, a letra da app num Mac ou num iPad (30/12)
+        assert item['PaddingRight'] == '=0' and 256 - 2 * 14 - int(item['PaddingLeft'][1:]) >= 183 and p[f'conNav{s}']['Width'] == '=256', s
 
 
 def test_graficos_das_estatisticas_cabem_no_telemovel():

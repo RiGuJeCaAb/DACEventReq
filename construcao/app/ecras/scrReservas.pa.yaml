@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrReservas.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavReservasMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "reservas", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "reservas", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblReservasCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Reservas"
                               Wrap: =false
                         - btnReservasSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 900, conResConteudo.Height - 32 < 560, 900, conResConteudo.Height - 32)
+                              Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 900, conResConteudo.Height - 32 < 560, 900, conResConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conResLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -716,7 +718,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto), 0.6)
                                                 DisabledColor: =Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)
                                                 DisabledFill: =If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, Color.White, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie))
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locRes) && ThisItem.Reserva = locRes.Reserva, Color.White, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie))
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -780,7 +782,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height)
+                                    Height: =If(conResConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -1292,7 +1294,7 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0))
                                           Size: =evTamCorpo
                                           Text: =If(!locNovo && !IsBlank(locRes) && gblSessao.perfil = "Gestor" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar', "Motivo (obrigatório para rejeitar ou cancelar)", "Motivo do cancelamento (obrigatório)")
                                           VerticalAlign: =VerticalAlign.Top
@@ -1328,8 +1330,8 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 2 * 150 + 8, 2 * 44 + 8, 44) + 4
-                                          LayoutDirection: =If(Self.Width < 2 * 150 + 8, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                          Height: =If(Self.Width < 2 * 150 + 8 + 2, 2 * 44 + 8, 44) + 4
+                                          LayoutDirection: =If(Self.Width < 2 * 150 + 8 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
                                           PaddingLeft: =1
                                           PaddingRight: =1
@@ -1379,7 +1381,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: =If(locAOcupado, "A gravar…", "Validar")
-                                                Width: =If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)
+                                                Width: =If(Parent.Width < 2 * 150 + 8 + 2, Parent.Width - 2, 150)
                                           - btnResRejeitar:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -1424,7 +1426,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Rejeitar"
-                                                Width: =If(Parent.Width < 2 * 150 + 8, Parent.Width - 2, 150)
+                                                Width: =If(Parent.Width < 2 * 150 + 8 + 2, Parent.Width - 2, 150)
                                     - btnResCancelarReserva:
                                         Control: Classic/Button@2.2.0
                                         Properties:
@@ -1469,7 +1471,7 @@ Screens:
                                           TabIndex: =0
                                           Text: =If(locConfirmar = "cancelar", "Confirmar o cancelamento", "Cancelar reserva")
                                           Visible: =!locNovo && !IsBlank(locRes) && ((gblSessao.perfil = "Gestor" && (locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada)) || (gblSessao.perfil = "Funcionário" && locRes.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' && Text(locRes.'Registada por'.Utilizador) = gblSessao.utilizadorid))
-                                          Width: =If(Parent.Width - 40 < 2 * 150 + 8, Parent.Width - 42, 2 * 150 + 8)
+                                          Width: =If(Parent.Width - 40 < 2 * 150 + 8 + 2, Parent.Width - 42, 2 * 150 + 8)
                                     - lblResNotaVer:
                                         Control: Label@2.5.1
                                         Properties:
@@ -1504,7 +1506,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo)
                                         Children:
                                           - lblResClienteRot:
@@ -1548,7 +1552,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo)
                                         Children:
                                           - lblResOrigemRot:
@@ -1590,7 +1596,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo)
                                         Children:
                                           - lblResDataRot:
@@ -1640,8 +1648,10 @@ Screens:
                                                 FillPortions: =1
                                                 Height: =24 + 4 + 48 + 2
                                                 LayoutDirection: =LayoutDirection.Vertical
-                                                LayoutGap: =4
+                                                LayoutGap: =3
                                                 LayoutMinWidth: =0
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
                                               Children:
                                                 - lblResInicioRot:
                                                     Control: Label@2.5.1
@@ -1682,8 +1692,10 @@ Screens:
                                                 FillPortions: =1
                                                 Height: =24 + 4 + 48 + 2
                                                 LayoutDirection: =LayoutDirection.Vertical
-                                                LayoutGap: =4
+                                                LayoutGap: =3
                                                 LayoutMinWidth: =0
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
                                               Children:
                                                 - lblResFimRot:
                                                     Control: Label@2.5.1
@@ -1724,7 +1736,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 48
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo)
                                         Children:
                                           - lblResRecursoRot:
@@ -1956,7 +1970,9 @@ Screens:
                                           FillPortions: =0
                                           Height: =24 + 4 + 96
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =4
+                                          LayoutGap: =3
+                                          PaddingLeft: =1
+                                          PaddingRight: =1
                                           Visible: =(locNovo)
                                         Children:
                                           - lblResObsRot:
@@ -1999,9 +2015,9 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =If(Self.Width < 190 + 8 + 120, 2 * 44 + 8, 44) + 4
+                                          Height: =If(Self.Width < 190 + 8 + 120 + 2, 2 * 44 + 8, 44) + 4
                                           LayoutAlignItems: =LayoutAlignItems.Start
-                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                                          LayoutDirection: =If(Self.Width < 190 + 8 + 120 + 2, LayoutDirection.Vertical, LayoutDirection.Horizontal)
                                           LayoutGap: =8
                                           PaddingLeft: =1
                                           PaddingRight: =1
@@ -2066,7 +2082,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: =If(locAOcupado, "A registar…", "Registar reserva")
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 190)
+                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 190)
                                           - btnResCancelarNova:
                                               Control: Classic/Button@2.2.0
                                               Properties:
@@ -2095,7 +2111,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Text: ="Cancelar"
-                                                Width: =If(Parent.Width < 190 + 8 + 120, Parent.Width - 2, 120)
+                                                Width: =If(Parent.Width < 190 + 8 + 120 + 2, Parent.Width - 2, 120)
       - recResMenuVeu:
           Control: Rectangle@2.3.0
           Properties:

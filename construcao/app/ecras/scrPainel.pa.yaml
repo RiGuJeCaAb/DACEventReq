@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrPainel.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavPainelMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "inicio", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "inicio", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -317,6 +317,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblPainelCab:
                             Control: Label@2.5.1
@@ -326,7 +327,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Painel"
                               Wrap: =false
                         - btnPainelSair:
@@ -388,7 +389,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -409,7 +410,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -457,7 +458,6 @@ Screens:
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
                               LayoutWrap: =true
-                              PaddingRight: =2
                             Children:
                               - conPainelOlaTexto:
                                   Control: GroupContainer@1.5.0
@@ -487,7 +487,7 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Bold
-                                          Height: =10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * 15 / Max(1, Self.Width - 10), 0)
+                                          Height: =10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * Self.Size * 0.74 / Max(1, Self.Width - 10), 0)
                                           Size: =evTamTitulo
                                           Text: =If(Hour(Now()) < 12, "Bom dia", Hour(Now()) < 20, "Boa tarde", "Boa noite") & ", " & First(Split(Trim(gblSessao.nome), " ")).Value
                                           VerticalAlign: =VerticalAlign.Top
@@ -585,7 +585,8 @@ Screens:
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =12
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conPainelKpiPendentes:
                                   Control: GroupContainer@1.5.0
@@ -929,7 +930,7 @@ Screens:
                                     DisabledBorderColor: =ColorFade(If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave), 0.6)
                                     DisabledColor: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraTexto, evVerdeEscuro), evTextoSuave)
                                     DisabledFill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
-                                    DisplayMode: =DisplayMode.View
+                                    DisplayMode: =DisplayMode.Disabled
                                     Fill: =If(ThisItem.pronto, If(ThisItem.id = "utilizadores" && locPendentes > 0, evTerraFundo, evVerdeFundo), evFundo)
                                     FontWeight: =FontWeight.Semibold
                                     Height: =28

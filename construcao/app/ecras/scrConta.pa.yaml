@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrConta.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavContaMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "conta", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "conta", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblContaCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="A minha conta"
                               Wrap: =false
                         - btnContaSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -492,11 +493,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 2 * 300 + 16 + 2, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height))
+                              Height: =If(Self.Width < 2 * 300 + 16 + 2, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height)) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conContaDados:
                                   Control: GroupContainer@1.5.0
@@ -567,7 +569,7 @@ Screens:
                                                       Color: =evTexto
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Bold
-                                                      Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                                                      Height: =Max(36, 4 + 30 * RoundUp(Len(Self.Text) * 14 / Max(1, Self.Width - 10), 0))
                                                       Size: =18
                                                       Text: =gblSessao.nome
                                                       VerticalAlign: =VerticalAlign.Top
@@ -589,7 +591,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto), 0.6)
                                                 DisabledColor: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto)
                                                 DisabledFill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -807,7 +809,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =520 + 44 + 8 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40
+                                    Height: =526 + 44 + 8 + lblContaSenhaSub.Height - 44 + lblContaContador.Height - 40
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =8
                                     LayoutMinWidth: =0
@@ -859,10 +861,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =50
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =4
+                                          PaddingBottom: =1
+                                          PaddingLeft: =1
+                                          PaddingTop: =1
                                         Children:
                                           - txtContaAtual:
                                               Control: Classic/TextInput@2.3.2
@@ -919,10 +924,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =50
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =4
+                                          PaddingBottom: =1
+                                          PaddingLeft: =1
+                                          PaddingTop: =1
                                         Children:
                                           - txtContaNova:
                                               Control: Classic/TextInput@2.3.2
@@ -1018,10 +1026,13 @@ Screens:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =48
+                                          Height: =50
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =4
+                                          PaddingBottom: =1
+                                          PaddingLeft: =1
+                                          PaddingTop: =1
                                         Children:
                                           - txtContaConfirmar:
                                               Control: Classic/TextInput@2.3.2

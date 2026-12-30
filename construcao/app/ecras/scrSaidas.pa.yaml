@@ -33,7 +33,7 @@ Screens:
                   PaddingRight: =14
                   PaddingTop: =18
                   Visible: =scrSaidas.Size >= ScreenSize.Large
-                  Width: =248
+                  Width: =256
                 Children:
                   - conNavSaidasMarca:
                       Control: GroupContainer@1.5.0
@@ -150,7 +150,7 @@ Screens:
                               HoverColor: =If(ThisItem.id = "saidas", evVerdeEscuro, Color.White)
                               HoverFill: =If(ThisItem.id = "saidas", evFundo, evVerdeHover)
                               OnSelect: =Select(Parent)
-                              PaddingLeft: =44
+                              PaddingLeft: =42
                               PaddingRight: =0
                               PressedColor: =Color.White
                               PressedFill: =evVerde
@@ -327,6 +327,7 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Text: ="DE"
+                              Visible: =App.Width >= 428
                               Width: =40
                         - lblSaidasCab:
                             Control: Label@2.5.1
@@ -336,7 +337,7 @@ Screens:
                               FocusedBorderThickness: =2
                               FontWeight: =FontWeight.Semibold
                               Height: =44
-                              Size: =16
+                              Size: =If(App.Width < 390, 13, App.Width < 440, 15, 16)
                               Text: ="Saídas e devoluções"
                               Wrap: =false
                         - btnSaidasSair:
@@ -398,7 +399,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evVerdeEscuro, 0.6)
                               DisabledColor: =evVerdeEscuro
                               DisabledFill: =evVerdeFundo
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evVerdeFundo
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -419,7 +420,7 @@ Screens:
                               DisabledBorderColor: =ColorFade(evMetalTexto, 0.6)
                               DisabledColor: =evMetalTexto
                               DisabledFill: =evSuperficie
-                              DisplayMode: =DisplayMode.View
+                              DisplayMode: =DisplayMode.Disabled
                               Fill: =evSuperficie
                               FontWeight: =FontWeight.Semibold
                               Height: =28
@@ -463,11 +464,12 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 16 + 1100, conSaiConteudo.Height - 32 < 560, 1100, conSaiConteudo.Height - 32)
+                              Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 1100, conSaiConteudo.Height - 32 < 560, 1100, conSaiConteudo.Height - 32)
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
-                              PaddingRight: =2
+                              PaddingLeft: =1
+                              PaddingTop: =1
                             Children:
                               - conSaiLista:
                                   Control: GroupContainer@1.5.0
@@ -479,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height)
+                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -568,6 +570,7 @@ Screens:
                                           LayoutGap: =8
                                           LayoutWrap: =true
                                           PaddingBottom: =2
+                                          PaddingLeft: =1
                                           PaddingRight: =2
                                           PaddingTop: =2
                                         Children:
@@ -794,7 +797,7 @@ Screens:
                                                 DisabledBorderColor: =ColorFade(If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto)), 0.6)
                                                 DisabledColor: =If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoTexto, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraTexto, 'Estado da reserva (Reservas)'.Confirmada, evVerdeEscuro, 'Estado da reserva (Reservas)'.'Em uso', evAgua, 'Estado da reserva (Reservas)'.Rejeitada, evFogoTexto, evMetalTexto))
                                                 DisabledFill: =If(!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva, Color.White, If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoFundo, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie)))
-                                                DisplayMode: =DisplayMode.View
+                                                DisplayMode: =DisplayMode.Disabled
                                                 Fill: =If(!IsBlank(locSai) && ThisItem.Reserva = locSai.Reserva, Color.White, If(ThisItem.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && ThisItem.Fim < Now(), evFogoFundo, Switch(ThisItem.'Estado da reserva', 'Estado da reserva (Reservas)'.'Por validar', evTerraFundo, 'Estado da reserva (Reservas)'.Confirmada, evVerdeFundo, 'Estado da reserva (Reservas)'.'Em uso', evAguaFundo, 'Estado da reserva (Reservas)'.Rejeitada, evFogoFundo, evSuperficie)))
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =28
@@ -827,7 +830,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 1100, Parent.Height)
+                                    Height: =If(conSaiConteudo.Width - 32 - 2 < 2 * 320 + 16, 1100, Parent.Height - 2)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =10
                                     LayoutJustifyContent: =LayoutJustifyContent.Start
@@ -1106,7 +1109,7 @@ Screens:
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
                                                 Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' && drpSaiLVolta.Selected.Value <> "Ainda não volta"
-                                                Width: =72
+                                                Width: =Min(72, Parent.TemplateWidth - 205)
                                                 X: =204
                                                 Y: =58
                                           - lblSaiLSobraRot:
@@ -1116,9 +1119,9 @@ Screens:
                                                 FocusedBorderThickness: =0
                                                 Height: =44
                                                 Size: =evTamMeta
-                                                Text: ="de " & ThisItem.Quantidade & " sobraram"
+                                                Text: ="de " & ThisItem.Quantidade & If(Parent.TemplateWidth < 420, "", " sobraram")
                                                 VerticalAlign: =VerticalAlign.Middle
-                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' && drpSaiLVolta.Selected.Value <> "Ainda não volta"
+                                                Visible: =locSai.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso' && !IsBlank(ThisItem.'Saída em') && IsBlank(ThisItem.'Devolução em') && ThisItem.Recurso.Tipo = 'Tipo (Recursos)'.'Consumível' && drpSaiLVolta.Selected.Value <> "Ainda não volta" && Parent.TemplateWidth >= 340
                                                 Width: =Max(40, Parent.TemplateWidth - 284)
                                                 Wrap: =false
                                                 X: =284
