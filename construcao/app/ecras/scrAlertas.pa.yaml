@@ -67,7 +67,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =1
-                              Height: =44
+                              Height: =46
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblNavAlertasApp:
@@ -77,7 +77,7 @@ Screens:
                                     Color: =Color.White
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =24
+                                    Height: =26
                                     Size: =evTamSeccao
                                     Text: ="DACEventReq"
                               - lblNavAlertasEmpresa:
@@ -119,15 +119,16 @@ Screens:
                                   {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
                                   {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
                                   {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
-                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Enviar pedidos e acompanhar o estado de cada um.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
-                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar e acompanhar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
                                   {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
                                   {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinHeight: =0
                         LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
                         ShowScrollbar: =Self.TemplateHeight <= 34
@@ -158,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -452,7 +453,6 @@ Screens:
                         LayoutGap: =0
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =16
                         PaddingLeft: =16
                         PaddingRight: =16
                         PaddingTop: =16
@@ -464,7 +464,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560 + 18 + 900, conAleConteudo.Height - 32 < 560, 900, conAleConteudo.Height - 32)
+                              Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, conAleLista.Height + 16 + conAleDetalhe.Height, conAleLista.Height) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
@@ -481,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, Parent.Height - 2)
+                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 560, conAleConteudo.Height - 32 < 560, 916 - 2, conAleConteudo.Height - 34)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -675,6 +675,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Em uso', Fim < Now()), Fim)
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "atraso", locAleRes: ThisItem, locAleRec: Blank(), locMsg: ""})
                                           TabIndex: =0
@@ -692,6 +693,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleAtrasoGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -705,6 +707,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: ="O fim foi a " & Text(ThisItem.Fim, "dd/mm hh:mm")
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleAtrasoGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -729,8 +732,8 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: ="Atrasada"
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recAleAtrasoGLinha:
                                               Control: Rectangle@2.3.0
@@ -753,6 +756,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Filter(colAleStock, Coalesce(Stock, 0) < Coalesce('Stock mínimo', 0))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "stock", locAleRec: With({g: ThisItem.Recurso}, LookUp(Recursos, Recurso = g)), locAleRes: Blank(), locMsg: ""}); Reset(txtAleRepor)
                                           TabIndex: =0
@@ -770,6 +774,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleStockGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -783,6 +788,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.'Código' & "  ·  stock " & Coalesce(ThisItem.Stock, 0) & " de mínimo " & Coalesce(ThisItem.'Stock mínimo', 0)
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleStockGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -807,8 +813,8 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: ="Stock baixo"
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recAleStockGLinha:
                                               Control: Rectangle@2.3.0
@@ -831,6 +837,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =Sort(Filter(Reservas, 'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar', 'Início' < DateAdd(Now(), 1, TimeUnit.Days)), 'Início')
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "validar", locAleRes: ThisItem, locAleRec: Blank(), locMsg: ""})
                                           TabIndex: =0
@@ -848,6 +855,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.'Número' & "  ·  " & ThisItem.Cliente.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleValidarGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -861,6 +869,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =If(ThisItem.'Início' < Now(), "Já começou a ", "Começa a ") & Text(ThisItem.'Início', "dd/mm hh:mm")
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleValidarGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -885,8 +894,8 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: ="Por validar"
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recAleValidarGLinha:
                                               Control: Rectangle@2.3.0
@@ -909,6 +918,7 @@ Screens:
                                           FocusedBorderThickness: =1
                                           Items: =colAleConflitos
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locAleTipo: "conflito", locAleRes: With({g: ThisItem.reservaid}, LookUp(Reservas, Reserva = g)), locAleRec: With({g: ThisItem.recursoid}, LookUp(Recursos, Recurso = g)), locMsg: ""})
                                           TabIndex: =0
@@ -926,6 +936,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.numero & "  ·  " & ThisItem.recurso
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleConflitosGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -939,6 +950,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: ="Reservado a partir de " & Text(ThisItem.inicio, "dd/mm hh:mm")
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnAleConflitosGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -963,8 +975,8 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.estado
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recAleConflitosGLinha:
                                               Control: Rectangle@2.3.0
@@ -985,15 +997,10 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 900, Parent.Height - 2)
+                                    Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, 38 + lblAleDetTitulo.Height + lblAleDetSub.Height + If(conAleDetCliente.Visible, 30 + conAleDetCliente.Height + conAleDetPeriodo.Height + conAleDetEstado.Height, 0) + If(conAleDetRecurso.Visible, 10 + conAleDetRecurso.Height, 0) + If(conAleDetCodigo.Visible, 126 + conAleDetCodigo.Height + conAleDetStock.Height + conAleDetMinimo.Height, 0) + If(btnAleAbrirSaidas.Visible, 54, 0) + If(btnAleAbrirReserva.Visible, 54, 0) + If(btnAleAbrirRecurso.Visible, 54, 0) + 16, conAleLista.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =10
-                                    LayoutJustifyContent: =LayoutJustifyContent.Start
                                     LayoutMinWidth: =0
-                                    LayoutOverflowY: =LayoutOverflow.Scroll
                                     PaddingBottom: =16
-                                    PaddingLeft: =20
-                                    PaddingRight: =20
                                     PaddingTop: =16
                                     RadiusBottomLeft: =26
                                     RadiusBottomRight: =26
@@ -1001,446 +1008,521 @@ Screens:
                                     RadiusTopRight: =26
                                     Width: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
-                                    - lblAleDetTitulo:
-                                        Control: Label@2.5.1
+                                    - conAleDetalheCorpo:
+                                        Control: GroupContainer@1.5.0
+                                        Variant: AutoLayout
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Bold
-                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
-                                          Size: =evTamSeccao
-                                          Text: =Switch(locAleTipo, "stock", "Consumível " & locAleRec.Nome, "", "Escolhe um alerta na lista", "Reserva " & locAleRes.'Número')
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - lblAleDetSub:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTextoSuave
-                                          FocusedBorderThickness: =2
-                                          Height: =24
-                                          Size: =evTamMeta
-                                          Text: |-
-                                            =Switch(locAleTipo, "atraso", "O fim já passou e ainda há recursos fora. Regista a devolução em Saídas e devoluções ou contacta o cliente.", "stock", If(Coalesce(locAleRec.Stock, 0) < Coalesce(locAleRec.'Stock mínimo', 0), "O stock está abaixo do mínimo.", "O stock já não está abaixo do mínimo.") & " Regista aqui as unidades que chegaram: somam-se ao stock e ficam no registo de atividade.", "validar", "Começa nas próximas 24 horas (ou já começou) e ainda não foi validada.", "conflito", "Um recurso desta reserva está em manutenção ou inativo. Põe o recurso Disponível, ou rejeita ou cancela a reserva.", "Os mesmos alertas seguem por e-mail para os Gestores todos os dias às 8:00. O aviso de stock baixo chega logo que o stock desce.")
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetCliente:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetClienteRot.Height, lblAleDetCliente.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                          FillPortions: =1
+                                          LayoutDirection: =LayoutDirection.Vertical
+                                          LayoutGap: =10
+                                          LayoutJustifyContent: =LayoutJustifyContent.Start
+                                          LayoutMinHeight: =0
+                                          LayoutMinWidth: =0
+                                          LayoutOverflowY: =LayoutOverflow.Scroll
+                                          PaddingLeft: =20
+                                          PaddingRight: =20
                                         Children:
-                                          - lblAleDetClienteRot:
+                                          - lblAleDetTitulo:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * Self.Size * 0.72 / Max(1, Self.Width - 30), 0))
+                                                Size: =evTamSeccao
+                                                Text: =Switch(locAleTipo, "stock", "Consumível " & locAleRec.Nome, "", "Escolhe um alerta na lista", "Reserva " & locAleRes.'Número')
+                                                VerticalAlign: =VerticalAlign.Top
+                                          - lblAleDetSub:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AutoHeight: =true
                                                 Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =24
                                                 Size: =evTamMeta
-                                                Text: ="Cliente"
+                                                Text: |-
+                                                  =Switch(locAleTipo, "atraso", "O fim já passou e ainda há recursos fora. Regista a devolução em Saídas e devoluções ou contacta o cliente.", "stock", If(Coalesce(locAleRec.Stock, 0) < Coalesce(locAleRec.'Stock mínimo', 0), "O stock está abaixo do mínimo.", "O stock já não está abaixo do mínimo.") & " Regista aqui as unidades que chegaram: somam-se ao stock e ficam no registo de atividade.", "validar", "Começa nas próximas 24 horas (ou já começou) e ainda não foi validada.", "conflito", "Um recurso desta reserva está em manutenção ou inativo. Põe o recurso Disponível, ou rejeita ou cancela a reserva.", "Os mesmos alertas seguem por e-mail para os Gestores todos os dias às 8:00. O aviso de stock baixo chega logo que o stock desce.")
                                                 VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetCliente:
+                                          - conAleDetCliente:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetClienteRot.Height + lblAleDetCliente.Height, Max(lblAleDetClienteRot.Height, lblAleDetCliente.Height))
+                                                Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetClienteRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Cliente"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetCliente:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =locAleRes.Cliente.Nome
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetClienteRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetClienteRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetClienteRot.Height, 0)
+                                          - conAleDetPeriodo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetPeriodoRot.Height + lblAleDetPeriodo.Height, Max(lblAleDetPeriodoRot.Height, lblAleDetPeriodo.Height))
+                                                Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetPeriodoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Período"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetPeriodo:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =Text(locAleRes.'Início', "dd/mm/yyyy hh:mm") & " – " & If(Text(locAleRes.'Início', "yyyymmdd") = Text(locAleRes.Fim, "yyyymmdd"), Text(locAleRes.Fim, "hh:mm"), Text(locAleRes.Fim, "dd/mm/yyyy hh:mm"))
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetPeriodoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetPeriodoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetPeriodoRot.Height, 0)
+                                          - conAleDetEstado:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetEstadoRot.Height + lblAleDetEstado.Height, Max(lblAleDetEstadoRot.Height, lblAleDetEstado.Height))
+                                                Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetEstadoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Estado"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetEstado:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =Text(locAleRes.'Estado da reserva')
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetEstadoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetEstadoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetEstadoRot.Height, 0)
+                                          - conAleDetRecurso:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetRecursoRot.Height + lblAleDetRecurso.Height, Max(lblAleDetRecursoRot.Height, lblAleDetRecurso.Height))
+                                                Visible: =locAleTipo = "conflito" && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetRecursoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Recurso"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetRecurso:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =locAleRec.Nome & "  ·  " & locAleRec.'Código' & "  ·  " & Text(locAleRec.'Estado do recurso')
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetRecursoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetRecursoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetRecursoRot.Height, 0)
+                                          - conAleDetCodigo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetCodigoRot.Height + lblAleDetCodigo.Height, Max(lblAleDetCodigoRot.Height, lblAleDetCodigo.Height))
+                                                Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetCodigoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Código"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetCodigo:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =locAleRec.'Código'
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetCodigoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetCodigoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetCodigoRot.Height, 0)
+                                          - conAleDetStock:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetStockRot.Height + lblAleDetStock.Height, Max(lblAleDetStockRot.Height, lblAleDetStock.Height))
+                                                Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetStockRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Stock"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetStock:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =Coalesce(locAleRec.Stock, 0) & " unidades"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetStockRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetStockRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetStockRot.Height, 0)
+                                          - conAleDetMinimo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: ManualLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =If(Self.Width < 420, lblAleDetMinimoRot.Height + lblAleDetMinimo.Height, Max(lblAleDetMinimoRot.Height, lblAleDetMinimo.Height))
+                                                Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
+                                                Width: =conAleDetalhe.Width - 40
+                                              Children:
+                                                - lblAleDetMinimoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTextoSuave
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =If(Parent.Width < 420, 27, Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)))
+                                                      PaddingBottom: =0
+                                                      PaddingRight: =0
+                                                      Size: =evTamMeta
+                                                      Text: ="Stock mínimo"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Max(150, Min(197, Parent.Width - 270)))
+                                                      X: =0
+                                                      Y: =0
+                                                - lblAleDetMinimo:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AutoHeight: =true
+                                                      Color: =evTexto
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                      PaddingRight: =0
+                                                      Text: =Coalesce(locAleRec.'Stock mínimo', 0) & " unidades"
+                                                      VerticalAlign: =VerticalAlign.Top
+                                                      Width: =If(Parent.Width < 420, Parent.Width, Parent.Width - lblAleDetMinimoRot.Width)
+                                                      X: =If(Parent.Width < 420, 0, lblAleDetMinimoRot.Width)
+                                                      Y: =If(Parent.Width < 420, lblAleDetMinimoRot.Height, 0)
+                                          - lblAleReporRot:
                                               Control: Label@2.5.1
                                               Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =locAleRes.Cliente.Nome
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetPeriodo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetPeriodoRot.Height, lblAleDetPeriodo.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
-                                        Children:
-                                          - lblAleDetPeriodoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Período"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetPeriodo:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =Text(locAleRes.'Início', "dd/mm/yyyy hh:mm") & " – " & If(Text(locAleRes.'Início', "yyyymmdd") = Text(locAleRes.Fim, "yyyymmdd"), Text(locAleRes.Fim, "hh:mm"), Text(locAleRes.Fim, "dd/mm/yyyy hh:mm"))
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetEstado:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetEstadoRot.Height, lblAleDetEstado.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
-                                        Children:
-                                          - lblAleDetEstadoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Estado"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetEstado:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =Text(locAleRes.'Estado da reserva')
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetRecurso:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetRecursoRot.Height, lblAleDetRecurso.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo = "conflito" && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
-                                        Children:
-                                          - lblAleDetRecursoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Recurso"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetRecurso:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =locAleRec.Nome & "  ·  " & locAleRec.'Código' & "  ·  " & Text(locAleRec.'Estado do recurso')
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetCodigo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetCodigoRot.Height, lblAleDetCodigo.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
-                                        Children:
-                                          - lblAleDetCodigoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Código"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetCodigo:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =locAleRec.'Código'
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetStock:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetStockRot.Height, lblAleDetStock.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
-                                        Children:
-                                          - lblAleDetStockRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Stock"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetStock:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =Coalesce(locAleRec.Stock, 0) & " unidades"
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conAleDetMinimo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =Max(lblAleDetMinimoRot.Height, lblAleDetMinimo.Height)
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =12
-                                          PaddingRight: =2
-                                          Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
-                                        Children:
-                                          - lblAleDetMinimoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTextoSuave
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Size: =evTamMeta
-                                                Text: ="Stock mínimo"
-                                                VerticalAlign: =VerticalAlign.Top
-                                                Width: =140
-                                          - lblAleDetMinimo:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                Color: =evTexto
-                                                FillPortions: =1
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(28, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                LayoutMinWidth: =0
-                                                Text: =Coalesce(locAleRec.'Stock mínimo', 0) & " unidades"
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - lblAleReporRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Unidades que chegaram"
-                                          Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
-                                    - conAleRepor:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =52
-                                          LayoutAlignItems: =LayoutAlignItems.Center
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =8
-                                          PaddingBottom: =2
-                                          PaddingLeft: =1
-                                          PaddingRight: =1
-                                          PaddingTop: =2
-                                          Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
-                                        Children:
-                                          - txtAleRepor:
-                                              Control: Classic/TextInput@2.3.2
-                                              Properties:
-                                                AccessibleLabel: ="Unidades que chegaram"
-                                                AlignInContainer: =AlignInContainer.Center
-                                                BorderColor: =evBorda
-                                                Color: =evTexto
-                                                Default: =""
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                FocusedBorderColor: =evVerde
-                                                FocusedBorderThickness: =2
-                                                Format: =TextFormat.Number
-                                                Height: =48
-                                                HintText: |-
-                                                  ="Ex.: 50"
-                                                HoverBorderColor: =evVerde
-                                                LayoutMinWidth: =0
-                                                MaxLength: =6
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
+                                                Height: =24
                                                 Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Width: =Min(120, Parent.Width - 160)
-                                          - btnAleRepor:
+                                                Text: ="Unidades que chegaram"
+                                                Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
+                                          - conAleRepor:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =52
+                                                LayoutAlignItems: =LayoutAlignItems.Center
+                                                LayoutDirection: =LayoutDirection.Horizontal
+                                                LayoutGap: =8
+                                                PaddingBottom: =2
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                PaddingTop: =2
+                                                Visible: =locAleTipo = "stock" && !IsBlank(locAleRec)
+                                              Children:
+                                                - txtAleRepor:
+                                                    Control: Classic/TextInput@2.3.2
+                                                    Properties:
+                                                      AccessibleLabel: ="Unidades que chegaram"
+                                                      AlignInContainer: =AlignInContainer.Center
+                                                      BorderColor: =evBorda
+                                                      Color: =evTexto
+                                                      Default: =""
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      FocusedBorderColor: =evVerde
+                                                      FocusedBorderThickness: =2
+                                                      Format: =TextFormat.Number
+                                                      Height: =48
+                                                      HintText: |-
+                                                        ="Ex.: 50"
+                                                      HoverBorderColor: =evVerde
+                                                      LayoutMinWidth: =0
+                                                      MaxLength: =6
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Width: =Min(120, Parent.Width - 160)
+                                                - btnAleRepor:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evVerde
+                                                      BorderThickness: =1
+                                                      Color: =Color.White
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =evVerde
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =Color.White
+                                                      HoverFill: =evVerdeEscuro
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                            !IsMatch(Trim(txtAleRepor.Text), "\d{1,6}") || Value(Trim(txtAleRepor.Text)) < 1 || Value(Trim(txtAleRepor.Text)) > 100000, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve as unidades que chegaram: um número inteiro de 1 a 100 000."}),
+                                                            UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Stock_Repor.Run(gblSessao.token, Text(locAleRec.Recurso), Trim(txtAleRepor.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false); IfError(Refresh('Linhas de reserva'), false); ClearCollect(colAleStock, Sort(Filter(Recursos, Tipo = 'Tipo (Recursos)'.'Consumível', 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo), Nome)); Clear(colAleConflitos); ForAll(Filter(Recursos, Tipo <> 'Tipo (Recursos)'.'Consumível', 'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Disponível') As r, With({g: r.Recurso}, ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, Fim > Now(), IsBlank('Saída em')) As l, With({a: LookUp(Reservas, Reserva = l.Reserva.Reserva)}, If(a.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || a.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada, Collect(colAleConflitos, {reservaid: a.Reserva, numero: a.'Número', recursoid: r.Recurso, recurso: r.Nome, estado: Text(r.'Estado do recurso'), inicio: l.'Início'}))))));
+                                                                    UpdateContext({locAleRec: With({g: locAleRec.Recurso}, LookUp(Recursos, Recurso = g))});
+                                                                    Reset(txtAleRepor);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerdeEscuro
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: =If(locAOcupado, "A gravar…", "Repor stock")
+                                                      Width: =150
+                                          - conAleSepAcoes:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                Fill: =evLinha
+                                                FillPortions: =0
+                                                Height: =1
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                          - btnAleAbrirSaidas:
                                               Control: Classic/Button@2.2.0
                                               Properties:
-                                                BorderColor: =evVerde
+                                                AlignInContainer: =AlignInContainer.Start
+                                                BorderColor: =evBorda
                                                 BorderThickness: =1
-                                                Color: =Color.White
+                                                Color: =evTexto
                                                 DisabledBorderColor: =evLinha
                                                 DisabledColor: =evTextoSuave
                                                 DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =evVerde
+                                                Fill: =Color.White
                                                 FontWeight: =FontWeight.Semibold
                                                 Height: =44
-                                                HoverColor: =Color.White
-                                                HoverFill: =evVerdeEscuro
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                      !IsMatch(Trim(txtAleRepor.Text), "\d{1,6}") || Value(Trim(txtAleRepor.Text)) < 1 || Value(Trim(txtAleRepor.Text)) > 100000, UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve as unidades que chegaram: um número inteiro de 1 a 100 000."}),
-                                                      UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Stock_Repor.Run(gblSessao.token, Text(locAleRec.Recurso), Trim(txtAleRepor.Text)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              IfError(Refresh(Reservas), false); IfError(Refresh(Recursos), false); IfError(Refresh('Linhas de reserva'), false); ClearCollect(colAleStock, Sort(Filter(Recursos, Tipo = 'Tipo (Recursos)'.'Consumível', 'Estado do recurso' <> 'Estado do recurso (Recursos)'.Inativo), Nome)); Clear(colAleConflitos); ForAll(Filter(Recursos, Tipo <> 'Tipo (Recursos)'.'Consumível', 'Estado do recurso' <> 'Estado do recurso (Recursos)'.'Disponível') As r, With({g: r.Recurso}, ForAll(Filter('Linhas de reserva', Recurso.Recurso = g, Fim > Now(), IsBlank('Saída em')) As l, With({a: LookUp(Reservas, Reserva = l.Reserva.Reserva)}, If(a.'Estado da reserva' = 'Estado da reserva (Reservas)'.'Por validar' || a.'Estado da reserva' = 'Estado da reserva (Reservas)'.Confirmada, Collect(colAleConflitos, {reservaid: a.Reserva, numero: a.'Número', recursoid: r.Recurso, recurso: r.Nome, estado: Text(r.'Estado do recurso'), inicio: l.'Início'}))))));
-                                                              UpdateContext({locAleRec: With({g: locAleRec.Recurso}, LookUp(Recursos, Recurso = g))});
-                                                              Reset(txtAleRepor);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =Color.White
-                                                PressedFill: =evVerdeEscuro
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: =Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas, ScreenTransition.None)
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
                                                 RadiusBottomLeft: =10
                                                 RadiusBottomRight: =10
                                                 RadiusTopLeft: =10
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Text: =If(locAOcupado, "A gravar…", "Repor stock")
-                                                Width: =150
-                                    - conAleSepAcoes:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          Fill: =evLinha
-                                          FillPortions: =0
-                                          Height: =1
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                    - btnAleAbrirSaidas:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Start
-                                          BorderColor: =evBorda
-                                          BorderThickness: =1
-                                          Color: =evTexto
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          Fill: =Color.White
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =evTexto
-                                          HoverFill: =evSuperficie
-                                          OnSelect: =Set(gblAbrirReserva, locAleRes); Navigate(scrSaidas, ScreenTransition.None)
-                                          PressedColor: =evTexto
-                                          PressedFill: =evSuperficie
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Abrir em Saídas e devoluções"
-                                          Visible: =locAleTipo = "atraso" && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
-                                          Width: =Min(280, Parent.Width - 42)
-                                    - btnAleAbrirReserva:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Start
-                                          BorderColor: =evBorda
-                                          BorderThickness: =1
-                                          Color: =evTexto
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          Fill: =Color.White
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =evTexto
-                                          HoverFill: =evSuperficie
-                                          OnSelect: =Set(gblAbrirReserva, locAleRes); Navigate(scrReservas, ScreenTransition.None)
-                                          PressedColor: =evTexto
-                                          PressedFill: =evSuperficie
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Abrir em Reservas"
-                                          Visible: =locAleTipo in ["validar", "conflito"] && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
-                                          Width: =Min(280, Parent.Width - 42)
-                                    - btnAleAbrirRecurso:
-                                        Control: Classic/Button@2.2.0
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Start
-                                          BorderColor: =evBorda
-                                          BorderThickness: =1
-                                          Color: =evTexto
-                                          DisabledBorderColor: =evLinha
-                                          DisabledColor: =evTextoSuave
-                                          DisabledFill: =evSuperficie
-                                          Fill: =Color.White
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =44
-                                          HoverColor: =evTexto
-                                          HoverFill: =evSuperficie
-                                          OnSelect: =Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos, ScreenTransition.None)
-                                          PressedColor: =evTexto
-                                          PressedFill: =evSuperficie
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Text: ="Abrir o recurso em Recursos"
-                                          Visible: =locAleTipo in ["conflito", "stock"] && !IsBlank(locAleRec)
-                                          Width: =Min(280, Parent.Width - 42)
+                                                Text: ="Abrir em Saídas e devoluções"
+                                                Visible: =locAleTipo = "atraso" && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =Min(280, Parent.Width - 42)
+                                          - btnAleAbrirReserva:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =Color.White
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: =Set(gblAbrirReserva, locAleRes); Navigate(scrReservas, ScreenTransition.None)
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Abrir em Reservas"
+                                                Visible: =locAleTipo in ["validar", "conflito"] && locAleTipo in ["atraso", "validar", "conflito"] && !IsBlank(locAleRes)
+                                                Width: =Min(280, Parent.Width - 42)
+                                          - btnAleAbrirRecurso:
+                                              Control: Classic/Button@2.2.0
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Start
+                                                BorderColor: =evBorda
+                                                BorderThickness: =1
+                                                Color: =evTexto
+                                                DisabledBorderColor: =evLinha
+                                                DisabledColor: =evTextoSuave
+                                                DisabledFill: =evSuperficie
+                                                Fill: =Color.White
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =44
+                                                HoverColor: =evTexto
+                                                HoverFill: =evSuperficie
+                                                OnSelect: =Set(gblAbrirRecurso, locAleRec); Navigate(scrRecursos, ScreenTransition.None)
+                                                PressedColor: =evTexto
+                                                PressedFill: =evSuperficie
+                                                RadiusBottomLeft: =10
+                                                RadiusBottomRight: =10
+                                                RadiusTopLeft: =10
+                                                RadiusTopRight: =10
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Text: ="Abrir o recurso em Recursos"
+                                                Visible: =locAleTipo in ["conflito", "stock"] && !IsBlank(locAleRec)
+                                                Width: =Min(280, Parent.Width - 42)
+                        - conAleFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =If(conAleConteudo.Width - 32 - 2 < 2 * 320 + 16, Max(16, conAleConteudo.Height - 14 - conAlePaineis.Height), 16)
+                              LayoutDirection: =LayoutDirection.Vertical
+                              Visible: =conAleConteudo.Width - 32 - 2 < 2 * 320 + 16 || conAleConteudo.Height - 32 < 560
       - tmrAlertasSessao:
           Control: Timer@2.1.1
           Properties:
@@ -1462,7 +1544,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblAlertasMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1483,16 +1565,16 @@ Screens:
             - icoAlertasMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblAlertasMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

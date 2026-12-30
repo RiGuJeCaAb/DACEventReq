@@ -163,7 +163,7 @@ Cada linha é um critério do plano (secção 5.3). Guarda uma captura da app e 
 | T06 | RNF02 | Cinco palavras-passe erradas seguidas, depois a certa | À quinta, «Conta bloqueada… 5 minutos», com a hora do desbloqueio e o relógio a descer. Antes, «Tentativa falhada n de 5». A certa também é recusada até passarem 5 minutos |
 | T07 | RNF02 | Com o App Service parado (ou o URL errado na ligação), tentar entrar | «O serviço de verificação não respondeu. Esta tentativa não conta», e Tentativas falhadas não sobe |
 | T07a | RNF03 | Em Entrar, Pedir acesso, Recuperar e A minha conta, carregar no olho ao lado de cada palavra-passe | Mostra o que se escreveu; outra vez, esconde. Depois de enviar volta a esconder |
-| T07b | RNF03 | Em Pedir acesso, Recuperar (passo 2) e A minha conta, «Sugerir uma palavra-passe» | Os dois campos ficam com o mesmo valor no formato xxxxx-xxxxx-xxxxx (17 carateres, só minúsculas e algarismos sem i, l, o, 0 e 1), à vista, e o contador diz «Comprimento válido» |
+| T07b | RNF03 | Em Pedir acesso, Recuperar (passo 2) e A minha conta, «Sugerir uma palavra-passe» | Os dois campos ficam com o mesmo valor no formato xxxxx-xxxxx-xxxxx (17 carateres, com maiúsculas, minúsculas e algarismos, sem I, O, i, l, o, 0 e 1), à vista, e o contador diz «Comprimento válido» |
 | T08 | RNF03 | Abrir a linha do utilizador e o histórico do `EvReq_Sessao_Entrar` | Nenhuma palavra-passe em lado nenhum. No histórico, entradas e saídas protegidas aparecem ocultas |
 | T09 | RF03 | Recuperar a palavra-passe com o código do e-mail | Palavra-passe nova aceite, e-mail de aviso, sessões anteriores deixam de valer |
 | T10 | RF03 | Usar o mesmo código outra vez, um com mais de 15 minutos ou um errado | «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» A resposta é a mesma para um e-mail sem conta |
@@ -308,7 +308,7 @@ Cria e ativa `EvReq_Reserva_Criar` e `EvReq_Reserva_Decidir`. Os dois fluxos da 
 | B-T01 | Funcionário regista uma reserva amanhã, 10:00–12:00, uma sala com preço | Aparece em Por validar com número R-… e valor = 2 × preço |
 | B-T02 | Outra reserva para a mesma sala, 11:00–13:00 | Recusada: «já está reservado nesse período (R-…)» |
 | B-T03 | Reserva com um consumível acima do stock | Recusada com a quantidade disponível |
-| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 não aparece entre as livres e conta em «n ocupados» |
+| B-T04 | Disponibilidade, amanhã, 09:00–18:00 | A sala de B-T01 não aparece entre as livres e conta em «n ocupadas» |
 | B-T05 | Funcionário abre a reserva de B-T01 | Vê Cancelar, não vê Validar nem Rejeitar |
 | B-T06 | Gestor valida a reserva de B-T01 | Passa a Confirmada, o cliente recebe o e-mail de confirmação |
 | B-T07 | Gestor rejeita outra reserva sem motivo, depois com motivo | Primeiro recusa, depois Rejeitada e e-mail com o motivo |
@@ -857,7 +857,7 @@ A versão nova está em `azure/servico-hash`, no [DAC2627](https://github.com/Ri
 
 ## R3. App no Studio
 
-Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, na segunda. Elimina e cola de
+Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, nas outras duas. Elimina e cola de
 novo um ecrã de cada vez, como nas outras partes, e publica uma só vez, no fim. A ordem é esta: `scrEntrar`, `scrPainel`,
 `scrAlertas`, `scrClientes`, `scrConta`, `scrCriarConta`, `scrDisponibilidade`, `scrEstatisticas`, `scrNovoPedido`, `scrPedidos`,
 `scrPedidosClientes`, `scrRecuperar`, `scrRecursos`, `scrReservas`, `scrUtilizadores` e `scrSaidas`.
@@ -893,11 +893,48 @@ O `test_folgas.py` confirma as três primeiras linhas em todas as larguras de 36
 
 Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ecrã a 125 ou 150 %, e não só a 100 %.
 
+### Fundos, telemóveis e janelas baixas (30/12)
+
+Com a app publicada a 30/12 às 12:42, vista de 360 a 1855 px de largura, acertaram-se os pontos da tabela. Mudam outra vez
+os 16 ecrãs, que se colam pela mesma ordem e se publicam uma só vez. A App não muda. Começa por colar só o `scrNovoPedido`, que tem
+uma peça de cada, e confirma-o na pré-visualização com uma sessão de Cliente e um pedido escolhido, a 375 e a 1366 px, antes de
+colar os outros.
+
+| O que se via | Causa | O que muda |
+|---|---|---|
+| Cartões e botões a tocar no fundo da janela | Num contentor que desliza, o Power Apps não desenha a margem de baixo (`PaddingBottom`) | Um espaço no fim de cada página (`con…Fim`). Nos cartões, quem desliza passa a ser um contentor por dentro (`con…Corpo`), e o cartão guarda a margem |
+| No telemóvel, textos cortados na borda de um cartão com a sua própria barra, ou um vazio no fim dele | A altura do cartão era um número fixo | Empilhados, os cartões têm a altura do que levam dentro, e só a página desliza |
+| No telemóvel, contactos e observações partidos em linhas curtas | O nome do campo ocupava 140 px ao lado do valor | Com menos de 420 px o nome fica por cima do valor. A partir daí ficam lado a lado, com 150 a 197 px para o nome |
+| Nomes com reticências nas listas, sem maneira de os ler | Só têm uma linha | O texto inteiro aparece ao passar o rato. Num telemóvel, onde não há rato, aparece na faixa das mensagens quando se toca nele, nas listas que não abrem um detalhe |
+| O contorno direito das listas cortado em telemóveis de 360 e 375 px, e o dos cartões da Disponibilidade até aos 390 | Uma galeria que estica, sem largura mínima escrita, não desce dos 320 px que o Studio lhe dá | `LayoutMinWidth = 0` em 23 galerias |
+| Em Utilizadores, com o telemóvel deitado, o botão da direita (Recusar ou Bloquear) só com metade do contorno | Os dois botões enchiam a fila ao píxel, e os 2 px de margem estavam todos do lado esquerdo | 1 px de cada lado |
+| Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, e a letra do menu com menos 1 ponto quando a barra de deslocamento aparece |
+| «Confirmadas» em duas linhas no separador | O mínimo de 96 px era curto para o texto | 101 ou 109 nas Reservas, 122 nos Recursos e na Disponibilidade |
+| Pormenores: margem a mais em «Convertido em reserva», duas linhas quase coladas no fim dos pedidos enviados, nomes de ficheiros encostados à linha de baixo, o título de Os meus pedidos acima do meio dos botões | Valores contados à letra ou fixos | Largura das pílulas compridas, linhas de 56 px, o traço só quando a lista está vazia e a altura do título |
+| O título «Conta bloqueada por 5 tentativas falhadas» sem a segunda linha, em todas as larguras, e noutros textos a última linha tapada só em algumas: «Departamento de Marketing» em Clientes com o telemóvel deitado, o e-mail de uma conta, «Funcionário» em A minha conta | A altura destes textos é uma conta (letras a dividir pela largura) que por vezes dava uma linha a menos | Contas que chegam sempre. Em A minha conta a pílula «Ativa» passa para a linha do perfil, e o nome fica com a largura toda |
+| «Aparece à direita» em Enviar pedido, que num telemóvel fica em baixo, e «validar» no mosaico Reservas de quem não valida | Texto igual para todos | «Aparece em Pedidos enviados» e «Registar e acompanhar reservas e requisições» |
+| «e-mail» partido no hífen, no primeiro passo de Recuperar, em todos os computadores e tablets | O cartão tem 460 px de largura e a frase quebrava aí | A mesma frase por outra ordem: «Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.» |
+| Cinco textos que não diziam bem o que se passava: «Período de .» enquanto as Estatísticas calculam, «Não há reservas neste separador.» quando foi a pesquisa que não encontrou nada, «2 ocupados» por baixo de Salas, «Ainda não volta deixa-o fora.» na devolução e um mosaico do Cliente sem falar em enviar pedidos | Textos fixos, anotados na revisão de 29/12 | «A calcular o período.», «Sem resultados neste separador.» nas cinco listas com pesquisa, «2 ocupadas» e «1 livre», «Com «Ainda não volta», o recurso continua fora.» e «Enviar pedidos e acompanhar o estado de cada um.» |
+
+A sugestão de palavra-passe junta agora maiúsculas, minúsculas e algarismos (teste T07b). A app continua a pedir só os 15 carateres.
+
+Há 27 contentores novos e não sai nenhum controlo. Quinze são o espaço do fim da página, um em cada ecrã menos no Painel, e dez são
+os `con…Corpo` dos cartões. Os outros dois são o `conNovJuntar`, que dá folga ao contorno do botão «Juntar anexos», e o
+`conContaDadosPerfil`, a linha do perfil e da pílula em A minha conta. Um contentor novo que divide uma linha com outro precisa de
+`LayoutMinWidth = 0`, senão fica com os 250 px que o Studio lhe dá e tapa o que está ao lado.
+
+Quem mexer nestas alturas tem de respeitar duas regras. A barra de deslocamento tira 15 px à largura, os textos ocupam mais linhas e os
+cartões crescem. Por isso, empilhada, a página desliza sempre, nem que sejam 2 px, e a largura dos dados vem do cartão e não do
+contentor que desliza. Sem isso a barra podia aparecer e desaparecer sem parar em alguns tamanhos de janela.
+
+O `test_folgas.py` tem um teste para as sete primeiras linhas da tabela, para os separadores e para estas duas regras. Tem outro que faz,
+de 360 a 1900 px, a conta das linhas de cada texto sem altura automática, com os nomes e os e-mails dos dados de exemplo.
+
 ## R4. Testes
 
 | Teste | Passos | Esperado |
 |---|---|---|
-| R-T01 | Em Esqueci-me da palavra-passe, pedir um código com o e-mail de uma conta que existe e escrever 000000. Repetir com um e-mail sem conta | O código chega ao e-mail guardado na conta. Das duas vezes a resposta é «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
+| R-T01 | Em Esqueci-me da palavra-passe, pedir um código com o e-mail de uma conta que existe. Escrever 000000 no código e, nos dois campos, a mesma palavra-passe inventada com pelo menos 15 carateres, e carregar em Definir palavra-passe. Repetir tudo com um e-mail sem conta | O código chega ao e-mail guardado na conta. Das duas vezes a resposta é «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
 | R-T02 | Depois de publicar o serviço, entrar com uma conta que já existia | Abre o Painel |
 | R-T03 | Como Cliente, enviar a ficha Word preenchida só nos cinco campos obrigatórios e carregar em Atualizar | A leitura fica «Lida», com o tipo, o recurso e o dia com as horas, e mais nenhum campo. Com a versão antiga do serviço ficava «Incompleta», com as instruções da ficha nos campos opcionais |
 | R-T04 | Falhar cinco vezes a entrada com um e-mail e depois uma vez com outro | O segundo mostra «Tentativa falhada 1 de 5», sem o relógio |
@@ -957,8 +994,9 @@ Funcionário ativo em Registada por, Saída por, Devolução por e Fatura prepar
 Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
 
 **Antes de repetir, repõe o stock no ecrã Recursos:** apagar as reservas não devolve o que elas gastaram. Cada corrida gasta 80
-Cordões para crachá, 65 Crachás em PVC, 54 Garrafas de água, 8 Marcadores para flipchart e 7 Pacotes de café. Com o stock do
-05, à sexta corrida seguida já não há para a T-10 nem para a T-14, e o registo diz que consumível falta.
+Cordões para crachá, 65 Crachás em PVC, 54 Garrafas de água, 8 Marcadores para flipchart e 7 Pacotes de café. Os testes gastam
+mais 10 Pacotes de café na T-01: saem 12 no D1-T04 e voltam 2 no D1-T07. Com o stock do 05, à sexta corrida seguida já não há
+para a T-10 nem para a T-14, e o registo diz que consumível falta.
 
 **Recursos novos:** Sala Arrábida (22 €/h), Coluna de som portátil (12 €/h), Projetor portátil (18 €/h, **Em manutenção**),
 Pacotes de café (2,00 €/un., stock 200, mínimo 20) e Sacos de oferta (1,50 €/un., stock 6, **abaixo do mínimo** de 25). Os

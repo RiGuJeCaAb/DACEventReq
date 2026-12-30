@@ -315,6 +315,8 @@ def test_todas_as_areas_prontas_tem_ecra():
     assert prontas <= set(gerar.ECRA_DA_AREA), prontas - set(gerar.ECRA_DA_AREA)
     for ecra in gerar.ECRA_DA_AREA.values():
         assert ecra + '.pa.yaml' in gerar.ECRAS, ecra
+    # o Cliente envia os pedidos a partir de Os meus pedidos, e o mosaico tem de o dizer
+    assert next(texto for i, _, texto, *_ in gerar.MOSAICOS if i == 'pedidos').startswith('Enviar pedidos')
 
 
 def test_preco_vai_com_ponto_decimal():
@@ -466,7 +468,7 @@ def test_pilulas_das_listas_tem_largura_pelo_texto():
     # Com largura fixa (150) a pílula tirava espaço ao nome e ao detalhe («50 luga…»), e «manutençã» não cabia na de 140
     for nome, c in todos():
         if isinstance(nome, str) and re.match(r'btn\w+GEstado$', nome) and nome != 'btnDispGEstado':  # a dos cartões da Disponibilidade sai quando é estreito
-            assert c['Properties']['Width'] == '=Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)', nome
+            assert c['Properties']['Width'] == '=Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)', nome
             assert 'Self.Width' in c['Properties']['X'], nome
             # numa lista estreita a pílula desce para a linha do detalhe e o nome fica com a largura toda
             assert 'Parent.TemplateWidth < 520' in c['Properties']['Y'], nome
@@ -491,6 +493,13 @@ def test_listas_vazias_escondem_a_galeria():
     for nome in ('galUtilLista', 'galRecursoLista', 'galCliLista', 'galResLista', 'galPedLista'):
         # pode juntar uma condição antes (Os meus pedidos mostra uma de duas listas, conforme a pílula escolhida)
         assert listas[nome]['Properties']['Visible'].endswith('!IsEmpty(Self.AllItems)'), nome
+    # onde há pesquisa, o aviso não diz que o separador está vazio quando foi a pesquisa que não encontrou nada
+    por_nome = {n: c for n, c in todos() if isinstance(n, str)}
+    pesquisas = sorted(n for n in por_nome if n.startswith('txt') and n.endswith('Pesquisa'))
+    assert len(pesquisas) == 5, pesquisas
+    for nome in pesquisas:
+        aviso = por_nome['lbl' + nome[3:-len('Pesquisa')] + 'Vazio']['Properties']['Text']
+        assert aviso.startswith(f'=If(IsBlank({nome}.Text), ') and aviso.endswith(', "Sem resultados neste separador.")'), aviso
 
 
 def test_subtitulo_do_painel_tem_altura_pelas_linhas():
@@ -635,6 +644,10 @@ def test_dados_das_fichas_quebram_linha_por_baixo_do_rotulo():
 def test_disponibilidade_so_mostra_os_livres():
     gal = next(c for n, c in todos() if n == 'galDispLista')
     assert "'Em manutenção'" in gal['Properties']['Items'] and 'IsBlank(LookUp(colDispOcupacoes' in gal['Properties']['Items']
+    # as contagens concordam com o que contam: «1 livre», «2 salas ocupadas» e «2 equipamentos ocupados»
+    texto = {n: c['Properties']['Text'] for n, c in todos() if n in ('btnDispResumoLivres', 'btnDispResumoOcupados')}
+    assert '" livre", " livres")' in texto['btnDispResumoLivres']
+    assert '" ocupad" & If(locTipo = "Equipamentos", "o", "a") & If(oc = 1, "", "s")' in texto['btnDispResumoOcupados']
 
 
 def test_titulo_que_estica_ao_lado_de_um_botao_pode_encolher():
@@ -695,7 +708,7 @@ def test_linhas_das_listas_com_folga_em_baixo_na_lista_estreita():
         p = c.get('Properties', {}) if isinstance(c, dict) else {}
         if re.match(r'btn\w+GEstado$', nome):
             assert p['Y'] == f'=If({estreita}, 72, 22)' and p['Height'] == '=28', nome  # 72 + 28 + 12 = 112
-            assert p['X'].startswith(f'=If({estreita}, 16,'), nome
+            assert p['X'].startswith(f'=If({estreita}, 21,'), nome  # alinhada com o texto de cima, que tem 5 px de margem interna
         if re.match(r'lbl\w+GInfo$', nome) and nome != 'lblDispGInfo':
             assert p['Width'].startswith(f'=If({estreita}, Parent.TemplateWidth - 32,'), nome
 
@@ -820,9 +833,11 @@ def test_sugestao_de_palavra_passe_so_onde_se_escolhe():
         assert 'Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")' in t, nome
         assert 'locSugestao: ""' in t, nome  # limpa antes dos Reset
     assert 'Sequence(3)' not in _ecra('scrEntrar')
-    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, sem carateres que se confundem
-    alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra('scrConta')).group(1)
-    assert not set('ilo01') & set(alfabeto) and len(set(alfabeto)) == len(alfabeto) >= 30
+    # formato xxxxx-xxxxx-xxxxx: 17 carateres, acima do mínimo de 15, com maiúsculas, minúsculas e algarismos (pedido de
+    # 30/12) e sem carateres que se confundem. Cada um aparece uma vez na lista, para saírem todos com a mesma probabilidade
+    for nome in ['scrCriarConta', 'scrRecuperar', 'scrConta']:
+        alfabeto = re.search(r'With\(\{a: "(\w+)"\}, Concat\(Sequence\(3\)', _ecra(nome)).group(1)
+        assert sorted(alfabeto) == sorted(set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') - set('IOilo01')), nome
 
 
 def test_novo_pedido_com_ficha_em_branco_e_formulario_na_app():
@@ -1047,10 +1062,16 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
     assert 'Default: =locCodigo' in t
-    leitor, exportado = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))['bcrSaiLer']
-                         for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
-    assert leitor == exportado
+    novo, app = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))
+                 for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
+    assert novo['bcrSaiLer'] == app['bcrSaiLer']
+    # o rótulo e o campo do código também ficam como estão na app, para colar o ecrã não os mudar (30/12)
+    for nome, props in (('lblSaiCodigoRot', ('Height', 'Text', 'VerticalAlign')), ('txtSaiCodigo', ('AlignInContainer', 'Height', 'Width'))):
+        for prop in props:
+            assert novo[nome]['Properties'].get(prop) == app[nome]['Properties'].get(prop), (nome, prop)
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
+    # a ajuda diz o nome da opção entre aspas, para não se ler como parte da frase
+    assert 'Com «Ainda não volta», o recurso continua fora.' in novo['lblSaiDetSub']['Properties']['Text']
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
     fluxo = json.dumps(_acoes('EvReq_Saida_Registar'), ensure_ascii=False)
@@ -1096,6 +1117,9 @@ def test_estatisticas_so_para_o_gestor_e_exportam_as_linhas_das_barras():
     assert 'FirstN(Sort(AddColumns(GroupBy(colEstRes, cliente, g), n, CountRows(g)), n, SortOrder.Descending), 10)' in t
     assert "createdon >= d1, createdon < d2" in t and "'Início' >= d1, 'Início' < d2" in t
     assert 'EvReq_Estatisticas_Exportar.Run(gblSessao.token, locEstPeriodo, JSON(colEstGrupos, JSONFormat.Compact))' in t
+    # enquanto a primeira conta não acaba o período está vazio: não se lê «Período de .»
+    resumo = next(c for n, c in todos() if n == 'lblEstResumo')['Properties']['Text']
+    assert resumo.startswith('=If(IsBlank(locEstPeriodo), "A calcular o período.", "Período de " & locEstPeriodo & ".")'), resumo
     fluxo = json.dumps(_acoes('EvReq_Estatisticas_Exportar'), ensure_ascii=False)
     assert "item()?['dimensao']" in fluxo and "item()?['valor']" in fluxo and "item()?['n']" in fluxo
 
@@ -1183,6 +1207,10 @@ def test_menu_lateral_dentro_da_margem_e_com_todas_as_areas_a_vista():
         assert item['Height'] == '=Parent.TemplateHeight - 4' and p[f'icoNav{s}Item']['Y'] == '=Parent.TemplateHeight / 2 - 10', s
         # «Pedidos dos clientes» a negrito numa linha: 183 px com a Open Sans, a letra da app num Mac ou num iPad (30/12)
         assert item['PaddingRight'] == '=0' and 256 - 2 * 14 - int(item['PaddingLeft'][1:]) >= 183 and p[f'conNav{s}']['Width'] == '=256', s
+        # Com a barra de deslocamento à vista (linhas no mínimo de 34) sobram menos 15 px. A letra desce 1 ponto: com 14 o nome da área
+        # aberta partia-se em duas linhas, cortadas em cima e em baixo, numa janela com pouca altura (30/12)
+        assert item['Size'] == '=If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)', s
+        assert 256 - 2 * 14 - 15 - int(item['PaddingLeft'][1:]) >= 183 * 13 / 14, s
 
 
 def test_graficos_das_estatisticas_cabem_no_telemovel():

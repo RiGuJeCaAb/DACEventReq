@@ -67,7 +67,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =1
-                              Height: =44
+                              Height: =46
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblNavUtilizadoresApp:
@@ -77,7 +77,7 @@ Screens:
                                     Color: =Color.White
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =24
+                                    Height: =26
                                     Size: =evTamSeccao
                                     Text: ="DACEventReq"
                               - lblNavUtilizadoresEmpresa:
@@ -119,15 +119,16 @@ Screens:
                                   {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
                                   {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
                                   {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
-                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Enviar pedidos e acompanhar o estado de cada um.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
-                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar e acompanhar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
                                   {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
                                   {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinHeight: =0
                         LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
                         ShowScrollbar: =Self.TemplateHeight <= 34
@@ -158,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -452,7 +453,6 @@ Screens:
                         LayoutGap: =0
                         LayoutJustifyContent: =LayoutJustifyContent.Start
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =16
                         PaddingLeft: =16
                         PaddingRight: =16
                         PaddingTop: =16
@@ -464,7 +464,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600 + 18 + 980, conUtilConteudo.Height - 32 < 560, 980, conUtilConteudo.Height - 32)
+                              Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, conUtilLista.Height + 16 + conUtilDetalhe.Height, conUtilLista.Height) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
@@ -481,7 +481,7 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600, Parent.Height - 2)
+                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 600, conUtilConteudo.Height - 32 < 560, 996 - 2, conUtilConteudo.Height - 34)
                                     LayoutDirection: =LayoutDirection.Vertical
                                     LayoutGap: =12
                                     LayoutMinWidth: =0
@@ -661,7 +661,7 @@ Screens:
                                           Color: =evTextoSuave
                                           FocusedBorderThickness: =2
                                           Height: =32
-                                          Text: ="Não há contas neste separador."
+                                          Text: =If(IsBlank(txtUtilPesquisa.Text), "Não há contas neste separador.", "Sem resultados neste separador.")
                                           Visible: =IsEmpty(galUtilLista.AllItems)
                                     - galUtilLista:
                                         Control: Gallery@2.15.0
@@ -685,6 +685,7 @@ Screens:
                                                 Nome
                                             ))
                                           LayoutMinHeight: =120
+                                          LayoutMinWidth: =0
                                           OnSelect: |-
                                             =UpdateContext({locUtil: ThisItem, locMsg: ""}); Reset(drpUtilPerfil); Reset(drpUtilCliente); Reset(txtUtilMotivo)
                                           TabIndex: =0
@@ -702,6 +703,7 @@ Screens:
                                                 Height: =28
                                                 OnSelect: =Select(Parent)
                                                 Text: =ThisItem.Nome
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnUtilGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -715,6 +717,7 @@ Screens:
                                                 OnSelect: =Select(Parent)
                                                 Size: =evTamMeta
                                                 Text: =ThisItem.'E-mail' & "  ·  " & Text(ThisItem.Perfil)
+                                                Tooltip: =If(Len(Self.Text) * 11 > Self.Width - 10, Self.Text)
                                                 Width: =If(Parent.TemplateWidth < 520, Parent.TemplateWidth - 32, Parent.TemplateWidth - btnUtilGEstado.Width - 48)
                                                 Wrap: =false
                                                 X: =16
@@ -739,8 +742,8 @@ Screens:
                                                 RadiusTopRight: =10
                                                 Size: =evTamMeta
                                                 Text: =Text(ThisItem.'Estado da conta')
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
-                                                X: =If(Parent.TemplateWidth < 520, 16, Parent.TemplateWidth - 16 - Self.Width)
+                                                Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
+                                                X: =If(Parent.TemplateWidth < 520, 21, Parent.TemplateWidth - 16 - Self.Width)
                                                 Y: =If(Parent.TemplateWidth < 520, 72, 22)
                                           - recUtilGLinha:
                                               Control: Rectangle@2.3.0
@@ -761,14 +764,10 @@ Screens:
                                     DropShadow: =DropShadow.None
                                     Fill: =Color.White
                                     FillPortions: =0
-                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 980, Parent.Height - 2)
+                                    Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, 393 + lblUtilDetTitulo.Height + conUtilDetEmail.Height + conUtilDetPerfil.Height + conUtilDetEstado.Height + conUtilDetCliente.Height + conUtilDetAcesso.Height + conUtilDetMotivo.Height + lblUtilMotivoRot.Height + lblUtilNota.Height + If(lblUtilProprio.Visible, 11 + lblUtilProprio.Height, 0) + If(lblUtilClienteRot.Visible, 92, 0) + 16, conUtilLista.Height)
                                     LayoutDirection: =LayoutDirection.Vertical
-                                    LayoutGap: =10
                                     LayoutMinWidth: =0
-                                    LayoutOverflowY: =LayoutOverflow.Scroll
                                     PaddingBottom: =16
-                                    PaddingLeft: =20
-                                    PaddingRight: =20
                                     PaddingTop: =16
                                     RadiusBottomLeft: =26
                                     RadiusBottomRight: =26
@@ -776,577 +775,603 @@ Screens:
                                     RadiusTopRight: =26
                                     Width: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
-                                    - lblUtilDetTitulo:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Bold
-                                          Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
-                                          Size: =evTamSeccao
-                                          Text: =If(IsBlank(locUtil), "Escolhe uma conta na lista", locUtil.Nome)
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetEmail:
+                                    - conUtilDetalheCorpo:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
                                         Properties:
                                           AlignInContainer: =AlignInContainer.Stretch
                                           DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetEmail.Height
+                                          FillPortions: =1
                                           LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetEmailRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="E-mail"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetEmail:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =locUtil.'E-mail'
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetPerfil:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetPerfil.Height
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetPerfilRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Perfil atual"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetPerfil:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =Text(locUtil.Perfil)
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetEstado:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetEstado.Height
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetEstadoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Estado"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetEstado:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =Text(locUtil.'Estado da conta')
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetCliente:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetCliente.Height
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetClienteRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Cliente"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetCliente:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =If(IsBlank(locUtil) || IsBlank(locUtil.Cliente), "—", locUtil.Cliente.Nome)
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetAcesso:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetAcesso.Height
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetAcessoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Último acesso"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetAcesso:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =If(IsBlank(locUtil.'Último acesso'), "—", Text(locUtil.'Último acesso', "dd/mm/yyyy hh:mm"))
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilDetMotivo:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =20 + 2 + lblUtilDetMotivo.Height
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                          LayoutGap: =2
-                                        Children:
-                                          - lblUtilDetMotivoRot:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTextoSuave
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =20
-                                                Size: =evTamMeta
-                                                Text: ="Motivo anterior"
-                                                VerticalAlign: =VerticalAlign.Middle
-                                          - lblUtilDetMotivo:
-                                              Control: Label@2.5.1
-                                              Properties:
-                                                AlignInContainer: =AlignInContainer.Stretch
-                                                Color: =evTexto
-                                                FillPortions: =0
-                                                FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
-                                                Text: =Coalesce(locUtil.'Motivo da decisão', "—")
-                                                VerticalAlign: =VerticalAlign.Top
-                                    - conUtilSep1:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          DropShadow: =DropShadow.None
-                                          Fill: =evLinha
-                                          FillPortions: =0
-                                          Height: =1
-                                          LayoutDirection: =LayoutDirection.Vertical
-                                    - lblUtilProprio:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTerraTexto
-                                          FocusedBorderThickness: =2
-                                          Height: =40
-                                          Size: =evTamMeta
-                                          Text: ="Esta é a tua conta. As decisões sobre ela são de outro Gestor."
-                                          VerticalAlign: =VerticalAlign.Top
-                                          Visible: =!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid
-                                    - lblUtilPerfilRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Perfil"
-                                    - drpUtilPerfil:
-                                        Control: Classic/DropDown@2.3.1
-                                        Properties:
-                                          AccessibleLabel: ="Perfil da conta"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          ChevronBackground: =evVerde
-                                          ChevronFill: =Color.White
-                                          Color: =evTexto
-                                          Default: =If(IsBlank(locUtil), "Cliente", Text(locUtil.Perfil))
-                                          DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
-                                          Height: =48
-                                          HoverFill: =evVerdeFundo
-                                          Items: =["Cliente", "Funcionário", "Gestor"]
+                                          LayoutGap: =10
+                                          LayoutMinHeight: =0
                                           LayoutMinWidth: =0
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerde
-                                          SelectionColor: =Color.White
-                                          SelectionFill: =evVerde
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                    - lblUtilClienteRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Text: ="Cliente associado"
-                                          Visible: =drpUtilPerfil.Selected.Value = "Cliente"
-                                    - drpUtilCliente:
-                                        Control: Classic/DropDown@2.3.1
-                                        Properties:
-                                          AccessibleLabel: ="Cliente associado à conta"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AllowEmptySelection: =true
-                                          BorderColor: =evBorda
-                                          ChevronBackground: =evVerde
-                                          ChevronFill: =Color.White
-                                          Color: =evTexto
-                                          Default: =If(IsBlank(locUtil.Cliente), Blank(), locUtil.Cliente.Nome)
-                                          DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
-                                          Height: =48
-                                          HoverFill: =evVerdeFundo
-                                          Items: =Sort(Clientes, Nome)
-                                          Items.Value: =gev_nome
-                                          LayoutMinWidth: =0
-                                          PressedColor: =Color.White
-                                          PressedFill: =evVerde
-                                          SelectionColor: =Color.White
-                                          SelectionFill: =evVerde
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                          Visible: =drpUtilPerfil.Selected.Value = "Cliente"
-                                    - lblUtilMotivoRot:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTexto
-                                          FocusedBorderThickness: =2
-                                          FontWeight: =FontWeight.Semibold
-                                          Height: =24
-                                          Size: =evTamCorpo
-                                          Text: ="Motivo (obrigatório para recusar ou bloquear)"
-                                          VerticalAlign: =VerticalAlign.Top
-                                    - txtUtilMotivo:
-                                        Control: Classic/TextInput@2.3.2
-                                        Properties:
-                                          AccessibleLabel: ="Motivo da decisão"
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          BorderColor: =evBorda
-                                          Color: =evTexto
-                                          Default: =""
-                                          DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
-                                          FocusedBorderColor: =evVerde
-                                          FocusedBorderThickness: =2
-                                          Height: =72
-                                          HintText: ="Explica a decisão em poucas palavras"
-                                          HoverBorderColor: =evVerde
-                                          LayoutMinWidth: =0
-                                          Mode: =TextMode.MultiLine
-                                          RadiusBottomLeft: =10
-                                          RadiusBottomRight: =10
-                                          RadiusTopLeft: =10
-                                          RadiusTopRight: =10
-                                          Size: =evTamCorpo
-                                          TabIndex: =0
-                                    - conUtilAcoes:
-                                        Control: GroupContainer@1.5.0
-                                        Variant: AutoLayout
-                                        Properties:
-                                          DropShadow: =DropShadow.None
-                                          FillPortions: =0
-                                          Height: =100
-                                          LayoutDirection: =LayoutDirection.Horizontal
-                                          LayoutGap: =8
-                                          LayoutWrap: =true
-                                          PaddingLeft: =2
-                                          PaddingTop: =2
+                                          LayoutOverflowY: =LayoutOverflow.Scroll
+                                          PaddingLeft: =20
+                                          PaddingRight: =20
                                         Children:
-                                          - btnUtilAprovar:
-                                              Control: Classic/Button@2.2.0
+                                          - lblUtilDetTitulo:
+                                              Control: Label@2.5.1
                                               Properties:
-                                                BorderColor: =evVerde
-                                                BorderThickness: =1
-                                                Color: =Color.White
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =evVerde
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Bold
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * Self.Size * 0.72 / Max(1, Self.Width - 30), 0))
+                                                Size: =evTamSeccao
+                                                Text: =If(IsBlank(locUtil), "Escolhe uma conta na lista", locUtil.Nome)
+                                                VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetEmail:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetEmail.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetEmailRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="E-mail"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetEmail:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =locUtil.'E-mail'
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetPerfil:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetPerfil.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetPerfilRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="Perfil atual"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetPerfil:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =Text(locUtil.Perfil)
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetEstado:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetEstado.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetEstadoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="Estado"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetEstado:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =Text(locUtil.'Estado da conta')
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetCliente:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetCliente.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetClienteRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="Cliente"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetCliente:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =If(IsBlank(locUtil) || IsBlank(locUtil.Cliente), "—", locUtil.Cliente.Nome)
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetAcesso:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetAcesso.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetAcessoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="Último acesso"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetAcesso:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =If(IsBlank(locUtil.'Último acesso'), "—", Text(locUtil.'Último acesso', "dd/mm/yyyy hh:mm"))
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilDetMotivo:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =20 + 2 + lblUtilDetMotivo.Height
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                                LayoutGap: =2
+                                              Children:
+                                                - lblUtilDetMotivoRot:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTextoSuave
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =20
+                                                      Size: =evTamMeta
+                                                      Text: ="Motivo anterior"
+                                                      VerticalAlign: =VerticalAlign.Middle
+                                                - lblUtilDetMotivo:
+                                                    Control: Label@2.5.1
+                                                    Properties:
+                                                      AlignInContainer: =AlignInContainer.Stretch
+                                                      Color: =evTexto
+                                                      FillPortions: =0
+                                                      FocusedBorderThickness: =2
+                                                      Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
+                                                      Text: =Coalesce(locUtil.'Motivo da decisão', "—")
+                                                      VerticalAlign: =VerticalAlign.Top
+                                          - conUtilSep1:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                DropShadow: =DropShadow.None
+                                                Fill: =evLinha
+                                                FillPortions: =0
+                                                Height: =1
+                                                LayoutDirection: =LayoutDirection.Vertical
+                                          - lblUtilProprio:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AutoHeight: =true
+                                                Color: =evTerraTexto
+                                                FocusedBorderThickness: =2
+                                                Height: =40
+                                                Size: =evTamMeta
+                                                Text: ="Esta é a tua conta. As decisões sobre ela são de outro Gestor."
+                                                VerticalAlign: =VerticalAlign.Top
+                                                Visible: =!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid
+                                          - lblUtilPerfilRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =Color.White
-                                                HoverFill: =evVerdeEscuro
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                          UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "aprovar", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          IfError(Refresh(Utilizadores), false);
-                                                          UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              Reset(txtUtilMotivo);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =Color.White
-                                                PressedFill: =evVerdeEscuro
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
+                                                Height: =24
                                                 Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: ="Aprovar"
-                                                Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
-                                                Width: =140
-                                          - btnUtilRecusar:
-                                              Control: Classic/Button@2.2.0
+                                                Text: ="Perfil"
+                                          - drpUtilPerfil:
+                                              Control: Classic/DropDown@2.3.1
                                               Properties:
-                                                BorderColor: =evFogoBorda
-                                                BorderThickness: =1
-                                                Color: =evFogo
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =Color.White
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =evFogoTexto
-                                                HoverFill: =evFogoFundo
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                      IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de recusar."}),
-                                                          UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "recusar", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          IfError(Refresh(Utilizadores), false);
-                                                          UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              Reset(txtUtilMotivo);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =evFogoTexto
-                                                PressedFill: =evFogoFundo
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: ="Recusar"
-                                                Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
-                                                Width: =140
-                                          - btnUtilPerfil:
-                                              Control: Classic/Button@2.2.0
-                                              Properties:
+                                                AccessibleLabel: ="Perfil da conta"
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
-                                                BorderThickness: =1
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
                                                 Color: =evTexto
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =Color.White
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =evTexto
-                                                HoverFill: =evSuperficie
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                          UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "perfil", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          IfError(Refresh(Utilizadores), false);
-                                                          UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              Reset(txtUtilMotivo);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =evTexto
-                                                PressedFill: =evSuperficie
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: ="Mudar perfil"
-                                                Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
-                                                Width: =140
-                                          - btnUtilBloquear:
-                                              Control: Classic/Button@2.2.0
-                                              Properties:
-                                                BorderColor: =evFogoBorda
-                                                BorderThickness: =1
-                                                Color: =evFogo
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =Color.White
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =evFogoTexto
-                                                HoverFill: =evFogoFundo
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                      IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de bloquear."}),
-                                                          UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "bloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          IfError(Refresh(Utilizadores), false);
-                                                          UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              Reset(txtUtilMotivo);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
-                                                PressedColor: =evFogoTexto
-                                                PressedFill: =evFogoFundo
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamCorpo
-                                                TabIndex: =0
-                                                Text: ="Bloquear"
-                                                Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
-                                                Width: =140
-                                          - btnUtilDesbloquear:
-                                              Control: Classic/Button@2.2.0
-                                              Properties:
-                                                BorderColor: =evVerde
-                                                BorderThickness: =1
-                                                Color: =Color.White
-                                                DisabledBorderColor: =evLinha
-                                                DisabledColor: =evTextoSuave
-                                                DisabledFill: =evSuperficie
-                                                DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
-                                                Fill: =evVerde
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =44
-                                                HoverColor: =Color.White
-                                                HoverFill: =evVerdeEscuro
-                                                OnSelect: |-
-                                                  =If(
-                                                      Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
-                                                          UpdateContext({locAOcupado: true, locMsg: ""});
-                                                      With(
-                                                          {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "desbloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
-                                                          UpdateContext({locAOcupado: false});
-                                                          IfError(Refresh(Utilizadores), false);
-                                                          UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
-                                                          If(
-                                                              r.resultado = "ok",
-                                                              Reset(txtUtilMotivo);
-                                                              UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
-                                                              UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
-                                                          )
-                                                      )
-                                                  )
+                                                Default: =If(IsBlank(locUtil), "Cliente", Text(locUtil.Perfil))
+                                                DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
+                                                Height: =48
+                                                HoverFill: =evVerdeFundo
+                                                Items: =["Cliente", "Funcionário", "Gestor"]
+                                                LayoutMinWidth: =0
                                                 PressedColor: =Color.White
-                                                PressedFill: =evVerdeEscuro
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                          - lblUtilClienteRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Text: ="Cliente associado"
+                                                Visible: =drpUtilPerfil.Selected.Value = "Cliente"
+                                          - drpUtilCliente:
+                                              Control: Classic/DropDown@2.3.1
+                                              Properties:
+                                                AccessibleLabel: ="Cliente associado à conta"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AllowEmptySelection: =true
+                                                BorderColor: =evBorda
+                                                ChevronBackground: =evVerde
+                                                ChevronFill: =Color.White
+                                                Color: =evTexto
+                                                Default: =If(IsBlank(locUtil.Cliente), Blank(), locUtil.Cliente.Nome)
+                                                DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
+                                                Height: =48
+                                                HoverFill: =evVerdeFundo
+                                                Items: =Sort(Clientes, Nome)
+                                                Items.Value: =gev_nome
+                                                LayoutMinWidth: =0
+                                                PressedColor: =Color.White
+                                                PressedFill: =evVerde
+                                                SelectionColor: =Color.White
+                                                SelectionFill: =evVerde
+                                                Size: =evTamCorpo
+                                                TabIndex: =0
+                                                Visible: =drpUtilPerfil.Selected.Value = "Cliente"
+                                          - lblUtilMotivoRot:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AutoHeight: =true
+                                                Color: =evTexto
+                                                FocusedBorderThickness: =2
+                                                FontWeight: =FontWeight.Semibold
+                                                Height: =24
+                                                Size: =evTamCorpo
+                                                Text: ="Motivo (obrigatório para recusar ou bloquear)"
+                                                VerticalAlign: =VerticalAlign.Top
+                                          - txtUtilMotivo:
+                                              Control: Classic/TextInput@2.3.2
+                                              Properties:
+                                                AccessibleLabel: ="Motivo da decisão"
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                BorderColor: =evBorda
+                                                Color: =evTexto
+                                                Default: =""
+                                                DisplayMode: =If(!IsBlank(locUtil) && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid), DisplayMode.Edit, DisplayMode.Disabled)
+                                                FocusedBorderColor: =evVerde
+                                                FocusedBorderThickness: =2
+                                                Height: =72
+                                                HintText: ="Explica a decisão em poucas palavras"
+                                                HoverBorderColor: =evVerde
+                                                LayoutMinWidth: =0
+                                                Mode: =TextMode.MultiLine
                                                 RadiusBottomLeft: =10
                                                 RadiusBottomRight: =10
                                                 RadiusTopLeft: =10
                                                 RadiusTopRight: =10
                                                 Size: =evTamCorpo
                                                 TabIndex: =0
-                                                Text: ="Desbloquear"
-                                                Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
-                                                Width: =140
-                                    - lblUtilNota:
-                                        Control: Label@2.5.1
-                                        Properties:
-                                          AlignInContainer: =AlignInContainer.Stretch
-                                          AutoHeight: =true
-                                          Color: =evTextoSuave
-                                          FocusedBorderThickness: =2
-                                          Height: =40
-                                          Size: =evTamMeta
-                                          Text: ="Aprovar envia um e-mail à pessoa. Bloquear e mudar o perfil terminam as sessões abertas dessa conta."
-                                          VerticalAlign: =VerticalAlign.Top
+                                          - conUtilAcoes:
+                                              Control: GroupContainer@1.5.0
+                                              Variant: AutoLayout
+                                              Properties:
+                                                DropShadow: =DropShadow.None
+                                                FillPortions: =0
+                                                Height: =100
+                                                LayoutDirection: =LayoutDirection.Horizontal
+                                                LayoutGap: =8
+                                                LayoutWrap: =true
+                                                PaddingLeft: =1
+                                                PaddingRight: =1
+                                                PaddingTop: =2
+                                              Children:
+                                                - btnUtilAprovar:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evVerde
+                                                      BorderThickness: =1
+                                                      Color: =Color.White
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =evVerde
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =Color.White
+                                                      HoverFill: =evVerdeEscuro
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "aprovar", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                IfError(Refresh(Utilizadores), false);
+                                                                UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    Reset(txtUtilMotivo);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerdeEscuro
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Aprovar"
+                                                      Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
+                                                      Width: =140
+                                                - btnUtilRecusar:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evFogoBorda
+                                                      BorderThickness: =1
+                                                      Color: =evFogo
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =Color.White
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =evFogoTexto
+                                                      HoverFill: =evFogoFundo
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                            IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de recusar."}),
+                                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "recusar", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                IfError(Refresh(Utilizadores), false);
+                                                                UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    Reset(txtUtilMotivo);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =evFogoTexto
+                                                      PressedFill: =evFogoFundo
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Recusar"
+                                                      Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Pendente && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
+                                                      Width: =140
+                                                - btnUtilPerfil:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evBorda
+                                                      BorderThickness: =1
+                                                      Color: =evTexto
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =Color.White
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =evTexto
+                                                      HoverFill: =evSuperficie
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "perfil", Switch(drpUtilPerfil.Selected.Value, "Gestor", "gestor", "Funcionário", "funcionario", "cliente"), If(drpUtilPerfil.Selected.Value = "Cliente" && !IsBlank(drpUtilCliente.Selected), Text(drpUtilCliente.Selected.Cliente), ""), Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                IfError(Refresh(Utilizadores), false);
+                                                                UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    Reset(txtUtilMotivo);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =evTexto
+                                                      PressedFill: =evSuperficie
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Mudar perfil"
+                                                      Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
+                                                      Width: =140
+                                                - btnUtilBloquear:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evFogoBorda
+                                                      BorderThickness: =1
+                                                      Color: =evFogo
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =Color.White
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =evFogoTexto
+                                                      HoverFill: =evFogoFundo
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                            IsBlank(Trim(txtUtilMotivo.Text)), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: "Escreve o motivo antes de bloquear."}),
+                                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "bloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                IfError(Refresh(Utilizadores), false);
+                                                                UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    Reset(txtUtilMotivo);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =evFogoTexto
+                                                      PressedFill: =evFogoFundo
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Bloquear"
+                                                      Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
+                                                      Width: =140
+                                                - btnUtilDesbloquear:
+                                                    Control: Classic/Button@2.2.0
+                                                    Properties:
+                                                      BorderColor: =evVerde
+                                                      BorderThickness: =1
+                                                      Color: =Color.White
+                                                      DisabledBorderColor: =evLinha
+                                                      DisabledColor: =evTextoSuave
+                                                      DisabledFill: =evSuperficie
+                                                      DisplayMode: =If(locAOcupado, DisplayMode.Disabled, DisplayMode.Edit)
+                                                      Fill: =evVerde
+                                                      FontWeight: =FontWeight.Semibold
+                                                      Height: =44
+                                                      HoverColor: =Color.White
+                                                      HoverFill: =evVerdeEscuro
+                                                      OnSelect: |-
+                                                        =If(
+                                                            Now() >= gblSessao.expira, If(IsBlank(gblSessao.token) || Now() >= gblSessao.expira, Set(gblAviso, If(IsBlank(gblSessao.token), "Entra para continuar.", "A sessão de 2 horas terminou. Entra de novo.")); Set(gblAvisoTipo, "erro"); Set(gblSessao, Blank()); Navigate(scrEntrar, ScreenTransition.None)),
+                                                                UpdateContext({locAOcupado: true, locMsg: ""});
+                                                            With(
+                                                                {r: IfError(EvReq_Conta_Decidir.Run(gblSessao.token, Text(locUtil.Utilizador), "desbloquear", "", "", Trim(txtUtilMotivo.Text), Text(locUtil.'Estado da conta') & "|" & Text(locUtil.Perfil)), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, token: "", nome: "", perfil: "", utilizadorid: "", clienteid: "", expira: ""})},
+                                                                UpdateContext({locAOcupado: false});
+                                                                IfError(Refresh(Utilizadores), false);
+                                                                UpdateContext({locUtil: LookUp(Utilizadores, Utilizador = locUtil.Utilizador)});
+                                                                If(
+                                                                    r.resultado = "ok",
+                                                                    Reset(txtUtilMotivo);
+                                                                    UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}),
+                                                                    UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
+                                                                )
+                                                            )
+                                                        )
+                                                      PressedColor: =Color.White
+                                                      PressedFill: =evVerdeEscuro
+                                                      RadiusBottomLeft: =10
+                                                      RadiusBottomRight: =10
+                                                      RadiusTopLeft: =10
+                                                      RadiusTopRight: =10
+                                                      Size: =evTamCorpo
+                                                      TabIndex: =0
+                                                      Text: ="Desbloquear"
+                                                      Visible: =!IsBlank(locUtil) && locUtil.'Estado da conta' = 'Estado da conta (Utilizadores)'.Bloqueada && !(!IsBlank(locUtil) && Text(locUtil.Utilizador) = gblSessao.utilizadorid)
+                                                      Width: =140
+                                          - lblUtilNota:
+                                              Control: Label@2.5.1
+                                              Properties:
+                                                AlignInContainer: =AlignInContainer.Stretch
+                                                AutoHeight: =true
+                                                Color: =evTextoSuave
+                                                FocusedBorderThickness: =2
+                                                Height: =40
+                                                Size: =evTamMeta
+                                                Text: ="Aprovar envia um e-mail à pessoa. Bloquear e mudar o perfil terminam as sessões abertas dessa conta."
+                                                VerticalAlign: =VerticalAlign.Top
+                        - conUtilFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =If(conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16, Max(16, conUtilConteudo.Height - 14 - conUtilPaineis.Height), 16)
+                              LayoutDirection: =LayoutDirection.Vertical
+                              Visible: =conUtilConteudo.Width - 32 - 2 < 2 * 320 + 16 || conUtilConteudo.Height - 32 < 560
       - tmrUtilizadoresSessao:
           Control: Timer@2.1.1
           Properties:
@@ -1368,7 +1393,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblUtilizadoresMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1389,16 +1414,16 @@ Screens:
             - icoUtilizadoresMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblUtilizadoresMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

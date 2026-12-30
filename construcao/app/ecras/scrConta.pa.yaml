@@ -67,7 +67,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =1
-                              Height: =44
+                              Height: =46
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblNavContaApp:
@@ -77,7 +77,7 @@ Screens:
                                     Color: =Color.White
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =24
+                                    Height: =26
                                     Size: =evTamSeccao
                                     Text: ="DACEventReq"
                               - lblNavContaEmpresa:
@@ -119,15 +119,16 @@ Screens:
                                   {id: "disponibilidade", titulo: "Disponibilidade", texto: "Salas e equipamentos livres por dia, hora, tipo e capacidade.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.CalendarBlank, pronto: true},
                                   {id: "recursos", titulo: "Recursos", texto: "Salas, equipamentos e consumíveis, com o código da etiqueta.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DetailList, pronto: true},
                                   {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
-                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
+                                  {id: "pedidos", titulo: "Os meus pedidos", texto: "Enviar pedidos e acompanhar o estado de cada um.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
-                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar e acompanhar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
                                   {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
                                   {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
                               ),
                               IsBlank(gblSessao.perfil) || gblSessao.perfil in Split(perfis, ",").Value
                           )
+                        LayoutMinHeight: =0
                         LayoutMinWidth: =0
                         OnSelect: =If(ThisItem.pronto, Switch(ThisItem.id, "inicio", Navigate(scrPainel, ScreenTransition.None), "utilizadores", Navigate(scrUtilizadores, ScreenTransition.None), "conta", Navigate(scrConta, ScreenTransition.None), "disponibilidade", Navigate(scrDisponibilidade, ScreenTransition.None), "recursos", Navigate(scrRecursos, ScreenTransition.None), "clientes", Navigate(scrClientes, ScreenTransition.None), "reservas", Navigate(scrReservas, ScreenTransition.None), "pedidos", Navigate(scrPedidos, ScreenTransition.None), "pedidoscli", Navigate(scrPedidosClientes, ScreenTransition.None), "saidas", Navigate(scrSaidas, ScreenTransition.None), "alertas", Navigate(scrAlertas, ScreenTransition.None), "estatisticas", Navigate(scrEstatisticas, ScreenTransition.None)))
                         ShowScrollbar: =Self.TemplateHeight <= 34
@@ -158,7 +159,7 @@ Screens:
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
-                              Size: =evTamCorpo
+                              Size: =If(Parent.TemplateHeight <= 34, evTamCorpo - 1, evTamCorpo)
                               TabIndex: =0
                               Text: =ThisItem.titulo
                               Width: =Parent.TemplateWidth
@@ -451,7 +452,6 @@ Screens:
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =16
                         LayoutOverflowY: =LayoutOverflow.Scroll
-                        PaddingBottom: =32
                         PaddingLeft: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingRight: =Max(24, (Parent.Width - 1000) / 2)
                         PaddingTop: =24
@@ -493,7 +493,7 @@ Screens:
                               AlignInContainer: =AlignInContainer.Stretch
                               DropShadow: =DropShadow.None
                               FillPortions: =0
-                              Height: =If(Self.Width < 2 * 300 + 16 + 2, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height)) + 2
+                              Height: =If(Self.Width < 2 * 306 + 16 + 2, conContaDados.Height + 16 + conContaSenha.Height, Max(conContaDados.Height, conContaSenha.Height)) + 2
                               LayoutDirection: =LayoutDirection.Horizontal
                               LayoutGap: =16
                               LayoutWrap: =true
@@ -522,7 +522,7 @@ Screens:
                                     RadiusBottomRight: =28
                                     RadiusTopLeft: =28
                                     RadiusTopRight: =28
-                                    Width: =If(Parent.Width < 2 * 300 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
+                                    Width: =If(Parent.Width < 2 * 306 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
                                     - conContaDadosTopo:
                                         Control: GroupContainer@1.5.0
@@ -530,11 +530,10 @@ Screens:
                                         Properties:
                                           DropShadow: =DropShadow.None
                                           FillPortions: =0
-                                          Height: =Max(64, 12 + lblContaNome.Height + 22)
+                                          Height: =Max(64, 2 + lblContaNome.Height + 32)
                                           LayoutAlignItems: =LayoutAlignItems.Center
                                           LayoutDirection: =LayoutDirection.Horizontal
                                           LayoutGap: =14
-                                          PaddingRight: =2
                                         Children:
                                           - btnContaAvatar:
                                               Control: Classic/Button@2.2.0
@@ -558,7 +557,7 @@ Screens:
                                               Properties:
                                                 DropShadow: =DropShadow.None
                                                 FillPortions: =1
-                                                Height: =lblContaNome.Height + 22
+                                                Height: =lblContaNome.Height + 32
                                                 LayoutDirection: =LayoutDirection.Vertical
                                                 LayoutMinWidth: =0
                                               Children:
@@ -569,40 +568,55 @@ Screens:
                                                       Color: =evTexto
                                                       FocusedBorderThickness: =2
                                                       FontWeight: =FontWeight.Bold
-                                                      Height: =Max(36, 4 + 30 * RoundUp(Len(Self.Text) * 14 / Max(1, Self.Width - 10), 0))
+                                                      Height: |-
+                                                        =Max(36, 4 + 30 * With({t: Len(Self.Text) * Self.Size}, If(t * 0.8 <= Self.Width - 10, 1, Max(2, RoundUp(t * 0.74 / Max(1, Self.Width - 80), 0)))))
                                                       Size: =18
                                                       Text: =gblSessao.nome
-                                                      VerticalAlign: =VerticalAlign.Top
-                                                - lblContaPerfilTexto:
-                                                    Control: Label@2.5.1
+                                                      VerticalAlign: =VerticalAlign.Bottom
+                                                - conContaDadosPerfil:
+                                                    Control: GroupContainer@1.5.0
+                                                    Variant: AutoLayout
                                                     Properties:
-                                                      AlignInContainer: =AlignInContainer.Stretch
-                                                      Color: =evTextoSuave
-                                                      FocusedBorderThickness: =2
-                                                      Height: =22
-                                                      Size: =evTamMeta
-                                                      Text: =gblSessao.perfil
-                                          - btnContaEstado:
-                                              Control: Classic/Button@2.2.0
-                                              Properties:
-                                                BorderColor: =ColorFade(If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto), 0.6)
-                                                BorderThickness: =1
-                                                Color: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto)
-                                                DisabledBorderColor: =ColorFade(If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto), 0.6)
-                                                DisabledColor: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto)
-                                                DisabledFill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
-                                                DisplayMode: =DisplayMode.Disabled
-                                                Fill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
-                                                FontWeight: =FontWeight.Semibold
-                                                Height: =28
-                                                LayoutMinWidth: =0
-                                                RadiusBottomLeft: =10
-                                                RadiusBottomRight: =10
-                                                RadiusTopLeft: =10
-                                                RadiusTopRight: =10
-                                                Size: =evTamMeta
-                                                Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
-                                                Width: =Len(Self.Text) * 9 + If(App.Width <= 600, 20, 32)
+                                                      DropShadow: =DropShadow.None
+                                                      FillPortions: =0
+                                                      Height: =32
+                                                      LayoutAlignItems: =LayoutAlignItems.Center
+                                                      LayoutDirection: =LayoutDirection.Horizontal
+                                                      LayoutGap: =8
+                                                      LayoutMinWidth: =0
+                                                      PaddingRight: =2
+                                                    Children:
+                                                      - lblContaPerfilTexto:
+                                                          Control: Label@2.5.1
+                                                          Properties:
+                                                            Color: =evTextoSuave
+                                                            FillPortions: =1
+                                                            FocusedBorderThickness: =2
+                                                            Height: =22
+                                                            LayoutMinWidth: =0
+                                                            Size: =evTamMeta
+                                                            Text: =gblSessao.perfil
+                                                      - btnContaEstado:
+                                                          Control: Classic/Button@2.2.0
+                                                          Properties:
+                                                            BorderColor: =ColorFade(If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto), 0.6)
+                                                            BorderThickness: =1
+                                                            Color: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto)
+                                                            DisabledBorderColor: =ColorFade(If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto), 0.6)
+                                                            DisabledColor: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeEscuro, evTerraTexto)
+                                                            DisabledFill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
+                                                            DisplayMode: =DisplayMode.Disabled
+                                                            Fill: =If(locEu.'Estado da conta' = 'Estado da conta (Utilizadores)'.Ativa, evVerdeFundo, evTerraFundo)
+                                                            FontWeight: =FontWeight.Semibold
+                                                            Height: =28
+                                                            LayoutMinWidth: =0
+                                                            RadiusBottomLeft: =10
+                                                            RadiusBottomRight: =10
+                                                            RadiusTopLeft: =10
+                                                            RadiusTopRight: =10
+                                                            Size: =evTamMeta
+                                                            Text: =If(IsBlank(locEu), "—", Text(locEu.'Estado da conta'))
+                                                            Width: =Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)
                                     - conContaSep1:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -653,7 +667,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
                                                 Text: =locEu.'E-mail'
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conContaDetPerfil:
@@ -686,7 +700,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
                                                 Text: =Text(locEu.Perfil)
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conContaDetCliente:
@@ -719,7 +733,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
                                                 Text: =If(IsBlank(locEu.Cliente), "—", locEu.Cliente.Nome)
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conContaDetAcesso:
@@ -752,7 +766,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
                                                 Text: =If(IsBlank(locEu.'Último acesso'), "—", Text(locEu.'Último acesso', "dd/mm/yyyy hh:mm"))
                                                 VerticalAlign: =VerticalAlign.Top
                                     - conContaDetSessao:
@@ -785,7 +799,7 @@ Screens:
                                                 Color: =evTexto
                                                 FillPortions: =0
                                                 FocusedBorderThickness: =2
-                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 10 + 22 * RoundUp(Len(Self.Text) * 9.23 / Max(1, Self.Width - 18), 0))
                                                 Text: =Text(gblSessao.expira, "dd/mm/yyyy hh:mm")
                                                 VerticalAlign: =VerticalAlign.Top
                                     - lblContaDadosNota:
@@ -821,7 +835,7 @@ Screens:
                                     RadiusBottomRight: =28
                                     RadiusTopLeft: =28
                                     RadiusTopRight: =28
-                                    Width: =If(Parent.Width < 2 * 300 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
+                                    Width: =If(Parent.Width < 2 * 306 + 16 + 2, Parent.Width - 2, RoundDown((Parent.Width - 2 - 16) / 2, 0))
                                   Children:
                                     - lblContaSenhaTitulo:
                                         Control: Label@2.5.1
@@ -998,7 +1012,7 @@ Screens:
                                           HoverColor: =evVerdeEscuro
                                           HoverFill: =Color.Transparent
                                           OnSelect: |-
-                                            =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerContaNova: true, locVerContaConfirmar: true}); Reset(txtContaNova); Reset(txtContaConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
+                                            =UpdateContext({locSugestao: With({a: "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerContaNova: true, locVerContaConfirmar: true}); Reset(txtContaNova); Reset(txtContaConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
                                           PaddingLeft: =5
                                           PressedColor: =evVerdeEscuro
                                           PressedFill: =Color.Transparent
@@ -1116,6 +1130,15 @@ Screens:
                                           Size: =evTamCorpo
                                           TabIndex: =0
                                           Text: =If(locAOcupado, "A gravar…", "Mudar a palavra-passe")
+                        - conContaFim:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              AlignInContainer: =AlignInContainer.Stretch
+                              DropShadow: =DropShadow.None
+                              FillPortions: =0
+                              Height: =8
+                              LayoutDirection: =LayoutDirection.Vertical
       - tmrContaSessao:
           Control: Timer@2.1.1
           Properties:
@@ -1137,7 +1160,7 @@ Screens:
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblContaMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1158,16 +1181,16 @@ Screens:
             - icoContaMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblContaMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

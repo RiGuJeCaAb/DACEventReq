@@ -121,7 +121,6 @@ Screens:
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutJustifyContent: =LayoutJustifyContent.Start
                   LayoutOverflowY: =LayoutOverflow.Scroll
-                  PaddingBottom: =32
                   PaddingTop: =32
                 Children:
                   - conEntrarCartao:
@@ -285,7 +284,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =evFogoFundo
                               FillPortions: =0
-                              Height: =12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12
+                              Height: =12 + lblEntrarBloqTitulo.Height + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =4
                               PaddingBottom: =12
@@ -305,9 +304,10 @@ Screens:
                                     Color: =evFogoTexto
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Bold
-                                    Height: =24
+                                    Height: =10 + 22 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)
                                     Size: =evTamCorpo
                                     Text: ="Conta bloqueada por 5 tentativas falhadas"
+                                    VerticalAlign: =VerticalAlign.Top
                               - lblEntrarBloqAte:
                                   Control: Label@2.5.1
                                   Properties:
@@ -474,12 +474,21 @@ Screens:
                                     TabIndex: =0
                                     Text: ="Pedir acesso"
                                     Width: =120
+                  - conEntrarFim:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =32
+                        LayoutDirection: =LayoutDirection.Vertical
       - conEntrarMensagem:
           Control: GroupContainer@1.5.0
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblEntrarMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -500,16 +509,16 @@ Screens:
             - icoEntrarMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblEntrarMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold

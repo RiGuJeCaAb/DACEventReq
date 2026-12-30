@@ -121,7 +121,6 @@ Screens:
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutJustifyContent: =LayoutJustifyContent.Start
                   LayoutOverflowY: =LayoutOverflow.Scroll
-                  PaddingBottom: =32
                   PaddingTop: =32
                 Children:
                   - conRecuperarCartao:
@@ -167,7 +166,7 @@ Screens:
                               FocusedBorderThickness: =2
                               Height: =44
                               Size: =evTamCorpo
-                              Text: =If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos um código de uso único para o e-mail da conta. Vale 15 minutos.")
+                              Text: =If(locPasso = 2, "Escreve o código que recebeste por e-mail e a palavra-passe nova.", "Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.")
                               VerticalAlign: =VerticalAlign.Top
                         - lblRecEmailRot:
                             Control: Label@2.5.1
@@ -363,7 +362,7 @@ Screens:
                               HoverColor: =evVerdeEscuro
                               HoverFill: =Color.Transparent
                               OnSelect: |-
-                                =UpdateContext({locSugestao: With({a: "abcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerRecNova: true, locVerRecConfirmar: true}); Reset(txtRecNova); Reset(txtRecConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
+                                =UpdateContext({locSugestao: With({a: "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"}, Concat(Sequence(3), Concat(Sequence(5), Mid(a, RandBetween(1, Len(a)), 1)), "-")), locVerRecNova: true, locVerRecConfirmar: true}); Reset(txtRecNova); Reset(txtRecConfirmar); UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: "Sugestão preenchida nos dois campos. Guarda-a num gestor de palavras-passe antes de continuar."})
                               PaddingLeft: =5
                               PressedColor: =evVerdeEscuro
                               PressedFill: =Color.Transparent
@@ -538,12 +537,21 @@ Screens:
                               Size: =evTamCorpo
                               TabIndex: =0
                               Text: ="Voltar a entrar"
+                  - conRecuperarFim:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Stretch
+                        DropShadow: =DropShadow.None
+                        FillPortions: =0
+                        Height: =32
+                        LayoutDirection: =LayoutDirection.Vertical
       - conRecuperarMensagem:
           Control: GroupContainer@1.5.0
           Variant: AutoLayout
           Properties:
             DropShadow: =DropShadow.Regular
-            Fill: =If(locMsgTipo = "erro", evFogoFundo, evVerdeFundo)
+            Fill: =Switch(locMsgTipo, "erro", evFogoFundo, "texto", evAguaFundo, evVerdeFundo)
             Height: =Max(56, lblRecuperarMensagem.Height + 16)
             LayoutAlignItems: =LayoutAlignItems.Center
             LayoutDirection: =LayoutDirection.Horizontal
@@ -564,16 +572,16 @@ Screens:
             - icoRecuperarMsgIcone:
                 Control: Classic/Icon@2.5.0
                 Properties:
-                  AccessibleLabel: =If(locMsgTipo = "erro", "Erro", "Sucesso")
-                  Color: =If(locMsgTipo = "erro", evFogo, evVerde)
+                  AccessibleLabel: =Switch(locMsgTipo, "erro", "Erro", "texto", "Texto completo", "Sucesso")
+                  Color: =Switch(locMsgTipo, "erro", evFogo, "texto", evAgua, evVerde)
                   Height: =24
-                  Icon: =If(locMsgTipo = "erro", Icon.Warning, Icon.Check)
+                  Icon: =Switch(locMsgTipo, "erro", Icon.Warning, "texto", Icon.View, Icon.Check)
                   Width: =24
             - lblRecuperarMensagem:
                 Control: Label@2.5.1
                 Properties:
                   AutoHeight: =true
-                  Color: =If(locMsgTipo = "erro", evFogoTexto, evVerdeEscuro)
+                  Color: =Switch(locMsgTipo, "erro", evFogoTexto, "texto", evAgua, evVerdeEscuro)
                   FillPortions: =1
                   FocusedBorderThickness: =2
                   FontWeight: =FontWeight.Semibold
