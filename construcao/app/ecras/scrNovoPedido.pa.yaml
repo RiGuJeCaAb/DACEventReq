@@ -121,7 +121,7 @@ Screens:
                                   {id: "clientes", titulo: "Clientes", texto: "Clientes internos e externos e os contactos para os avisos.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.AddUser, pronto: true},
                                   {id: "pedidos", titulo: "Os meus pedidos", texto: "Acompanhar o estado dos pedidos do teu cliente.", perfis: "Cliente", incremento: 2, icone: Icon.Folder, pronto: true},
                                   {id: "pedidoscli", titulo: "Pedidos dos clientes", texto: "Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.DocumentWithContent, pronto: true},
-                                  {id: "reservas", titulo: "Reservas", texto: "Registar, consultar e validar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
+                                  {id: "reservas", titulo: "Reservas", texto: "Registar e acompanhar reservas e requisições.", perfis: "Funcionário,Gestor", incremento: 2, icone: Icon.Clock, pronto: true},
                                   {id: "saidas", titulo: "Saídas e devoluções", texto: "Registar a saída e a devolução de equipamento com o código QR.", perfis: "Funcionário,Gestor", incremento: 3, icone: Icon.Reload, pronto: true},
                                   {id: "alertas", titulo: "Alertas", texto: "Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.", perfis: "Gestor", incremento: 3, icone: Icon.Warning, pronto: true},
                                   {id: "estatisticas", titulo: "Estatísticas", texto: "Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.", perfis: "Gestor", incremento: 3, icone: Icon.Search, pronto: true}
@@ -1263,7 +1263,7 @@ Screens:
                                                             Clear(colNovFalhas); ForAll(anxNovAnexos.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({name: a.DisplayName, contentBytes: a.Value}, gblSessao.token, r.id, "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
                                                             UpdateContext({locAOcupado: false}); Reset(anxNovAnexos); Reset(drpNovTipo); Reset(drpNovRecurso); Reset(dpkNovData); Reset(drpNovInicio); Reset(drpNovFim); Reset(txtNovPessoas); Reset(txtNovEquip); Reset(txtNovObs); Reset(txtNovContacto);
                                                             IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))});
-                                                            If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
+                                                            If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, em Pedidos enviados): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
                                                             UpdateContext({locAOcupado: false}); UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                         )
                                                     )
@@ -1278,7 +1278,7 @@ Screens:
                                                         Clear(colNovFalhas); ForAll(anxNovAnexos.Attachments As a, With({x: IfError(EvReq_Pedido_Enviar.Run({name: a.DisplayName, contentBytes: a.Value}, gblSessao.token, r.id, "anexo"), {resultado: "erro", mensagem: "Não foi possível contactar o servidor. " & FirstError.Message, id: ""})}, If(x.resultado <> "ok", Collect(colNovFalhas, {nome: a.DisplayName, mensagem: x.mensagem}))));
                                                         UpdateContext({locAOcupado: false}); Reset(anxNovFicha); Reset(anxNovAnexos);
                                                         IfError(Refresh('Pedidos do cliente'), false); IfError(Refresh('Ficheiros dos pedidos'), false); UpdateContext({locEnv: With({g: GUID(r.id)}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))});
-                                                        If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
+                                                        If(IsEmpty(colNovFalhas), UpdateContext({locMsgTipo: "ok", locMsgTempo: true, locMsg: r.mensagem}), UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem & " Estes anexos não seguiram (junta-os outra vez no pedido, em Pedidos enviados): " & Concat(colNovFalhas, nome & ": " & mensagem, " ")})),
                                                         UpdateContext({locAOcupado: false}); UpdateContext({locMsgTipo: "erro", locMsgTempo: false, locMsg: r.mensagem})
                                                     )
                                                 )
@@ -1301,7 +1301,7 @@ Screens:
                                           FocusedBorderThickness: =2
                                           Height: =40
                                           Size: =evTamMeta
-                                          Text: ="Depois de enviares, o pedido aparece à direita como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."
+                                          Text: ="Depois de enviares, o pedido aparece em Pedidos enviados como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."
                                           VerticalAlign: =VerticalAlign.Top
                               - conNovLista:
                                   Control: GroupContainer@1.5.0

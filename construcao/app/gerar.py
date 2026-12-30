@@ -664,7 +664,7 @@ MOSAICOS = [
     ('clientes', 'Clientes', 'Clientes internos e externos e os contactos para os avisos.', 'Funcionário,Gestor', 2, 'AddUser', True),
     ('pedidos', 'Os meus pedidos', 'Acompanhar o estado dos pedidos do teu cliente.', 'Cliente', 2, 'Folder', True),
     ('pedidoscli', 'Pedidos dos clientes', 'Ler os pedidos que os clientes enviaram na app, criar a reserva ou recusar.', 'Funcionário,Gestor', 2, 'DocumentWithContent', True),
-    ('reservas', 'Reservas', 'Registar, consultar e validar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
+    ('reservas', 'Reservas', 'Registar e acompanhar reservas e requisições.', 'Funcionário,Gestor', 2, 'Clock', True),
     ('saidas', 'Saídas e devoluções', 'Registar a saída e a devolução de equipamento com o código QR.', 'Funcionário,Gestor', 3, 'Reload', True),
     ('alertas', 'Alertas', 'Conflitos, devoluções em atraso e consumíveis abaixo do mínimo.', 'Gestor', 3, 'Warning', True),
     ('estatisticas', 'Estatísticas', 'Pedidos por tipo de ficheiro, tipo de pedido, origem, estado e cliente.', 'Gestor', 3, 'Search', True),
@@ -2223,7 +2223,7 @@ def ecra_novo_pedido():
         '            UpdateContext({locAOcupado: false}); Reset(anxNovFicha); Reset(anxNovAnexos);\n'
         f'            {reler}; {escolher};\n'
         f'            If(IsEmpty(colNovFalhas), {OK % "r.mensagem"}, '
-        f'{ERRO % ("r.mensagem & " + chr(34) + " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " + chr(34) + " & " + FALHAS)}),\n'
+        f'{ERRO % ("r.mensagem & " + chr(34) + " Estes anexos não seguiram (junta-os outra vez no pedido, em Pedidos enviados): " + chr(34) + " & " + FALHAS)}),\n'
         f'            UpdateContext({{locAOcupado: false}}); {ERRO % "r.mensagem"}\n'
         '        )\n'
         '    )\n'
@@ -2270,7 +2270,7 @@ def ecra_novo_pedido():
         f'            UpdateContext({{locAOcupado: false}}); Reset(anxNovAnexos); {limpar_app};\n'
         f'            {reler}; {escolher};\n'
         f'            If(IsEmpty(colNovFalhas), {OK % "r.mensagem"}, '
-        f'{ERRO % ("r.mensagem & " + q + " Estes anexos não seguiram (junta-os outra vez no pedido, à direita): " + q + " & " + FALHAS)}),\n'
+        f'{ERRO % ("r.mensagem & " + q + " Estes anexos não seguiram (junta-os outra vez no pedido, em Pedidos enviados): " + q + " & " + FALHAS)}),\n'
         f'            UpdateContext({{locAOcupado: false}}); {ERRO % "r.mensagem"}\n'
         '        )\n'
         '    )\n'
@@ -2321,7 +2321,7 @@ def ecra_novo_pedido():
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
         botao('btnNovEnviar', '=If(locAOcupado, "A enviar…", "Enviar pedido")', enviar_tudo, AlignInContainer='=AlignInContainer.Stretch',
               DisplayMode='=If(locAOcupado || anxNovFicha.IsUploading || anxNovAnexos.IsUploading, DisplayMode.Disabled, DisplayMode.Edit)', FillPortions='=0', LayoutMinWidth='=0'),
-        etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece à direita como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
+        etiqueta('lblNovNota', '="Depois de enviares, o pedido aparece em Pedidos enviados como Recebido. Quando a equipa o tratar, vês a reserva em Os meus pedidos."',
                  auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamMeta'),
     ])
     cores_fundo, cores_texto = cores_estado_pedido("ThisItem.'Estado do pedido'")
