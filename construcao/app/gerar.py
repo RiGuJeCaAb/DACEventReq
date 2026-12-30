@@ -2590,14 +2590,15 @@ def ecra_saidas():
             etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnSaiAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locSai: With({{g: locSai.Reserva}}, LookUp(Reservas, Reserva = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
-        # texto curto: «Número da reserva ou código da etiqueta» partia em duas linhas no iPhone e a segunda ficava cortada (22/12)
-        rotulo('lblSaiCodigoRot', 'Reserva ou código da etiqueta', Height=f'=Max(24, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top'),
+        # texto curto: «Número da reserva ou código da etiqueta» partia em duas linhas no iPhone e a segunda ficava cortada (22/12).
+        # O rótulo e o AlignInContainer do campo ficam como estão na app, para colar o ecrã não os mudar (30/12)
+        rotulo('lblSaiCodigoRot', 'Reserva ou código da etiqueta'),
         # O leitor de QR fica nesta fila, à direita do Procurar. 2 px à volta para o contorno dos botões não cortar.
         # Fila que quebra: num telemóvel o campo fica sozinho na primeira linha, com a largura toda, e o Procurar e o leitor (120 de
         # largura, guia D1) descem. Com FillPortions o campo ficava com 80 px entre os dois botões e a dica cortada (iPhone, 22/12).
         caixa('conSaiProcura', {'FillPortions': '=0', 'Height': f'=If(Self.Width < {SAI_PROCURA}, 48 + 8 + 44 + 4, 52)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8',
                                 'LayoutWrap': '=true', 'PaddingBottom': '=2', 'PaddingLeft': '=1', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', AlignInContainer='=AlignInContainer.Center', Default='=locCodigo', FillPortions='=0', MaxLength='=20',
+            entrada('txtSaiCodigo', 'Número da reserva ou código da etiqueta', 'R-0001 ou EQ-0003', Default='=locCodigo', FillPortions='=0', MaxLength='=20',
                     Width=f'=If(Parent.Width < {SAI_PROCURA}, Parent.Width - 4, Parent.Width - 2 - 110 - 8 - 120 - 8 - 2)'),
             botao('btnSaiProcurar', '="Procurar"', procurar, 'secundario', Width='=110'),
             # tal como o Studio o exporta (src/app/scrSaidas.pa.yaml), para o ecrã se poder colar inteiro sem perder o leitor

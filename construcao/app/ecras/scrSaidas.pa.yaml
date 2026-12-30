@@ -554,10 +554,9 @@ Screens:
                                           Color: =evTexto
                                           FocusedBorderThickness: =2
                                           FontWeight: =FontWeight.Semibold
-                                          Height: =Max(24, 10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0))
+                                          Height: =24
                                           Size: =evTamCorpo
                                           Text: ="Reserva ou código da etiqueta"
-                                          VerticalAlign: =VerticalAlign.Top
                                     - conSaiProcura:
                                         Control: GroupContainer@1.5.0
                                         Variant: AutoLayout
@@ -578,7 +577,7 @@ Screens:
                                               Control: Classic/TextInput@2.3.2
                                               Properties:
                                                 AccessibleLabel: ="Número da reserva ou código da etiqueta"
-                                                AlignInContainer: =AlignInContainer.Center
+                                                AlignInContainer: =AlignInContainer.Stretch
                                                 BorderColor: =evBorda
                                                 Color: =evTexto
                                                 Default: =locCodigo

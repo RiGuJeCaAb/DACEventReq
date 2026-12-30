@@ -1047,9 +1047,13 @@ def test_saidas_so_para_a_equipa_e_com_as_regras_do_fluxo():
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "saida", JSON(' in t
     assert 'EvReq_Saida_Registar.Run(gblSessao.token, Text(locSai.Reserva), "devolucao", JSON(' in t
     assert 'Default: =locCodigo' in t
-    leitor, exportado = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))['bcrSaiLer']
-                         for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
-    assert leitor == exportado
+    novo, app = [dict(controlos(yaml.safe_load(texto)['Screens']['scrSaidas']['Children']))
+                 for texto in (t, open(os.path.join(RAIZ, '..', 'src', 'app', 'scrSaidas.pa.yaml'), encoding='utf-8').read())]
+    assert novo['bcrSaiLer'] == app['bcrSaiLer']
+    # o rótulo e o campo do código também ficam como estão na app, para colar o ecrã não os mudar (30/12)
+    for nome, props in (('lblSaiCodigoRot', ('Height', 'Text', 'VerticalAlign')), ('txtSaiCodigo', ('AlignInContainer', 'Height', 'Width'))):
+        for prop in props:
+            assert novo[nome]['Properties'].get(prop) == app[nome]['Properties'].get(prop), (nome, prop)
     assert "LookUp(Recursos, 'Código' = c)" in t and "LookUp(Reservas, 'Número' = c)" in t
     # as opções da devolução batem com os estados que o fluxo aceita
     assert '"Com danos", "danos", "Em falta", "falta", "bom"' in t and '"Ainda não volta"' in t
