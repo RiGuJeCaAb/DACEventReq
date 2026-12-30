@@ -897,7 +897,7 @@ Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ec
 
 Com a app publicada a 30/12 às 12:42, vista de 360 a 1855 px de largura, acertaram-se os pontos da tabela. Mudam outra vez
 os 16 ecrãs, que se colam pela mesma ordem e se publicam uma só vez. A App não muda. Começa por colar só o `scrNovoPedido`, que tem
-uma peça de cada, e confirma-o na pré-visualização com uma sessão de Cliente e um pedido escolhido, a 390 e a 1366 px, antes de
+uma peça de cada, e confirma-o na pré-visualização com uma sessão de Cliente e um pedido escolhido, a 375 e a 1366 px, antes de
 colar os outros.
 
 | O que se via | Causa | O que muda |
@@ -910,20 +910,24 @@ colar os outros.
 | Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, e a letra do menu com menos 1 ponto quando a barra de deslocamento aparece |
 | «Confirmadas» em duas linhas no separador | O mínimo de 96 px era curto para o texto | 101 ou 109 nas Reservas, 122 nos Recursos e na Disponibilidade |
 | Pormenores: margem a mais em «Convertido em reserva», duas linhas quase coladas no fim dos pedidos enviados, nomes de ficheiros encostados à linha de baixo, o título de Os meus pedidos acima do meio dos botões | Valores contados à letra ou fixos | Largura das pílulas compridas, linhas de 56 px, o traço só quando a lista está vazia e a altura do título |
+| O título «Conta bloqueada por 5 tentativas falhadas» sem a segunda linha, em todas as larguras, e noutros textos a última linha tapada só em algumas: «Departamento de Marketing» em Clientes com o telemóvel deitado, o e-mail de uma conta, «Funcionário» em A minha conta | A altura destes textos é uma conta (letras a dividir pela largura) que por vezes dava uma linha a menos | Contas que chegam sempre. Em A minha conta a pílula «Ativa» passa para a linha do perfil, e o nome fica com a largura toda |
 | «Aparece à direita» em Enviar pedido, que num telemóvel fica em baixo, e «validar» no mosaico Reservas de quem não valida | Texto igual para todos | «Aparece em Pedidos enviados» e «Registar e acompanhar reservas e requisições» |
 | «e-mail» partido no hífen, no primeiro passo de Recuperar, em todos os computadores e tablets | O cartão tem 460 px de largura e a frase quebrava aí | A mesma frase por outra ordem: «Enviamos para o e-mail da conta um código de uso único. Vale 15 minutos.» |
 | Cinco textos que não diziam bem o que se passava: «Período de .» enquanto as Estatísticas calculam, «Não há reservas neste separador.» quando foi a pesquisa que não encontrou nada, «2 ocupados» por baixo de Salas, «Ainda não volta deixa-o fora.» na devolução e um mosaico do Cliente sem falar em enviar pedidos | Textos fixos, anotados na revisão de 29/12 | «A calcular o período.», «Sem resultados neste separador.» nas cinco listas com pesquisa, «2 ocupadas» e «1 livre», «Com «Ainda não volta», o recurso continua fora.» e «Enviar pedidos e acompanhar o estado de cada um.» |
 
 A sugestão de palavra-passe junta agora maiúsculas, minúsculas e algarismos (teste T07b). A app continua a pedir só os 15 carateres.
 
-Há 26 contentores novos e não sai nenhum controlo. Quinze são o espaço do fim da página, um em cada ecrã menos no Painel, e dez são
-os `con…Corpo` dos cartões. O último é o `conNovJuntar`, que dá folga ao contorno do botão «Juntar anexos».
+Há 27 contentores novos e não sai nenhum controlo. Quinze são o espaço do fim da página, um em cada ecrã menos no Painel, e dez são
+os `con…Corpo` dos cartões. Os outros dois são o `conNovJuntar`, que dá folga ao contorno do botão «Juntar anexos», e o
+`conContaDadosPerfil`, a linha do perfil e da pílula em A minha conta. Um contentor novo que divide uma linha com outro precisa de
+`LayoutMinWidth = 0`, senão fica com os 250 px que o Studio lhe dá e tapa o que está ao lado.
 
 Quem mexer nestas alturas tem de respeitar duas regras. A barra de deslocamento tira 15 px à largura, os textos ocupam mais linhas e os
 cartões crescem. Por isso, empilhada, a página desliza sempre, nem que sejam 2 px, e a largura dos dados vem do cartão e não do
 contentor que desliza. Sem isso a barra podia aparecer e desaparecer sem parar em alguns tamanhos de janela.
 
-O `test_folgas.py` tem um teste para as seis primeiras linhas da tabela, para os separadores e para estas duas regras.
+O `test_folgas.py` tem um teste para as seis primeiras linhas da tabela, para os separadores e para estas duas regras. Tem outro que faz,
+de 360 a 1900 px, a conta das linhas de cada texto sem altura automática, com os nomes e os e-mails dos dados de exemplo.
 
 ## R4. Testes
 
