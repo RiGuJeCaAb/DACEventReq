@@ -857,7 +857,7 @@ A versão nova está em `azure/servico-hash`, no [DAC2627](https://github.com/Ri
 
 ## R3. App no Studio
 
-Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, na segunda. Elimina e cola de
+Mudam os 16 ecrãs: nove propriedades do comportamento, na primeira tabela, e os valores do desenho, nas outras duas. Elimina e cola de
 novo um ecrã de cada vez, como nas outras partes, e publica uma só vez, no fim. A ordem é esta: `scrEntrar`, `scrPainel`,
 `scrAlertas`, `scrClientes`, `scrConta`, `scrCriarConta`, `scrDisponibilidade`, `scrEstatisticas`, `scrNovoPedido`, `scrPedidos`,
 `scrPedidosClientes`, `scrRecuperar`, `scrRecursos`, `scrReservas`, `scrUtilizadores` e `scrSaidas`.
@@ -893,20 +893,35 @@ O `test_folgas.py` confirma as três primeiras linhas em todas as larguras de 36
 
 Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ecrã a 125 ou 150 %, e não só a 100 %.
 
-### Listas e menu em ecrãs pequenos (30/12)
+### Fundos, telemóveis e janelas baixas (30/12)
 
-Quem colou os 16 ecrãs antes de 30/12 às 13:30 não precisa de os colar outra vez. São 36 valores que se escrevem no Studio, um em
-cada galeria: escolhe a galeria na vista de árvore, a propriedade à esquerda da barra de fórmulas, e escreve `0`.
+Com a app publicada a 30/12 às 12:42, vista de 360 a 1855 px de largura, acertaram-se os pontos da tabela. Mudam outra vez
+os 16 ecrãs, que se colam pela mesma ordem e se publicam uma só vez. A App não muda. Começa por colar só o `scrNovoPedido`, que tem
+uma peça de cada, e confirma-o na pré-visualização com uma sessão de Cliente e um pedido escolhido, a 390 e a 1366 px, antes de
+colar os outros.
 
 | O que se via | Causa | O que muda |
 |---|---|---|
-| O contorno direito das listas cortado em telemóveis de 360 e 375 px, e o dos cartões da Disponibilidade até aos 390 | Uma galeria que estica, sem largura mínima escrita, não desce dos 320 px que o Studio lhe dá | `LayoutMinWidth = 0` nas 23 galerias da lista em baixo |
-| Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, uma em cada ecrã com menu |
+| Cartões e botões a tocar no fundo da janela | Num contentor que desliza, o Power Apps não desenha a margem de baixo (`PaddingBottom`) | Um espaço no fim de cada página (`con…Fim`). Nos cartões, quem desliza passa a ser um contentor por dentro (`con…Corpo`), e o cartão guarda a margem |
+| No telemóvel, textos cortados na borda de um cartão com a sua própria barra, ou um vazio no fim dele | A altura do cartão era um número fixo | Empilhados, os cartões têm a altura do que levam dentro, e só a página desliza |
+| No telemóvel, contactos e observações partidos em linhas curtas | O nome do campo ocupava 140 px ao lado do valor | Com menos de 420 px o nome fica por cima do valor. A partir daí ficam lado a lado, com 150 a 197 px para o nome |
+| Nomes com reticências nas listas, sem maneira de os ler | Só têm uma linha | O texto inteiro aparece ao passar o rato. Num telemóvel, onde não há rato, aparece na faixa das mensagens quando se toca nele, nas listas que não abrem um detalhe |
+| O contorno direito das listas cortado em telemóveis de 360 e 375 px, e o dos cartões da Disponibilidade até aos 390 | Uma galeria que estica, sem largura mínima escrita, não desce dos 320 px que o Studio lhe dá | `LayoutMinWidth = 0` em 23 galerias |
+| Em janelas com menos de 538 px de altura (um portátil Full HD com o Windows a 150 %), o botão Sair a sair pelo fundo do menu. Contas feitas com as medidas do `.msapp` | A galeria do menu enche o que sobra e, sem altura mínima escrita, não desce dos 287 px | `LayoutMinHeight = 0` nas 13 galerias `galNav…`, e a letra do menu com menos 1 ponto quando a barra de deslocamento aparece |
+| «Confirmadas» em duas linhas no separador | O mínimo de 96 px era curto para o texto | 101 ou 109 nas Reservas, 122 nos Recursos e na Disponibilidade |
+| Pormenores: margem a mais em «Convertido em reserva», duas linhas quase coladas no fim dos pedidos enviados, nomes de ficheiros encostados à linha de baixo, o título de Os meus pedidos acima do meio dos botões | Valores contados à letra ou fixos | Largura das pílulas compridas, linhas de 56 px, o traço só quando a lista está vazia e a altura do título |
+| «Aparece à direita» em Enviar pedido, que num telemóvel fica em baixo, e «validar» no mosaico Reservas de quem não valida | Texto igual para todos | «Aparece em Pedidos enviados» e «Registar e acompanhar reservas e requisições» |
 
-As 23 são `galPainelMosaicos`, `galUtilLista`, `galDispLista`, `galRecursoLista`, `galCliLista`, `galPclLista`, `galPclFicheiros`,
-`galResLista`, `galResLinhas`, `galResNovas`, `galResMenu`, `galSaiLista`, `galSaiLinhas`, `galAleAtraso`, `galAleStock`,
-`galAleValidar`, `galAleConflitos`, `galPedPedidos`, `galPedLista`, `galPedPFicheiros`, `galPedLinhas`, `galNovEnv` e
-`galNovFicheiros`. O `test_folgas.py` tem um teste para cada linha da tabela.
+A sugestão de palavra-passe junta agora maiúsculas, minúsculas e algarismos (teste T07b). A app continua a pedir só os 15 carateres.
+
+Há 26 contentores novos e não sai nenhum controlo. Quinze são o espaço do fim da página, um em cada ecrã menos no Painel, e dez são
+os `con…Corpo` dos cartões. O último é o `conNovJuntar`, que dá folga ao contorno do botão «Juntar anexos».
+
+Quem mexer nestas alturas tem de respeitar duas regras. A barra de deslocamento tira 15 px à largura, os textos ocupam mais linhas e os
+cartões crescem. Por isso, empilhada, a página desliza sempre, nem que sejam 2 px, e a largura dos dados vem do cartão e não do
+contentor que desliza. Sem isso a barra podia aparecer e desaparecer sem parar em alguns tamanhos de janela.
+
+O `test_folgas.py` tem um teste para as seis primeiras linhas da tabela, para os separadores e para estas duas regras.
 
 ## R4. Testes
 
