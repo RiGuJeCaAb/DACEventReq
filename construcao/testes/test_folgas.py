@@ -326,6 +326,19 @@ def test_o_que_estica_numa_coluna_cabe_na_largura():
     assert not cortadas, {n: f'ecrãs de {min(x)} a {max(x)}, até {max(x.values()):g} px' for n, x in cortadas.items()}
 
 
+def test_o_menu_lateral_cabe_em_janelas_baixas():
+    """O menu tem alturas fixas e uma galeria que enche o que sobra. Sem altura mínima escrita, ela fica com os 287 px que o Studio
+    dá (lido no .msapp de 28/12): o menu precisa de 538, e numa janela mais baixa (um portátil Full HD com o Windows a 150 %) o botão
+    Sair sai pelo fundo.
+    Com o telemóvel mais largo deitado (932 x 430) também aparece o menu lateral, e o botão tem de lá estar."""
+    menus = {nome: (p, filhos) for nome, p, filhos, _ in contentores() if nome.startswith('conNav') and p.get('Width') == '=256'}
+    assert len(menus) == 13, sorted(menus)
+    for nome, (p, filhos) in menus.items():
+        alturas = [num(q, 'Height') if q.get('FillPortions', '=0') == '=0' else num(q, 'LayoutMinHeight') if 'LayoutMinHeight' in q else 287 for _, _, q in filhos]
+        precisa = margem(p, 'Top') + sum(alturas) + num(p, 'LayoutGap') * (len(filhos) - 1) + margem(p, 'Bottom')
+        assert precisa <= 340, (nome, precisa)
+
+
 def so_texto(tipo, q):
     """Uma etiqueta não tem caixa à vista: com o texto curto ou numa linha só, passar da coluna não corta nada que se veja."""
     return tipo.startswith('Label') and (q.get('Wrap') == '=false' or re.fullmatch('="[^"]{1,12}"', q.get('Text', '')))

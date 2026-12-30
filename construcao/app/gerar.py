@@ -687,6 +687,8 @@ def navegacao(s, nome_ecra, ativo):
     """Barra lateral (a partir de 900 px, ScreenSize.Large), como nos mockups v3: marca, áreas do perfil e a pessoa com sessão."""
     # As linhas encolhem de 46 até 34 px para caberem todas as áreas do perfil. Abaixo disso aparece a barra de deslocamento.
     # LayoutMinWidth 0: sem isto o Studio dá 320 px à galeria e o item ativo passava da margem direita do menu (visto a 24/12).
+    # LayoutMinHeight 0: sem isto o Studio dá-lhe 287 px de altura (lido no .msapp de 28/12), o menu precisa de 538 e, numa janela mais
+    # baixa, o botão Sair sai pelo fundo.
     # 256 de largura, 42 à esquerda e PaddingRight 0: «Pedidos dos clientes» a negrito cabe numa linha também com a Open Sans, a letra
     # que a app mostra num Mac ou num iPad (183 px, contra 174 com a Segoe UI do Windows). Com 248 e 44 quebrava lá para uma segunda.
     areas = {p: 1 + sum(p in m[3].split(',') for m in MOSAICOS) for p in ('Gestor', 'Funcionário', 'Cliente')}
@@ -694,7 +696,7 @@ def navegacao(s, nome_ecra, ativo):
     sim = f'ThisItem.id = "{ativo}"'
     cor = f'=If({sim}, evVerdeEscuro, If(ThisItem.pronto, evNavTexto, evNavSuave))'
     galeria = ctl(f'galNav{s}', 'Gallery@2.15.0', {
-        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True), 'LayoutMinWidth': '=0',
+        'AccessibleLabel': '="Áreas da app"', 'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=1', 'Items': '=' + tabela_areas(True), 'LayoutMinHeight': '=0', 'LayoutMinWidth': '=0',
         'OnSelect': f'=If(ThisItem.pronto, {ABRIR_AREA})', 'ShowScrollbar': '=Self.TemplateHeight <= 34', 'TabIndex': '=0', 'TemplatePadding': '=0', 'TemplateSize': '=' + linha,
     }, [
         ctl(f'btnNav{s}Item', 'Classic/Button@2.2.0', {
