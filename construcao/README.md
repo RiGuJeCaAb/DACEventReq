@@ -897,7 +897,7 @@ Depois: Guardar, Verificador de aplicações e publicar. Confirma também num ec
 
 | Teste | Passos | Esperado |
 |---|---|---|
-| R-T01 | Em Esqueci-me da palavra-passe, pedir um código com o e-mail de uma conta que existe e escrever 000000. Repetir com um e-mail sem conta | O código chega ao e-mail guardado na conta. Das duas vezes a resposta é «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
+| R-T01 | Em Esqueci-me da palavra-passe, pedir um código com o e-mail de uma conta que existe. Escrever 000000 no código e, nos dois campos, a mesma palavra-passe inventada com pelo menos 15 carateres, e carregar em Definir palavra-passe. Repetir tudo com um e-mail sem conta | O código chega ao e-mail guardado na conta. Das duas vezes a resposta é «Código inválido ou expirado. Confirma o último e-mail recebido ou pede um código novo.» |
 | R-T02 | Depois de publicar o serviço, entrar com uma conta que já existia | Abre o Painel |
 | R-T03 | Como Cliente, enviar a ficha Word preenchida só nos cinco campos obrigatórios e carregar em Atualizar | A leitura fica «Lida», com o tipo, o recurso e o dia com as horas, e mais nenhum campo. Com a versão antiga do serviço ficava «Incompleta», com as instruções da ficha nos campos opcionais |
 | R-T04 | Falhar cinco vezes a entrada com um e-mail e depois uma vez com outro | O segundo mostra «Tentativa falhada 1 de 5», sem o relógio |
@@ -957,8 +957,9 @@ Funcionário ativo em Registada por, Saída por, Devolução por e Fatura prepar
 Fatura emitida por, e as contas de Cliente que já existem nos pedidos.
 
 **Antes de repetir, repõe o stock no ecrã Recursos:** apagar as reservas não devolve o que elas gastaram. Cada corrida gasta 80
-Cordões para crachá, 65 Crachás em PVC, 54 Garrafas de água, 8 Marcadores para flipchart e 7 Pacotes de café. Com o stock do
-05, à sexta corrida seguida já não há para a T-10 nem para a T-14, e o registo diz que consumível falta.
+Cordões para crachá, 65 Crachás em PVC, 54 Garrafas de água, 8 Marcadores para flipchart e 7 Pacotes de café. Os testes gastam
+mais 10 Pacotes de café na T-01: saem 12 no D1-T04 e voltam 2 no D1-T07. Com o stock do 05, à sexta corrida seguida já não há
+para a T-10 nem para a T-14, e o registo diz que consumível falta.
 
 **Recursos novos:** Sala Arrábida (22 €/h), Coluna de som portátil (12 €/h), Projetor portátil (18 €/h, **Em manutenção**),
 Pacotes de café (2,00 €/un., stock 200, mínimo 20) e Sacos de oferta (1,50 €/un., stock 6, **abaixo do mínimo** de 25). Os
