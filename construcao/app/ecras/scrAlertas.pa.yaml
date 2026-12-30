@@ -67,7 +67,7 @@ Screens:
                             Properties:
                               DropShadow: =DropShadow.None
                               FillPortions: =1
-                              Height: =44
+                              Height: =46
                               LayoutDirection: =LayoutDirection.Vertical
                             Children:
                               - lblNavAlertasApp:
@@ -77,7 +77,7 @@ Screens:
                                     Color: =Color.White
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =24
+                                    Height: =26
                                     Size: =evTamSeccao
                                     Text: ="DACEventReq"
                               - lblNavAlertasEmpresa:
@@ -1031,7 +1031,7 @@ Screens:
                                                 Color: =evTexto
                                                 FocusedBorderThickness: =2
                                                 FontWeight: =FontWeight.Bold
-                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))
+                                                Height: =Max(32, 4 + 26 * RoundUp(Len(Self.Text) * Self.Size * 0.72 / Max(1, Self.Width - 30), 0))
                                                 Size: =evTamSeccao
                                                 Text: =Switch(locAleTipo, "stock", "Consumível " & locAleRec.Nome, "", "Escolhe um alerta na lista", "Reserva " & locAleRes.'Número')
                                                 VerticalAlign: =VerticalAlign.Top

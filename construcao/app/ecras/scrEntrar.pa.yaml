@@ -284,7 +284,7 @@ Screens:
                               DropShadow: =DropShadow.None
                               Fill: =evFogoFundo
                               FillPortions: =0
-                              Height: =12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12
+                              Height: =12 + lblEntrarBloqTitulo.Height + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12
                               LayoutDirection: =LayoutDirection.Vertical
                               LayoutGap: =4
                               PaddingBottom: =12
@@ -304,9 +304,10 @@ Screens:
                                     Color: =evFogoTexto
                                     FocusedBorderThickness: =2
                                     FontWeight: =FontWeight.Bold
-                                    Height: =24
+                                    Height: =10 + 22 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)
                                     Size: =evTamCorpo
                                     Text: ="Conta bloqueada por 5 tentativas falhadas"
+                                    VerticalAlign: =VerticalAlign.Top
                               - lblEntrarBloqAte:
                                   Control: Label@2.5.1
                                   Properties:

@@ -425,10 +425,12 @@ def ecra_entrar():
     # O Label e o Classic/Button não têm AccessibleLabel (erro PA2108 ao colar, 18/12): o leitor de ecrã lê o próprio texto.
         caixa('conEntrarBloqueio', {
             'AlignInContainer': '=AlignInContainer.Stretch', 'BorderColor': '=evFogoBorda', 'BorderThickness': '=1', 'Fill': '=evFogoFundo', 'FillPortions': '=0',
-            'Height': '=12 + 24 + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12', 'LayoutGap': '=4', 'PaddingBottom': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=12',
+            'Height': '=12 + lblEntrarBloqTitulo.Height + 4 + lblEntrarBloqAte.Height + 4 + 40 + 12', 'LayoutGap': '=4', 'PaddingBottom': '=12', 'PaddingLeft': '=16', 'PaddingRight': '=16', 'PaddingTop': '=12',
             **raios(RAIO_CAMPO), 'Visible': f'={bloqueado}',
         }, [
-            etiqueta('lblEntrarBloqTitulo', '="Conta bloqueada por 5 tentativas falhadas"', cor='=evFogoTexto', FontWeight='=FontWeight.Bold', Height='=24', Size='=evTamCorpo'),
+            # o título faz duas linhas em todas as larguras, e com 24 de altura só se via metade de cada uma (visto a 30/12)
+            etiqueta('lblEntrarBloqTitulo', '="Conta bloqueada por 5 tentativas falhadas"', cor='=evFogoTexto', FontWeight='=FontWeight.Bold', Height=f'={ALTURA_LINHAS_NEGRITO}', Size='=evTamCorpo',
+                     VerticalAlign='=VerticalAlign.Top'),
             etiqueta('lblEntrarBloqAte', '="Podes tentar de novo a partir de " & Text(locBloqAte, "dd/mm/yyyy") & " às " & Text(locBloqAte, "hh:mm:ss") & "."', auto=True,
                      cor='=evFogoTexto', Height='=22', Size='=evTamMeta'),
             etiqueta('lblEntrarBloqRelogio', f'=With({{t: {segundos}}}, Text(RoundDown(t / 60, 0), "00") & ":" & Text(Mod(t, 60), "00"))',
@@ -609,8 +611,18 @@ FOLGA = {'PaddingLeft': '=1', 'PaddingTop': '=1'}
 # 30/12): a partir de 14 carateres conta 7,5 px por cada um a mais.
 PILULA = '=Min(Len(Self.Text) * 9, 20 + Len(Self.Text) * 7.5) + If(App.Width <= 600, 20, 32)'
 NOME_CURTO = 'With({n: Split(Trim(gblSessao.nome), " ")}, First(n).Value & If(CountRows(n) > 1, " " & Last(n).Value, ""))'
-# Títulos dos painéis de detalhe (evTamSeccao em negrito): quebram linha e a altura vai pelas linhas (11 px por letra, 26 por linha)
-TITULO_LINHAS = '=Max(32, 4 + 26 * RoundUp(Len(Self.Text) * 11 / Max(1, Self.Width - 10), 0))'
+
+
+def altura_linhas(letra, folga, base=10, linha=22):
+    """Altura de um texto que quebra linha, pelas linhas que ele faz. letra: os píxeis que cada letra ocupa em média. folga: o que se
+    desconta à largura, que são as margens (10) e o que a quebra por palavras costuma deixar por encher no fim de cada linha. Só com as
+    margens, a última linha ficava de fora em algumas larguras (visto a 30/12). Os números de cada uso são os menores em que isso não
+    acontece com os nomes, os e-mails e as frases da app, dos 360 aos 1900 px, com a letra do Windows e com a do iPhone."""
+    return f'{base} + {linha} * RoundUp(Len(Self.Text) * {letra} / Max(1, Self.Width - {folga}), 0)'
+
+
+# Títulos dos painéis de detalhe (evTamSeccao em negrito): quebram linha e a altura vai pelas linhas (26 por linha)
+TITULO_LINHAS = f'=Max(32, {altura_linhas("Self.Size * 0.72", 30, 4, 26)})'
 # Linhas das listas estreitas (telemóvel): o nome passa a ter a largura toda e a pílula desce para a linha do detalhe
 LINHA_ESTREITA = 'Parent.TemplateWidth < 520'
 # Altura das linhas das listas. Na lista estreita vão três linhas: o nome e o detalhe com a largura toda e a pílula por baixo.
@@ -619,8 +631,8 @@ LINHA_ESTREITA = 'Parent.TemplateWidth < 520'
 # (520 + 16: a largura da galeria inclui a barra de deslocamento, a do modelo não)
 ALTURA_LINHA_LISTA = '=If(Self.Width < 520 + 16, 112, 72)'
 # Altura de um texto de 14 pt que quebra linha, calculada pela largura (o AutoHeight não chega aos contentores no Studio)
-ALTURA_LINHAS = '10 + 22 * RoundUp(Len(Self.Text) * 9 / Max(1, Self.Width - 10), 0)'
-ALTURA_LINHAS_NEGRITO = ALTURA_LINHAS.replace('* 9 /', '* 10 /')
+ALTURA_LINHAS = altura_linhas(9, 10)
+ALTURA_LINHAS_NEGRITO = altura_linhas(10, 10)
 # O mesmo para textos com mudanças de linha: as observações de uma reserva vinda de um pedido trazem Char(10), e contar só os
 # carateres do texto todo cortava-as no detalhe (visto a 24/12). Conta cada linha à parte.
 # 10 por caratere e não 9: a 900 px a quebra por palavras gastava mais uma linha e a última ficava cortada (visto a 28/12).
@@ -655,7 +667,7 @@ def par_dado(caixa_nome, rot_nome, valor_nome, rot, valor):
     deitado ou de pé (visto no iPhone a 15/12)."""
     return caixa(caixa_nome, {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': f'=20 + 2 + {valor_nome}.Height', 'LayoutGap': '=2'}, [
         etiqueta(rot_nome, f'="{rot}"', cor='=evTextoSuave', FillPortions='=0', FontWeight='=FontWeight.Semibold', Height='=20', Size='=evTamMeta', VerticalAlign='=VerticalAlign.Middle'),
-        etiqueta(valor_nome, valor, FillPortions='=0', Height=f'=Max(32, {ALTURA_LINHAS})', VerticalAlign='=VerticalAlign.Top'),
+        etiqueta(valor_nome, valor, FillPortions='=0', Height=f'=Max(32, {altura_linhas(9.23, 18)})', VerticalAlign='=VerticalAlign.Top'),
     ])
 
 
@@ -736,8 +748,8 @@ def navegacao(s, nome_ecra, ativo):
             ctl(f'btnNav{s}Logo', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                        'FontWeight': '=FontWeight.Bold', 'Height': '=40', 'RadiusBottomLeft': '=10', 'RadiusBottomRight': '=10', 'RadiusTopLeft': '=10', 'RadiusTopRight': '=10',
                                                        'Text': '="DE"', 'Width': '=40'}),
-            caixa(f'conNav{s}MarcaTexto', {'FillPortions': '=1', 'Height': '=44'}, [
-                etiqueta(f'lblNav{s}App', '="DACEventReq"', cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=24', Size='=evTamSeccao'),
+            caixa(f'conNav{s}MarcaTexto', {'FillPortions': '=1', 'Height': '=46'}, [
+                etiqueta(f'lblNav{s}App', '="DACEventReq"', cor='=Color.White', FontWeight='=FontWeight.Semibold', Height='=26', Size='=evTamSeccao'),
                 etiqueta(f'lblNav{s}Empresa', '="GesEventos S.A."', cor='=evNavSuave', Height='=20', Size='=evTamMeta'),
             ]),
         ], 'Horizontal'),
@@ -831,8 +843,9 @@ def ecra_painel():
     cartoes = [cartao(f'conPainelKpi{n}', {'AlignInContainer': '=AlignInContainer.Start', 'FillPortions': '=0', 'Height': f'={KPI_ALTURA}', 'LayoutGap': '=2', 'LayoutMinWidth': '=0',
                                          'Width': f'=RoundDown((Parent.Width - 2 - ({por_linha} - 1) * 12) / {por_linha}, 0)'}, [
         etiqueta(f'lblPainelKpi{n}Rot', '=' + r, cor='=evTextoSuave', Height='=22', Size='=13', Wrap='=false'),
-        # O perfil («Funcionário») é texto e não cabe a 32 num cartão estreito
-        etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46', Size=f'=If({gestor} || "{n}" = "Sessao", 32, 24)', Wrap='=false'),
+        # O perfil («Funcionário») é texto e não cabe a 32 num cartão estreito, nem a 24 abaixo dos 204 px
+        etiqueta(f'lblPainelKpi{n}Valor', '=' + v, cor='=' + c, FontWeight='=FontWeight.Bold', Height='=46',
+                 Size=f'=If({gestor} || "{n}" = "Sessao", 32, Min(24, RoundDown((Self.Width - 5) / 8, 0)))', Wrap='=false'),
         etiqueta(f'lblPainelKpi{n}Leg', '=' + l, cor='=evTextoSuave', Height='=20', Size='=evTamMeta', Wrap='=false'),
     ]) for n, r, v, l, c in kpis]
     abrir = ('If(ThisItem.pronto, ' + ABRIR_AREA + ', '
@@ -881,9 +894,9 @@ def ecra_painel():
                 etiqueta('lblPainelOla', '=' + saudacao, FontWeight='=FontWeight.Bold', Height='=10 + RoundUp(Self.Size * 1.6, 0) * RoundUp(Len(Self.Text) * Self.Size * 0.74 / Max(1, Self.Width - 10), 0)',
                          Size='=evTamTitulo', VerticalAlign='=VerticalAlign.Top'),
                 # Altura pelas linhas e não AutoHeight: o Studio media uma linha (34) com o texto em duas e o bloco cortava «novas»
-                # (visto a 15/12). 9 px por carácter a 14 pt, 22 px por linha e 10 de margem interna.
+                # (visto a 15/12).
                 etiqueta('lblPainelPerfil', '=Switch(gblSessao.perfil, "Gestor", "Validas reservas, geres recursos e clientes e aprovas as contas novas.", "Funcionário", "Consultas a disponibilidade, registas reservas e tratas das saídas e devoluções.", "Fazes pedidos e acompanhas o estado dos pedidos do teu cliente.")',
-                         cor='=evTextoSuave', Height=f'={ALTURA_LINHAS}', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
+                         cor='=evTextoSuave', Height=f'={altura_linhas("Self.Size * 0.63", 34)}', Size='=evTamCorpo', VerticalAlign='=VerticalAlign.Top'),
             ]),
             # Sem AlignInContainer explícito o Studio esticava o contentor à largura toda da fila (908 px em vez de 342) e
             # espremia a saudação a 260 px, com o botão «Aprovar contas» fora do ecrã (visto a 15/12 a 1200 px)
@@ -1040,7 +1053,8 @@ def ecra_conta():
         '    )\n'
         ')'
     )
-    pequeno = 'conContaCartoes.Width < 2 * 300 + 16 + 2'  # os dois cartões não cabem lado a lado
+    # Os dois cartões não cabem lado a lado. 306: com 300, «Repetir a palavra-passe nova» fazia duas linhas e só se via uma
+    pequeno = 'conContaCartoes.Width < 2 * 306 + 16 + 2'
 
     def par(n, rot, valor):
         return par_dado(f'conContaDet{n}', f'lblContaDet{n}Rot', f'lblContaDet{n}', rot, valor)
@@ -1054,19 +1068,24 @@ def ecra_conta():
     # margens 36, contorno 2, topo (64 ou mais, com o nome em duas linhas), linha 1, título 32, os dados, a nota e 8 intervalos de 6
     dados_altura = '=36 + 2 + conContaDadosTopo.Height + 1 + 32 + ' + ' + '.join(f'conContaDet{n}.Height' for n in dados_pares) + ' + lblContaDadosNota.Height + 8 * 6'
     dados = cartao('conContaDados', {**lado, 'Height': dados_altura, 'LayoutGap': '=6'}, [
-        # o nome quebra linha (cortava em «Bruno Afonso Borr…» e empurrava a pílula «Ativa» para fora do cartão, visto a 16/12)
-        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=Max(64, 12 + lblContaNome.Height + 22)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14', 'PaddingRight': '=2'}, [
+        # O nome tem a largura toda e a pílula fica na linha do perfil. Ao lado do nome, a pílula deixava-lhe 127 px com o telemóvel ao alto
+        # ou deitado, e um «Funcionário» perdia as últimas letras (visto a 30/12)
+        caixa('conContaDadosTopo', {'FillPortions': '=0', 'Height': '=Max(64, 2 + lblContaNome.Height + 32)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=14'}, [
             ctl('btnContaAvatar', 'Classic/Button@2.2.0', {'BorderThickness': '=0', 'Color': '=evVerdeEscuro', 'DisplayMode': '=DisplayMode.View', 'Fill': '=evTerra',
                                                        'FontWeight': '=FontWeight.Bold', 'Height': '=52', 'RadiusBottomLeft': '=26', 'RadiusBottomRight': '=26', 'RadiusTopLeft': '=26', 'RadiusTopRight': '=26',
                                                        'Size': '=evTamSeccao', 'Text': '=Upper(Left(gblSessao.nome, 1))', 'Width': '=52'}),
-            caixa('conContaDadosNome', {'FillPortions': '=1', 'Height': '=lblContaNome.Height + 22', 'LayoutMinWidth': '=0'}, [
-                # altura pelas linhas a 18 pt (14 px por letra, 30 por linha): com a conta dos títulos a 15 a segunda linha ficava cortada
-                etiqueta('lblContaNome', '=gblSessao.nome', FontWeight='=FontWeight.Bold', Height='=Max(36, 4 + 30 * RoundUp(Len(Self.Text) * 14 / Max(1, Self.Width - 10), 0))',
-                         Size='=18', VerticalAlign='=VerticalAlign.Top'),
-                etiqueta('lblContaPerfilTexto', '=gblSessao.perfil', cor='=evTextoSuave', Height='=22', Size='=evTamMeta'),
+            caixa('conContaDadosNome', {'FillPortions': '=1', 'Height': '=lblContaNome.Height + 32', 'LayoutMinWidth': '=0'}, [
+                # Altura pelas linhas a 18 pt (30 por linha), feita para nunca faltar uma. Quando sobra, sobra por cima: o nome assenta no perfil.
+                etiqueta('lblContaNome', '=gblSessao.nome', FontWeight='=FontWeight.Bold',
+                         Height='=Max(36, 4 + 30 * With({t: Len(Self.Text) * Self.Size}, If(t * 0.8 <= Self.Width - 10, 1, Max(2, RoundUp(t * 0.74 / Max(1, Self.Width - 80), 0)))))',
+                         Size='=18', VerticalAlign='=VerticalAlign.Bottom'),
+                # 32 e 2 à direita: a pílula tem 28, e o contorno precisa de 2 px até ao limite do contentor
+                caixa('conContaDadosPerfil', {'FillPortions': '=0', 'Height': '=32', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'LayoutMinWidth': '=0', 'PaddingRight': '=2'}, [
+                    etiqueta('lblContaPerfilTexto', '=gblSessao.perfil', esticar=False, cor='=evTextoSuave', FillPortions='=1', Height='=22', LayoutMinWidth='=0', Size='=evTamMeta'),
+                    chip('btnContaEstado', "=If(IsBlank(locEu), \"—\", Text(locEu.'Estado da conta'))",
+                         f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeFundo, evTerraFundo)", f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeEscuro, evTerraTexto)"),
+                ], 'Horizontal'),
             ]),
-            chip('btnContaEstado', "=If(IsBlank(locEu), \"—\", Text(locEu.'Estado da conta'))",
-                 f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeFundo, evTerraFundo)", f"=If(locEu.'Estado da conta' = {est}.Ativa, evVerdeEscuro, evTerraTexto)"),
         ], 'Horizontal'),
         linha_sep('conContaSep1'),
         etiqueta('lblContaDadosTitulo', '="Os teus dados"', FontWeight='=FontWeight.Bold', Height='=32', Size='=evTamSeccao'),
@@ -1643,7 +1662,7 @@ def ecra_disponibilidade():
         ]),
         etiqueta('lblDispVazioTitulo', '=If(!locVer, "Ainda sem consulta para estes critérios", "Nenhum recurso livre com estes critérios")', Align='=Align.Center', FontWeight='=FontWeight.Semibold',
                  # no telemóvel o título quebra em duas linhas e tapava o texto de baixo: altura pelas linhas (10 px por letra a 15–16)
-                 Height='=4 + 24 * RoundUp(Len(Self.Text) * 10 / Max(1, Self.Width - 10), 0)', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top', **fixo),
+                 Height=f'={altura_linhas(10, 10, 10, 26)}', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Top', **fixo),
         etiqueta('lblDispVazioTexto', '=If(!locVer, "Escolhe o dia e as horas e carrega em «Ver disponibilidade».", "Experimenta outro tipo, menos lugares ou outro período. As contagens acima dizem quantos estão ocupados ou em manutenção.")',
                  Align='=Align.Center', auto=True, cor='=evTextoSuave', Height='=40', Size='=evTamCorpo', **fixo),
     ])
@@ -1653,8 +1672,8 @@ def ecra_disponibilidade():
         'FillPortions': '=0', 'LayoutGap': '=12',
         'Height': '=36 + conDispResCabeca.Height + 12 + galDispLista.Height + If(conDispVazio.Visible, conDispVazio.Height + 12, 0) + 12 + lblDispLegenda.Height'}, [cabeca, galeria, vazio, legenda])
     conteudo = caixa('conDispConteudo', {'FillPortions': '=1', 'LayoutGap': '=16', **margens_conteudo(1100)}, [
-        caixa('conDispTitulo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=40 + lblDispSub.Height + 6'}, [
-            etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=40', Size='=evTamTitulo'),
+        caixa('conDispTitulo', {'AlignInContainer': '=AlignInContainer.Stretch', 'FillPortions': '=0', 'Height': '=44 + lblDispSub.Height + 6'}, [
+            etiqueta('lblDispTitulo', '="Disponibilidade"', FontWeight='=FontWeight.Bold', Height='=44', Size='=evTamTitulo'),
             etiqueta('lblDispSub', '="Salas e equipamentos livres num dia, entre duas horas."', auto=True, cor='=evTextoSuave', Height='=26', Size='=evTamCorpo'),
         ]),
         filtros, resultados, espaco_fim('conDispFim', 8),
@@ -2421,7 +2440,7 @@ def ecra_novo_pedido():
     pode_juntar = f"{ver} && locEnv.'Estado do pedido' = {P_EST}.Recebido && galNovFicheiros.AllItemsCount < 5"
     lista_painel = painel_branco('conNovLista', {'altura': 1100, 'LayoutGap': '=10', 'LayoutJustifyContent': '=LayoutJustifyContent.Start', 'LayoutOverflowY': '=LayoutOverflow.Scroll', 'PaddingLeft': '=20', 'PaddingRight': '=20'}, [
         caixa('conNovListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblNovEnvTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [  # folga: o contorno do Atualizar ficava cortado (18/12)
-            etiqueta('lblNovEnvTitulo', '="Pedidos enviados"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS.replace('* 11 /', '* 12 /'), Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
+            etiqueta('lblNovEnvTitulo', '="Pedidos enviados"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=f'=Max(32, {altura_linhas(12, 10, 4, 26)})', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnNovAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locEnv: With({{g: locEnv.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
         etiqueta('lblNovVazio', '=If(gblSessao.perfil = "Cliente" && IsBlank(gblSessao.clienteid), "A tua conta ainda não está ligada a um cliente. Fala com o Gestor.", "Ainda não enviaste pedidos pela app.")',
@@ -2511,7 +2530,7 @@ def ecra_pedidos_clientes():
     lista_painel = painel_branco('conPclLista', {'LayoutGap': '=12'}, [
         # 2 px à volta: com a fila da altura do botão o contorno do Atualizar ficava cortado (visto a 18/12 no Enviar pedido)
         caixa('conPclListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblPclTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            etiqueta('lblPclTitulo', '="Pedidos dos clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
+            etiqueta('lblPclTitulo', '="Pedidos dos clientes"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=f'=Max(32, {altura_linhas(11, 10, 4, 26)})', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnPclAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locPcl: With({{g: locPcl.'Pedido do cliente'}}, LookUp('Pedidos do cliente', 'Pedido do cliente' = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
         grelha_separadores('conPclSeparadores', seps, 112),
@@ -2672,7 +2691,7 @@ def ecra_saidas():
     )
     lista_painel = painel_branco('conSaiLista', {'LayoutGap': '=12'}, [
         caixa('conSaiListaTopo', {'FillPortions': '=0', 'Height': '=Max(48, lblSaiTitulo.Height + 4)', 'LayoutAlignItems': '=LayoutAlignItems.Center', 'LayoutGap': '=8', 'PaddingBottom': '=2', 'PaddingRight': '=2', 'PaddingTop': '=2'}, [
-            etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=TITULO_LINHAS, Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
+            etiqueta('lblSaiTitulo', '="Saídas e devoluções"', esticar=False, FillPortions='=1', LayoutMinWidth='=0', FontWeight='=FontWeight.Bold', Height=f'=Max(32, {altura_linhas(11.2, 10, 4, 26)})', Size='=evTamSeccao', VerticalAlign='=VerticalAlign.Middle'),
             botao('btnSaiAtualizar', '="Atualizar"', f"={reler}; UpdateContext({{locSai: With({{g: locSai.Reserva}}, LookUp(Reservas, Reserva = g))}})", 'secundario', Width='=110'),
         ], 'Horizontal'),
         # texto curto: «Número da reserva ou código da etiqueta» partia em duas linhas no iPhone e a segunda ficava cortada (22/12).

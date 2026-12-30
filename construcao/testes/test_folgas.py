@@ -12,6 +12,7 @@ import random
 import re
 import subprocess
 import sys
+import unicodedata
 
 import yaml
 
@@ -25,7 +26,12 @@ MINIMO = {'Gallery': 320, 'GroupContainer': 250, 'Classic/Button': 160, 'Label':
 # iPhone): no Windows, a Segoe UI ocupa cerca de 5 % menos.
 OPEN_SANS = {**dict.fromkeys('0123456789', 572), **dict(zip('abcdefghijklmnopqrstuvxzíABCEFIPRST ()ãçõóDMOVL', (
     580, 623, 497, 623, 576, 362, 554, 635, 279, 279, 573, 279, 954, 635, 610, 623, 623, 432, 487, 396, 635, 534, 551, 479, 279,
-    661, 659, 634, 558, 533, 305, 615, 639, 550, 565, 260, 317, 317, 580, 497, 610, 610, 733, 921, 787, 623, 543)))}
+    661, 659, 634, 558, 533, 305, 615, 639, 550, 565, 260, 317, 317, 580, 497, 610, 610, 733, 921, 787, 623, 543))),
+    **dict(zip('wyGHJKNQUWXYZ.,:;-–·«»…@/—?!%€&*+º#_', (
+        815, 535, 726, 751, 300, 638, 783, 787, 743, 945, 623, 592, 576, 274, 272, 274, 274, 322, 500, 274, 556, 556, 816, 897, 390,
+        1000, 455, 275, 864, 572, 739, 548, 572, 381, 646, 425)))}
+# Um texto inteiro ocupa 97 % disso na letra normal e 104 % em negrito (medido em oito frases e nomes da app)
+PESO = {None: 0.97, '=FontWeight.Semibold': 1, '=FontWeight.Bold': 1.04}
 # Um e-mail de 30 letras, medido no Chrome: na Open Sans a 13 pt (a letra do telemóvel) e na Segoe UI a 14 pt (a do Windows)
 EMAIL = {'telemóvel': 257.2, 'computador': 264.2}
 # O que muda com quem entra ou com a escolha feita: as contas fazem-se com todas as combinações
@@ -190,18 +196,38 @@ def escolhas(propriedades):
     return [dict(zip(todas, x)) for x in itertools.product(*todas.values())]
 
 
-def medidas_a_volta(nome, p, filhos, fora, ate=COMPUTADOR):
+@functools.lru_cache(None)
+def irmaos(pasta):
+    """O que cada contentor tem dentro."""
+    return {n: filhos for n, _, filhos, _ in contentores()}
+
+
+def reparte(p, q):
+    """O controlo q enche o que sobra na fila p?"""
+    return q.get('FillPortions') == '=1' and p.get('LayoutDirection') == '=LayoutDirection.Horizontal' and p.get('LayoutWrap') != '=true'
+
+
+def sobra(p, filhos, v):
+    """Largura de quem enche uma fila: o que os outros deixam, a dividir pelos que a enchem. Conta-se com tudo o que pode estar à vista."""
+    filhos = next(a_vista(filhos, v))[0]
+    enchem = [n for n, _, q in filhos if reparte(p, q)]
+    outros = [largura(q, v) for n, _, q in filhos if n not in enchem]
+    return (v['Self.Width'] - margens(p) - sum(outros) - num(p, 'LayoutGap') * (len(filhos) - 1)) / len(enchem)
+
+
+def medidas_a_volta(nome, p, filhos, fora, ate=COMPUTADOR, base=None):
     """O que as fórmulas de uma fila podem ler, uma vez por cada largura possível. Parte-se da fila que quebra mais próxima por
     fora (ou da própria, se não houver), com todas as larguras inteiras do telemóvel ao computador. Daí para fora somam-se as
-    margens, daí para dentro cada contentor tem a largura que a fórmula dele der."""
+    margens, daí para dentro cada contentor tem a largura que a fórmula dele der. base: a posição do contentor de onde se parte."""
     cadeia = fora + ((nome, p),)
-    base = max((i for i, (_, q) in enumerate(fora) if q.get('LayoutWrap') == '=true'), default=len(fora))
+    if base is None:
+        base = max((i for i, (_, q) in enumerate(fora) if q.get('LayoutWrap') == '=true'), default=len(fora))
     menor = TELEMOVEL
     for _, q in cadeia[:base]:
         menor -= margens(q, menor)
     para_fora = [(n, margens(q)) for n, q in itertools.takewhile(lambda x: not re.search('[A-Z]', str(x[1].get('PaddingLeft', ''))), reversed(cadeia[:base]))]
-    para_dentro = [(n, None if 'Width' not in q or q.get('AlignInContainer') == '=AlignInContainer.Stretch' else q['Width'], margens(pai))
-                   for (n, q), (_, pai) in zip(cadeia[base + 1:], cadeia[base:])]
+    para_dentro = [(n, None if 'Width' not in q or q.get('AlignInContainer') == '=AlignInContainer.Stretch' else q['Width'], pai, irmaos(ECRAS)[f] if reparte(pai, q) else None)
+                   for (n, q), (f, pai) in zip(cadeia[base + 1:], cadeia[base:])]
     for escolha in escolhas([q for _, q in cadeia] + [q for _, _, q in filhos]):
         for w in range(int(menor), ate):
             ecra = w + TELEMOVEL - menor
@@ -209,9 +235,9 @@ def medidas_a_volta(nome, p, filhos, fora, ate=COMPUTADOR):
             x = w
             for n, m in para_fora:
                 v[f'{n}.Width'] = x = x + m
-            for n, formula, m in para_dentro:
-                v['Parent.Width'] = w
-                v[f'{n}.Width'] = w = w - m if formula is None else conta(formula, v)
+            for n, formula, pai, fila in para_dentro:
+                v['Parent.Width'] = v['Self.Width'] = w
+                v[f'{n}.Width'] = w = sobra(pai, fila, v) if fila else w - margens(pai) if formula is None else conta(formula, v)
             v['Parent.Width'] = v['Self.Width'] = w
             yield v
 
@@ -232,9 +258,11 @@ def a_vista(filhos, v):
 
 
 def largura(p, v):
-    """Largura de um controlo. As pílulas medem-se pelo texto: o que está escrito, ou o estado mais comprido que os dados têm."""
-    fixo = re.fullmatch(r'="([^"]*)"', str(p.get('Text', '')))
-    return conta(p['Width'], {**v, 'Self.Text': fixo.group(1) if fixo else 'Em manutenção'})
+    """Largura de um controlo. As pílulas medem-se pelo texto: o que está escrito, ou o estado mais comprido que os dados têm. Em A minha
+    conta é sempre «Ativa», porque com outro estado não se entra."""
+    texto = str(p.get('Text', ''))
+    fixo = re.fullmatch(r'="([^"]*)"', texto)
+    return conta(p['Width'], {**v, 'Self.Text': fixo.group(1) if fixo else 'Ativa' if "locEu.'Estado da conta'" in texto else 'Em manutenção'})
 
 
 def minimo(tipo, p, v):
@@ -490,6 +518,109 @@ def test_cada_dado_com_o_nome_e_o_valor_inteiros():
                 assert not y, onde
             if y or w >= 470:
                 assert largura_n >= letras * (11 if telemovel else 12) + lados[0], onde  # evTamMeta
+
+
+def comprimento(texto):
+    """Quantos emes mede um texto na Open Sans Semibold. O acento não muda a largura da letra."""
+    return sum(OPEN_SANS[c if c in OPEN_SANS else unicodedata.normalize('NFD', c)[0]] for c in texto) / 1000
+
+
+PERFIS = ('Gestor', 'Funcionário', 'Cliente')
+PESSOAS = ('Filipe Funcionário', 'Glória Gestora', 'Clara Cliente', 'Maximiliano Vasconcelos', 'Maria Fernandes Monteiro', 'Inês Rodrigues')
+
+
+def exemplos():
+    """Os nomes e os e-mails dos dados de exemplo, que são os que os títulos e as fichas mostram."""
+    guiao = open(os.path.join(RAIZ, 'dataverse', '05_dados_exemplo.js'), encoding='utf-8').read()
+    return re.findall(r"\['([^']{4,})', '(?:INT-|\d{9}|disponivel|manutencao)", guiao), re.findall(r"'([\w.-]+@[\w.-]+)'", guiao)
+
+
+@functools.lru_cache(None)
+def linhas_do_texto(texto, util, letra):
+    """Linhas que um texto ocupa. O navegador muda de linha nos espaços e depois dos hífenes, e parte a meio a palavra que não cabe
+    sozinha. letra: os píxeis que um eme mede, já com o peso. O 1 % a mais é o erro da conta das letras, quase sempre por excesso."""
+    feitas, x, util = 1, 0, util * 1.01
+    for pedaco in re.findall(r'\S+?-(?=\w)|\S+\s*', texto):
+        sem, com = comprimento(pedaco.rstrip()) * letra, comprimento(pedaco) * letra
+        if x and x + sem > util:
+            feitas, x = feitas + 1, 0
+        if sem > util:
+            feitas, com = feitas + math.ceil(sem / util) - 1, sem % util
+        x += com
+    return feitas
+
+
+def fora_da_etiqueta(texto, linhas, pixeis, altura, alinha):
+    """Quantos píxeis da última linha ficam de fora, ou da primeira, se o texto assenta em baixo. Cada linha mede 1,2 da letra (medido no
+    iPhone a 30/12), e o traço de um «p» desce até 1,23. alinha: o texto fica a 5 px do topo, a 5 px do fundo ou ao meio."""
+    linhas_todas = 1.2 * linhas * pixeis
+    if alinha == '=VerticalAlign.Bottom':
+        return linhas_todas + 5 - altura
+    fundo = 1.23 if re.search('[gjpqyçQ,;()]', texto) else 1.01
+    topo = 5 if alinha == '=VerticalAlign.Top' else (altura - linhas_todas) / 2
+    return topo + linhas_todas + (fundo - 1.2) * pixeis - altura
+
+
+def etiquetas_de_altura_calculada():
+    """Cada etiqueta sem altura automática que ocupa a largura de uma coluna, ou o que sobra numa fila, com essa largura em cada ecrã:
+    (nome, propriedades, {(largura do ecrã, largura da etiqueta)}). Nas filas conta-se com tudo o que pode estar à vista. Nenhuma fica
+    com menos do que o mínimo dela (150, se não disser outro). O menu lateral tem uma largura fixa e fica de fora."""
+    for nome, p, filhos, fora in contentores():
+        if nome.startswith('conNav'):
+            continue
+        coluna = p.get('LayoutDirection') == '=LayoutDirection.Vertical'
+        etiquetas = [(n, q) for n, t, q in filhos if t.startswith('Label') and 'AutoHeight' not in q and q.get('Width') != '=1'
+                     and (estica(p, t, q) if coluna else reparte(p, q))]
+        if not etiquetas:
+            continue
+        # um cartão de largura limitada (Entrar, Pedir acesso, Recuperar) conta a partir da página que o tem
+        base = next((i - 1 for i, (_, q) in enumerate(fora) if str(q.get('Width')).startswith('=Min(')), None)
+        medidas = {n: set() for n, _ in etiquetas}
+        for v in medidas_a_volta(nome, p, filhos, fora, base=base):
+            if not any(a_vista([(nome, '', p)], v)):  # a barra do topo só existe no computador
+                continue
+            w = v['Self.Width'] - margens(p) if coluna else sobra(p, filhos, v)
+            for n, q in etiquetas:
+                medidas[n].add((v['App.Width'], max(w, minimo('Label', q, v))))
+        for n, q in etiquetas:
+            yield n, q, medidas[n]
+
+
+def test_os_textos_de_altura_calculada_cabem_na_altura():
+    """A altura destas etiquetas é uma conta (letras a dividir pela largura) ou um número. Com uma linha a menos, a última palavra não se
+    vê. Visto a 30/12 na simulação: com o iPhone deitado, o título «Departamento de Marketing» em Clientes e o e-mail de uma conta. E em
+    todas as larguras, o título «Conta bloqueada por 5 tentativas falhadas» do ecrã Entrar."""
+    nomes, emails = exemplos()
+    vistas, cortadas = 0, {}
+    for n, q, medidas in etiquetas_de_altura_calculada():
+        texto = str(q['Text'])
+        amostras = [t for t in re.findall('"([^"]*)"', re.sub(r'\[[^]]*\]|(?<=.)=\s*"[^"]*"', '', texto)) if t.strip()]  # sem os que só servem para comparar
+        amostras += PESSOAS if texto == '=gblSessao.nome' else emails if "'E-mail'" in texto else nomes if '.Nome' in texto else ()
+        amostras += PERFIS if re.search(r'(^=|, )gblSessao\.perfil(\)|$)', texto) else ()
+        vistas += 1
+        for ecra, w in medidas:
+            pequeno = ecra <= 600
+            v = {'Self.Width': w, 'App.Width': ecra, 'evTamMeta': 12 - pequeno, 'evTamCorpo': 14 - pequeno, 'evTamSeccao': 16 - pequeno,
+                 'evTamTitulo': 22 if pequeno else 24 if ecra < 1200 else 26}
+            for t in amostras:
+                try:
+                    v['gblSessao.perfil'] = t if t in PERFIS else 'Gestor'
+                    v['Self.Size'] = conta(q.get('Size', '=13'), v)
+                    altura = conta(q['Height'], {**v, 'Self.Text': t})
+                except SemConta:
+                    continue
+                pixeis = v['Self.Size'] * 4 / 3
+                letra = pixeis * PESO[q.get('FontWeight')]
+                util = w - margem(q, 'Left') - margem(q, 'Right') - 10
+                numa_linha = q.get('Wrap') == '=false'
+                feitas = 1 if numa_linha else linhas_do_texto(t, util, letra)
+                falta = fora_da_etiqueta(t, feitas, pixeis, altura, q.get('VerticalAlign'))
+                if numa_linha and 'Tooltip' not in q:
+                    falta = max(falta, comprimento(t) * letra - util - 5)  # o texto pode ocupar a margem da direita
+                if falta > 1.5:
+                    cortadas.setdefault((n, t), []).append(ecra)
+    assert vistas >= 180, vistas
+    assert not cortadas, {x: f'{len(e)} ecrãs, de {min(e)} a {max(e)}' for x, e in cortadas.items()}
 
 
 SO_NUMEROS = r'lblEst\w+N|lblSaiLSobraRot'  # contas curtas, feitas para caber: «12 · 34%» e «de 120 sobraram»
